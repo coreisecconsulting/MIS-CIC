@@ -1,35 +1,201 @@
 @import "tailwindcss";
 
-/* Design token. Warna masih sementara sampai pedoman merek tersedia. */
+/*
+ * Font disimpan sendiri (V-09): Inter 4.001 dan Montserrat 9.000, variable font
+ * dari Google Fonts, lisensi SIL OFL 1.1 (public/fonts/OFL-*.txt). Subset latin-ext
+ * hanya diunduh browser bila halaman memuat hurufnya.
+ */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/montserrat-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/montserrat-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/*
+ * Design token dari prototipe (docs/07-prototype/UI_DESIGN_SYSTEM.md bagian 3–5).
+ * Hanya palet terang; mode gelap ditunda. Rasio kontras dicatat di bagian 10 dokumen itu.
+ */
 @theme {
-  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Montserrat", "Inter", system-ui, sans-serif;
 
-  --color-brand: #17433f;
-  --color-brand-strong: #0f302d;
-  --color-brand-soft: #e3eeec;
-  --color-ink: #1c2625;
-  --color-ink-soft: #566462;
-  --color-line: #d8dfde;
+  /* Isi 15 px dan teks kecil 13 px. Isian form tetap text-base (16 px). */
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.4;
+
+  /* Permukaan dan teks */
   --color-surface: #ffffff;
-  --color-canvas: #f4f6f6;
-  --color-success: #1c6b45;
-  --color-danger: #a3302a;
+  --color-canvas: #f5f7fb;
+  --color-ink: #0f1b33;
+  --color-ink-soft: #66708a;
+  --color-line: #e8ecf3;
+  --color-line-strong: #7d879b;
 
-  /* Batas tampilan HP dari spesifikasi 4.21: 860 px ke bawah. */
+  /* Biru utama. brand-strong untuk hover dan link (V-01, V-02); brand-bright hanya non-teks. */
+  --color-brand: #0b3f9a;
+  --color-brand-strong: #0a5fc0;
+  --color-brand-bright: #0a78e8;
+  --color-brand-soft: #eaf2fe;
+  --color-on-brand: #ffffff;
+
+  /* Oranye aksen. accent hanya non-teks; teks oranye memakai accent-ink (V-03);
+     angka di latar accent memakai ink (V-04 pilihan b). */
+  --color-accent: #ff6a00;
+  --color-accent-ink: #c2410c;
+  --color-accent-soft: #fff1e6;
+
+  /* Status */
+  --color-success: #0e7a5f;
+  --color-danger: #d92d20;
+  --color-danger-strong: #b42318;
+
+  /* Grafik */
+  --color-chart-1: #0b3f9a;
+  --color-chart-2: #0a78e8;
+  --color-chart-3: #5aa9ff;
+  --color-chart-4: #ff6a00;
+  --color-chart-5: #ffa21a;
+  --color-chart-6: #9db7e0;
+  --color-chart-7: #ffd1a8;
+
+  /* Sudut: kontrol, kotak, panel atau modal, bottom sheet */
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 16px;
+  --radius-sheet: 20px;
+
+  --shadow-panel: 0 20px 60px rgb(8 16 36 / 0.25);
+  --shadow-hover: 0 10px 28px rgb(11 63 154 / 0.08);
+  --shadow-float: 0 14px 40px rgb(11 63 154 / 0.14);
+  --shadow-bar: 0 8px 24px rgb(8 16 36 / 0.08);
+
+  /* Batas tampilan HP dari spesifikasi 4.21: 860 px ke bawah. wide: grid dua kolom. */
   --breakpoint-desktop: 861px;
+  --breakpoint-wide: 961px;
+
+  /* Lebar isi maksimum (V-10) */
+  --container-page: 80rem;
+
+  --animate-live: live 1.4s ease-in-out infinite;
+  --animate-slide-in: slide-in 0.2s ease-out;
+
+  @keyframes live {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(30px);
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {
   body {
-    @apply bg-canvas font-sans text-ink antialiased;
+    @apply bg-canvas font-sans text-body text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2px solid var(--color-brand-bright);
     outline-offset: 2px;
   }
 }
 
 @utility link {
-  @apply font-medium text-brand underline underline-offset-4 hover:text-brand-strong;
+  @apply font-medium text-brand-strong underline underline-offset-4 hover:text-brand;
+}
+
+/* Judul halaman: 24 px di HP sampai 32 px di layar lebar. */
+@utility heading-page {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+/* Angka besar di kartu ringkasan: 22 px di HP, 32 px di layar lebar. */
+@utility figure-value {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.1;
+
+  @variant desktop {
+    font-size: 2rem;
+  }
+}
+
+@utility grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16.25rem, 1fr));
+  gap: --spacing(4);
+}
+
+@utility grid-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: --spacing(3);
+
+  @variant desktop {
+    grid-template-columns: repeat(auto-fit, minmax(10.625rem, 1fr));
+    gap: --spacing(4);
+  }
+}
+
+/* Jarak aman bawah di HP berponi, untuk bilah bawah dan bottom sheet. */
+@utility pb-safe {
+  padding-bottom: max(--spacing(1), env(safe-area-inset-bottom));
 }
