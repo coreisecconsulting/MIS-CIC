@@ -49,3 +49,45 @@ Endpoint memakai awalan `/api/v1`. Fase mengikuti [IMPLEMENTATION_ROADMAP](../06
 | FR-RPT-01 | reporting | daily_metrics | `/reports` | 11, opsional | TC-AUTHZ |
 
 Fitur tanpa rancangan karena masih usulan: kalkulator imbalan (FR-FIN-04) dan WhatsApp (FR-SCH-05).
+
+## 2. Pemetaan layar prototipe ke API dan tabel
+
+**Status:** proposed · **Tanggal:** 22 Desember 2026. Endpoint dan tabel baru ditunda sampai fase fiturnya; tidak ada yang dibuat di Phase 2B.
+
+Menghubungkan layar di [PROTOTYPE_ANALYSIS](../07-prototype/PROTOTYPE_ANALYSIS.md) dengan tabel di atas. Endpoint bertanda `*` belum ada di tabel di atas dan merupakan **usulan**. Kolom "Hak akses" merujuk baris [AUTHORIZATION_MATRIX](../03-security/AUTHORIZATION_MATRIX.md) (proposed). Nama permission baru di kode ditentukan bersama fiturnya; tidak ada yang ditambahkan sekarang.
+
+| Layar | Kebutuhan | Modul | Endpoint | Tabel utama | Hak akses (baris matriks) | Fase |
+|---|---|---|---|---|---|---|
+| P-01 Landing | FR-LND-01 | landing | `GET /public/landing` | app_settings, consultants, daily_metrics | Publik | 9 |
+| P-02 Masuk | FR-AUTH-01, 02 | identity | `/auth/google/start`, `/auth/google/callback` | users, sessions | Publik | 2 |
+| P-03 Gabung member | FR-MEM-01 | clients | `POST /public/members` | members, consent_records, users | Publik setelah login Google | 4 |
+| P-04 Daftar konsultasi publik | FR-CLI-04 | clients | `POST /public/intake/{code}`* | intake_sources, clients | Publik; tertahan Q-07 | 11 |
+| C-01 Beranda Pusat | FR-DSH-01 | reporting | `GET /dashboard/summary`, `GET /dashboard/agenda`* | daily_metrics, meetings, project_tasks, client_followups | Dashboard Pusat | 4, 11 |
+| C-02 To-do | FR-TDO-01 | notifications | `/me/todos` | personal_todos | To-do pribadi | 6 |
+| C-03 Database Konsultan | FR-CON-01 | consultants | `GET /consultants` | consultants, consultant_options, users | Database Konsultan | 3 |
+| C-04 Detail konsultan | FR-CON-01, 03 | consultants | `GET /consultants/{id}`*, `PATCH /consultants/{id}`* | consultants | Database Konsultan; field WA dan email | 3 |
+| C-05 Impor, ekspor | FR-CON-02 | consultants | `/consultants/imports`, `/consultants/export` | import_jobs, audit_logs | Ekspor data konsultan | 3 |
+| C-06 Galeri foto | FR-CON-04 | consultants | `GET /consultants/photos`* | consultants, files | Database Konsultan | 11 |
+| K-02 Sakelar Bersedia | FR-CON-03 | consultants | `/me/availability-status` | consultants | Profil konsultan (pemilik) | 3 |
+| K-07 Profil, foto | FR-CON-04 | consultants | `GET /me/consultant-profile`*, `PUT /me/photo`* | consultants, files | Profil konsultan (pemilik) | 3 |
+| C-07, K-03 Verifikasi | FR-ASG-01, 03, FR-QA-01 | assignments | `/assignments`, `/assignments/{id}/transitions`, `/submissions/{id}/review` | assignments, assessment_submissions, qa_reviews | Progres Verifikasi; Persetujuan QA | 7 |
+| C-08 Penugasan baru | FR-ASG-01 | assignments | `POST /projects/{code}/assignments`* | assignments, assignment_members | Progres Verifikasi | 7 |
+| C-09, C-10 Proyek | FR-PRJ-01, 02 | projects | `/projects`, `/projects/{code}/members` | projects, project_members, number_sequences | Ruang Proyek | 6 |
+| C-11 Tab Tugas | FR-TSK-01 | projects | `/projects/{code}/tasks` | project_tasks, task_comments | Ruang Proyek (bagian 3 matriks) | 6 |
+| C-11 Tab Penghasilan | FR-FIN-01–03 | finance | `/projects/{code}/finance`, `/projects/{code}/compensation-plans` | project_contracts, payment_installments, compensation_allocations | Keuangan proyek; field keuangan | 10 |
+| C-11 Tab Riwayat | FR-AUD-01 | audit | `GET /projects/{code}/activity`* | audit_logs | Ruang Proyek | 6 |
+| C-12, C-13 Klien | FR-CLI-01, FR-CRM-01 | clients | `/clients`, `/clients/{id}/stage`, `/clients/{id}/followups` | clients, client_followups, client_stage_history | Data Klien; field data klien | 4 |
+| C-13 Delegasi | FR-CLI-02 | client-access | `/clients/{id}/delegations` | client_delegations, client_delegation_groups | Delegasi klien | 6 |
+| C-13 Bagikan hasil | FR-PRT-01 | portal | `POST /clients/{id}/results`* | client_results | Ruang Proyek: membagikan hasil | 9 |
+| C-14 Database Member | FR-MEM-02 | clients | `/members`, `POST /members/{id}/deactivate`* | members, users | Database Member | 4 |
+| C-15 CRM | FR-CRM-01 | clients | `GET /crm/board`* | clients, crm_stages | CRM dan follow up | 4 |
+| C-17 Jadwal | FR-SCH-01, 02 | scheduling | `/availability`, `/meetings`, `/holidays`* | consultant_availability, booking_slots, meetings, holidays (usulan S-01) | Jadwal dan rapat | 8 |
+| C-18 Dokumen | FR-DOC-01 | documents | `/documents` | documents, document_versions, document_downloads | Dokumen dan template | 5 |
+| C-19 Imbalan | FR-DOC-02, FR-FIN-03 | documents, finance | `/documents`, `/me/earnings`, `/reports/earnings` | documents, payouts | Panduan imbalan; field penghasilan | 5, 10 |
+| C-20 Pengaturan landing | FR-LND-01 | landing | `/admin/landing` | app_settings | Kelola landing page | 9 |
+| C-21 Pengaturan | FR-MST-01, FR-CUS-01 | master-data | `/master/options`, `/admin/custom-fields`, `/admin/shifts`* | master_options, custom_field_definitions, consultation_shifts | Kelola master data | 2, 8, 11 |
+| C-22 Notifikasi | FR-NTF-01 | notifications | `/notifications`, `POST /notifications/read-all`* | notifications | Pengguna sendiri | 5 |
+| C-23 Rapat | FR-SCH-02, 03 | scheduling | `/projects/{code}/meetings`, `GET /meetings/{id}` | meetings, meeting_participants | Jadwal dan rapat; link hanya untuk peserta | 8 |
+| C-24 Notulensi | FR-MIN-01 | scheduling | `/meetings/{id}/minutes` | meeting_minutes, meeting_minute_items, meeting_minute_files | Notulensi | 8 |
+| K-05 Klien Saya | FR-CLI-02 | client-access | `GET /me/delegated-clients`* | client_delegations, clients | Data Klien (T, delegasi) | 6 |
+| M-01–M-05 Portal | FR-PRT-01, 02 | portal | `/portal/requests`, `/portal/results`, `/portal/engagement` | consultation_requests, client_results, payment_installments | Member (T) | 4, 9, 10 |

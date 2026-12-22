@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-**Status:** accepted, disetujui 22 Desember 2026 · **Tanggal:** 22 Desember 2026
+**Status:** accepted, disetujui 22 Desember 2026 · **Tanggal:** 22 Desember 2026 · **Diperbarui:** 22 Desember 2026, Phase 2A dan 2B ditambahkan dengan persetujuan pemilik proyek; fase lain tidak berubah
 
 Setiap fase dimulai setelah fase sebelumnya disetujui. Roadmap ini tidak memuat tanggal, karena jumlah orang dan ketersediaan Tim Pusat belum diketahui. Kompleksitas: S (kecil), M (sedang), L (besar), relatif antar fase.
 
@@ -8,7 +8,7 @@ Setiap fase dimulai setelah fase sebelumnya disetujui. Roadmap ini tidak memuat 
 
 ```mermaid
 flowchart LR
-  P0["0 Discovery"] --> P1["1 Foundation"] --> P2["2 Auth & Master"] --> P3["3 Consultants"] --> P4["4 Clients & CRM"] --> P5["5 Files & Notifications"] --> P6["6 Projects"]
+  P0["0 Discovery"] --> P1["1 Foundation"] --> P2["2 Auth & Master"] --> P2A["2A Prototype Analysis"] --> P2B["2B UI Foundation"] --> P3["3 Consultants"] --> P4["4 Clients & CRM"] --> P5["5 Files & Notifications"] --> P6["6 Projects"]
   P6 --> P7["7 Assessment & QA"]
   P6 --> P8["8 Scheduling"]
   P7 --> P9["9 Portal & Landing"]
@@ -26,6 +26,7 @@ flowchart LR
 | File, email, dan notifikasi dasar menjadi Phase 5 | Submit, template, dan jadwal membutuhkannya |
 | Landing dan portal sebelum keuangan | Dibutuhkan agar klien bisa masuk; keuangan bisa dicatat manual sementara |
 | Production readiness menjadi Phase R sebelum fase lanjutan | MVP bisa dipakai lebih cepat; pemeriksaan keamanan tetap ada di setiap fase |
+| Phase 2A dan 2B ditambahkan sebelum Phase 3 (22 Desember 2026) | Prototipe HTML menjadi acuan UI; fondasi tampilan dibuat sekali sebelum layar fitur |
 
 ## 3. Batas rilis
 
@@ -70,6 +71,36 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Risks | Susunan peran berubah; salah konfigurasi redirect URI. |
 | Kompleksitas | L |
 | Definition of Done | Definition of Done umum di [CODING_STANDARDS](../05-development/CODING_STANDARDS.md), semua acceptance criteria terbukti di development, dan persetujuan pemilik proyek |
+
+### Phase 2A — Prototype Analysis & UI Mapping
+
+| Aspek | Isi |
+|---|---|
+| Objective | Memetakan prototipe HTML ke kebutuhan, arsitektur, database, dan hak akses yang berlaku. |
+| Scope | Daftar layar, design system, inventaris komponen, pemetaan API dan tabel, analisis celah, tinjauan privasi. Hanya dokumen. |
+| Prerequisites | Phase 1; prototipe tersedia secara privat. |
+| Dependencies (fase) | 1 |
+| Deliverables | Dokumen di [docs/07-prototype](../07-prototype/PROTOTYPE_ANALYSIS.md). |
+| Acceptance criteria | Setiap layar prototipe punya fase dan status; setiap perbedaan dengan dokumen tercatat; prototipe asli tidak masuk repository. |
+| Testing | Pemeriksaan tautan, secret, dan data pribadi pada dokumen. |
+| Risks | Spesifikasi asli belum dibandingkan langsung (pemeriksaan terarah tertunda). |
+| Kompleksitas | S |
+| Definition of Done | Dokumen disetujui pemilik proyek dan digabung ke `development` |
+
+### Phase 2B — UI Foundation
+
+| Aspek | Isi |
+|---|---|
+| Objective | Aplikasi tampil dengan identitas visual prototipe dan punya dasar tampilan untuk semua fitur. |
+| Scope | 2B.1 token desain, 2B.2 komponen bersama, 2B.3 tata letak aplikasi, 2B.4 penyelarasan halaman Pengguna serta Kategori & Pilihan, 2B.5 verifikasi kualitas dan Playwright. Rincian di [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md). |
+| Prerequisites | Phase 2A digabung. |
+| Dependencies (fase) | 2A |
+| Deliverables | Token di `global.css`, komponen bersama, `AppLayout` baru, dua halaman acuan, uji tampilan Playwright. |
+| Acceptance criteria | Halaman acuan sesuai prototipe di 375 px dan 1280 px; kontras sesuai WCAG 2.2 AA; tidak ada perubahan peran, permission, kontrak API, atau skema database; fungsi yang ada tetap berjalan. |
+| Testing | `pnpm check`, regresi fungsi manual, uji responsif dan aksesibilitas, Playwright di 2B.5. |
+| Risks | Tampilan halaman yang ada berubah; ukuran CSS bertambah. |
+| Kompleksitas | M |
+| Definition of Done | Setiap sub-fase lewat Pull Request sendiri, disetujui pemilik proyek, dan PROGRESS diperbarui |
 
 ### Phase 3 — Consultant Management
 

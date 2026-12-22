@@ -6,7 +6,7 @@ Panduan utama untuk setiap sesi pengembangan.
 
 - Fase aktif dan sisa pekerjaan ada di `docs/06-planning/PROGRESS.md`. Baca di awal sesi, perbarui di akhir.
 - Setiap fase baru menunggu persetujuan tertulis pemilik proyek.
-- ADR berstatus `accepted` berlaku. Yang `proposed` (ADR-0008, matriks hak akses) jangan disebut sudah disetujui.
+- ADR berstatus `accepted` berlaku. Yang `proposed` jangan disebut sudah disetujui: ADR-0008 (satu daftar tahap klien) dan `docs/03-security/AUTHORIZATION_MATRIX.md` (matriks hak akses, belum ada ADR-nya).
 
 ## Perintah
 
