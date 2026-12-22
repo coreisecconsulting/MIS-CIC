@@ -1,0 +1,170 @@
+# Security Architecture
+
+**Status:** proposed · **Tanggal:** 22 Desember 2026
+
+## 1. Prinsip
+
+1. **Deny by default.** Route tanpa deklarasi izin gagal di CI dan mengembalikan 403.
+2. **Server yang memutuskan.** Tampilan boleh menyembunyikan tombol, tetapi tidak pernah menjadi pengaman.
+3. **Data minimum.** Kolom yang tidak boleh dilihat tidak dibaca dari database.
+4. **Akses melekat pada pekerjaan.** Saat proyek selesai, alasan aksesnya hilang.
+
+Data yang dilindungi, dari yang paling sensitif: token integrasi, keuangan proyek dan penghasilan, omzet dan identitas klien, kontak konsultan dan member, data operasional, data publik.
+
+## 2. Login Google
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant W as Worker
+  participant G as Google
+  participant D as D1
+  B->>W: GET /auth/google/start?door=member atau internal
+  W-->>B: cookie sementara (state, nonce, PKCE verifier, door), lalu redirect
+  B->>G: login dan persetujuan
+  G-->>B: redirect dengan code dan state
+  B->>W: GET /auth/google/callback
+  W->>W: cocokkan state
+  W->>G: tukar code dengan PKCE verifier dan client secret
+  G-->>W: ID token
+  W->>W: periksa signature, iss, aud, exp, nonce, email_verified
+  W->>D: cari users lewat google_sub, lalu email
+  alt cocok, aktif, dan pintu benar
+    W->>D: buat sesi
+    W-->>B: cookie sesi dan redirect
+  else
+    W-->>B: halaman penjelasan tanpa sesi
+  end
+```
+
+- **Scope login** hanya `openid email profile`. Scope Drive, Gmail, dan Calendar tidak pernah diminta dari pengguna.
+- **Account linking.** Login pertama mencocokkan email terverifikasi, lalu menyimpan `google_sub`. Setelah itu `google_sub` yang dipakai. Bila email cocok tetapi `google_sub` berbeda, login ditolak dan harus diperiksa Super Admin.
+- **Dua pintu.** Pintu disimpan di cookie sementara, bukan dipercaya dari URL callback. `users.realm` harus cocok dengan pintunya.
+- **Pendaftaran member.** Pengguna login Google dahulu, lalu mengisi form dengan email yang terkunci. Ini mencegah orang mendaftarkan email milik orang lain.
+- **Redirect setelah login** hanya ke path internal yang ada di daftar izin.
+- Cookie sementara berlaku 10 menit, ditandatangani, dan hanya bisa dipakai sekali.
+
+## 3. Sesi
+
+| Hal | Rancangan |
+|---|---|
+| Token | 256 bit acak; D1 hanya menyimpan hash SHA-256 |
+| Cookie | `__Host-cic_session`; `HttpOnly; Secure; SameSite=Lax; Path=/` |
+| Masa berlaku | Usulan Q-11: internal 12 jam tidak aktif dan 7 hari maksimum; member 14 hari dan 30 hari |
+| Perpanjangan | `last_seen_at` diperbarui paling sering tiap 15 menit agar hemat penulisan |
+| Keluar semua perangkat | Mengisi `revoked_at` untuk semua sesi pengguna |
+| Pencabutan paksa | Otomatis saat akun dinonaktifkan atau perannya berubah |
+
+`SameSite=Lax` dipakai karena `Strict` membuat pengguna yang membuka link dari email terlihat belum login.
+
+### Mengapa bukan KV
+
+Dokumentasi Cloudflare menyatakan perubahan KV bisa butuh 60 detik atau lebih sampai terlihat di lokasi lain, termasuk hasil "kunci tidak ada". Akibatnya, sesi yang dicabut atau izin yang dikurangi bisa tetap berlaku sebentar. Untuk data klien dan keuangan, jeda itu tidak bisa diterima. D1 dibaca dari satu database utama, sehingga pencabutan langsung berlaku. Read replication D1 tidak dipakai untuk pemeriksaan sesi dan izin.
+
+## 4. Otorisasi
+
+Izin diputuskan dalam empat lapis, dan semuanya harus lolos:
+
+1. **Permission sistem:** peran punya `clients.read` dengan scope `all`, `province`, `assigned`, atau `own`.
+2. **Resource:** baris ini masuk scope itu? Misalnya proyek yang diikuti atau klien yang didelegasikan.
+3. **Keadaan:** proyek masih aktif, akun aktif, delegasi berlaku?
+4. **Field:** kolom mana yang boleh dibaca atau diubah?
+
+```mermaid
+flowchart LR
+  A["Request"] --> B{"Sesi sah?"}
+  B -- tidak --> X["401"]
+  B -- ya --> C{"Punya permission?"}
+  C -- tidak --> Y["403"]
+  C -- ya --> D{"Resource dalam scope?"}
+  D -- tidak --> Z["404"]
+  D -- ya --> E{"Keadaan mengizinkan?"}
+  E -- tidak --> W["403 atau 409"]
+  E -- ya --> F["Baca kolom yang diizinkan"]
+```
+
+Resource di luar scope dijawab **404**, agar orang tidak bisa menebak data mana yang ada. Daftar lengkap ada di [AUTHORIZATION_MATRIX](AUTHORIZATION_MATRIX.md).
+
+## 5. Ancaman dan kontrol
+
+| Ancaman | Kontrol |
+|---|---|
+| IDOR | Setiap query resource menyertakan aktor; test negatif wajib per endpoint |
+| SQL injection | Prepared statement dan Drizzle; nama kolom sort hanya dari daftar izin; tidak ada penyusunan SQL dari input |
+| XSS | React melakukan escape; `dangerouslySetInnerHTML` dilarang lint; Markdown dirender tanpa HTML; CSP tanpa `unsafe-inline` untuk script |
+| CSRF | SameSite=Lax, pemeriksaan header `Origin` pada semua metode tulis, dan hanya menerima JSON (kecuali endpoint unggah) |
+| CORS | Tidak ada header CORS; hanya same-origin |
+| Clickjacking | `frame-ancestors 'none'` |
+| Pencurian sesi | HttpOnly, hash di database, daftar perangkat, HSTS |
+| Penyalahgunaan endpoint publik | Turnstile, rate limit, dan token idempotensi |
+| Enumerasi email | Pesan penolakan hanya muncul setelah login Google berhasil, jadi hanya pemilik email yang melihatnya |
+| Formula injection di ekspor | Sel yang diawali `=`, `+`, `-`, atau `@` diberi awalan kutip |
+| Data bocor lewat cache | API privat memakai `Cache-Control: no-store`; Cache API hanya untuk endpoint publik |
+| Data bocor lewat log | Log tidak memuat body, email, nomor WA, atau token |
+
+**Rate limiting.** Binding Rate Limiting Workers menghitung per lokasi Cloudflare dan hasilnya perkiraan. Itu cukup untuk menahan penyalahgunaan, tetapi bukan batas keras. Ketersediaannya pada Free Plan **unverified**; halaman resminya tidak menyebut plan. Cadangannya adalah satu aturan rate limiting di tingkat domain atau penghitung di D1. Kunci yang dipakai adalah ID pengguna; IP hanya untuk endpoint publik.
+
+**Turnstile** dipasang di pendaftaran member dan formulir publik. Token diverifikasi di server. Plan gratisnya mencakup 20 widget tanpa batas challenge.
+
+## 6. File
+
+| Tahap | Kontrol |
+|---|---|
+| Sebelum unggah | Izin diperiksa; ukuran dan tipe dibatasi per tujuan: foto profil 2 MB (usulan), logo 2 MB, foto notulensi 5 MB, hasil kerja 25 MB (usulan) |
+| Saat unggah | Gambar kecil lewat Worker dan diperiksa magic bytes-nya; file besar langsung ke sesi unggah Drive |
+| Setelah unggah | Server membaca ulang metadata dari Drive sebelum status menjadi `ready` |
+| Unduh | Lewat endpoint yang memeriksa izin; `Content-Disposition: attachment` dan `nosniff` |
+| Dilarang | SVG, HTML, dan file yang bisa dijalankan. Tidak ada link "siapa saja yang punya link" |
+
+Pemindaian malware tidak tersedia dalam rancangan ini. Google Drive memindai file saat diunduh lewat antarmukanya; untuk unduhan lewat API, perilakunya **unverified**.
+
+## 7. Izin Google Drive
+
+- Bawaan: konsultan **tidak** mendapat akses Drive langsung. File dibuka dan diunggah lewat dashboard, sehingga pencabutan langsung berlaku.
+- Spesifikasi meminta akses subfolder untuk konsultan. Rancangan mendukungnya per proyek bila tim perlu menyunting bersama (Q-21). Setiap izin dicatat di `drive_permissions`.
+- Saat proyek ditutup atau anggota keluar, izin masuk status `pending_revoke` dalam batch yang sama, lalu dicabut lewat outbox.
+- Pencocokan harian membandingkan izin di Drive dengan `drive_permissions` dan melaporkan perbedaannya.
+- Batasan yang harus diterima: file yang sudah diunduh tidak bisa ditarik kembali.
+
+## 8. Secret
+
+| Secret | Tempat |
+|---|---|
+| Google OAuth client secret, kunci service account, kredensial Zoom, kunci Turnstile, kunci enkripsi token, kunci tanda tangan cookie | Workers Secrets, berbeda per lingkungan |
+| Lokal | `.dev.vars`, masuk `.gitignore`, hanya kredensial uji |
+| CI | Secret GitHub per environment; token Cloudflare dengan izin minimum |
+
+Kunci diganti setiap 12 bulan, atau segera setelah ada orang yang keluar atau dugaan bocor. Access token layanan disimpan terenkripsi AES-GCM di `integration_tokens`.
+
+## 9. Data keuangan
+
+- Nominal disimpan di tabel terpisah, sehingga query proyek biasa tidak bisa ikut membacanya.
+- Pengusul pembagian tidak boleh menyetujui usulannya sendiri, kecuali hanya ada satu orang berwenang dan pengecualian itu tercatat.
+- Pembayaran tidak dihapus, hanya dibatalkan dengan alasan.
+- Aplikasi mencatat pembayaran dan **tidak** memproses transfer atau kartu.
+
+## 10. Audit
+
+Dicatat: login berhasil dan gagal, perubahan peran, pembukaan data klien oleh konsultan, delegasi dan pencabutan, impor dan ekspor, perubahan tahap, keputusan QA, semua perubahan keuangan, serta perubahan setelan. Yang disimpan adalah nama kolom yang berubah. Nilai lama dan baru hanya disimpan untuk kolom yang tidak sensitif dan untuk nominal keuangan. Tidak ada endpoint untuk mengubah atau menghapus audit.
+
+## 11. UU PDP (UU 27/2022)
+
+Bagian ini adalah pemetaan teknis, **bukan nasihat hukum**. Pasal 4, 20, 21, 22, dan 34 diperiksa pada teks undang-undang. Pasal 46 (pemberitahuan kegagalan), 56 (transfer ke luar negeri), dan 57 (sanksi) belum berhasil kami buka, jadi isinya **unverified**.
+
+| Ketentuan | Penerapan |
+|---|---|
+| Data keuangan pribadi termasuk data spesifik (Pasal 4) | Omzet usaha perorangan dan penghasilan konsultan diperlakukan sebagai data sensitif |
+| Dasar pemrosesan dan persetujuan eksplisit (Pasal 20) | `consent_records` per tujuan |
+| Informasi sebelum persetujuan (Pasal 21) | Teks kebijakan berversi: tujuan, jenis data, retensi, hak subjek |
+| Persetujuan tertulis atau terekam, tujuan lain dipisahkan (Pasal 22) | Kotak persetujuan terpisah untuk layanan, profil publik, dan pemasaran; tidak dicentang dari awal |
+| Penilaian dampak untuk pemrosesan berisiko tinggi (Pasal 34) | Dikerjakan sebelum go-live karena ada data spesifik |
+| Pemberitahuan kegagalan (Pasal 46, unverified) | Prosedur insiden dengan target pemberitahuan 3 x 24 jam |
+| Penyimpanan di luar Indonesia (Pasal 56, unverified) | D1 tidak menyediakan jurisdiction Indonesia; perlu pendapat hukum dan pencantuman di kebijakan privasi |
+
+## 12. Header keamanan
+
+Ditetapkan di `_headers` untuk file statis dan di middleware untuk API: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, dan `Permissions-Policy`. File `_headers` tidak berlaku untuk response dari Worker, jadi keduanya harus diatur.
+
+## 13. Gerbang keamanan
+
+Setiap fase baru selesai bila test hak akses negatifnya ada dan lulus. Sebelum data nyata masuk, checklist Phase R di [IMPLEMENTATION_ROADMAP](../06-planning/IMPLEMENTATION_ROADMAP.md) harus terpenuhi.
