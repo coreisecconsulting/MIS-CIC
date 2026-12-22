@@ -99,4 +99,54 @@ describe("DataTable", () => {
     await userEvent.selectOptions(select, "50");
     expect(onPageSizeChange).toHaveBeenCalledWith("50");
   });
+
+  describe("halaman di luar jangkauan", () => {
+    const beyond = (patch: Partial<UseQueryResult<Page<Row>>> = {}) =>
+      ({
+        ...page(30, 9, []),
+        isSuccess: true,
+        ...patch,
+      }) as UseQueryResult<Page<Row>>;
+
+    it("pindah ke halaman terakhir dan menampilkan kerangka, bukan tabel kosong", () => {
+      const onPageChange = table(beyond());
+      expect(onPageChange).toHaveBeenCalledTimes(1);
+      expect(onPageChange).toHaveBeenCalledWith("2");
+      expect(screen.getByRole("status").textContent).toBe("Memuat data…");
+      expect(screen.queryByText(/halaman 9 dari/)).toBeNull();
+    });
+
+    it("pindah ke halaman pertama bila hasilnya kosong sama sekali", () => {
+      const onPageChange = table({
+        ...beyond(),
+        data: { data: [], meta: { page: 4, pageSize: 25, total: 0 } },
+      } as UseQueryResult<Page<Row>>);
+      expect(onPageChange).toHaveBeenCalledWith("1");
+    });
+
+    it("tidak berpindah saat daftar gagal dimuat", () => {
+      const onPageChange = table({
+        isPending: false,
+        isError: true,
+        isSuccess: false,
+        error: new ApiError("Server bermasalah.", 500, "INTERNAL", "r1"),
+        refetch: vi.fn(),
+      } as unknown as UseQueryResult<Page<Row>>);
+      expect(onPageChange).not.toHaveBeenCalled();
+    });
+
+    it("menunggu data sungguhan, bukan data halaman sebelumnya", () => {
+      const onPageChange = table(beyond({ isPlaceholderData: true }));
+      expect(onPageChange).not.toHaveBeenCalled();
+    });
+
+    it("tidak berpindah di halaman pertama yang kosong", () => {
+      const onPageChange = table({
+        ...beyond(),
+        data: { data: [], meta: { page: 1, pageSize: 25, total: 0 } },
+      } as UseQueryResult<Page<Row>>);
+      expect(onPageChange).not.toHaveBeenCalled();
+      expect(screen.getByText("Tidak ada data yang cocok.")).toBeTruthy();
+    });
+  });
 });

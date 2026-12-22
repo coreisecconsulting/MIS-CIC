@@ -8,7 +8,7 @@ import { CheckboxGroup, SelectField, TextField } from "@/components/molecules/Fo
 import { useToast } from "@/components/molecules/Toast";
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { applyServerErrors } from "@/lib/form-errors";
-import { useRoles, useSaveUser } from "./api";
+import { useRoles, useSaveUser } from "../../api";
 
 type Props = { user: User | null; onClose: () => void };
 type Values = { name: string; email: string; roleIds: string[]; status: User["status"] };

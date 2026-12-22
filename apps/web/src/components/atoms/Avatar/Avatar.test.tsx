@@ -9,6 +9,12 @@ describe("Avatar", () => {
     expect(initials("  ")).toBe("?");
   });
 
+  it("mengabaikan tanda baca di awal kata", () => {
+    expect(initials("Bagas (Manajemen)")).toBe("BM");
+    expect(initials("Dimas (QA)")).toBe("DQ");
+    expect(initials("( )")).toBe("?");
+  });
+
   it("memakai inisial dengan nama untuk pembaca layar bila tidak ada foto", () => {
     render(<Avatar name="Alya Rahma" />);
     expect(screen.getByRole("img", { name: "Alya Rahma" }).textContent).toBe("AR");

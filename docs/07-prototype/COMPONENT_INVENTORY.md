@@ -105,7 +105,7 @@ Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang mema
 
 - `DataTable.onRowClick`: dibuat di Phase 3 bersama daftar konsultan. Utamakan link atau tombol yang jelas di dalam baris, misalnya nama sebagai link ke detail, daripada seluruh baris yang bisa diklik, karena barisnya berisi tombol lain.
 - `TextAreaField`: belum ada form yang memakainya.
-- Pemilih ukuran halaman **di halaman** Pengguna serta Kategori & Pilihan: `DataTable` sudah mendukungnya lewat `onPageSizeChange`; menyambungkannya ke `useListParams` termasuk 2B.4.
+- Pemilih ukuran halaman **di halaman** Pengguna serta Kategori & Pilihan: `DataTable` sudah mendukungnya lewat `onPageSizeChange`; menyambungkannya ke `useListParams` termasuk 2B.4. **Selesai di 2B.4A** (bagian 8).
 
 **Test:** 31 test komponen baru di `components/controls.test.tsx` dan `components/display.test.tsx` (30 ditambah 1 test regresi untuk fokus cadangan `Dialog`), ditambah 20 test halaman yang ada.
 
@@ -154,4 +154,24 @@ Perubahan struktur saja: tampilan, kelas Tailwind, prop, perilaku, dan permintaa
 - **Proses keluar** dipegang komponen kecil `Account` di `AppLayout.tsx`, bukan `AppLayout` sendiri. Bila dipegang `AppLayout`, `/me` diminta sekali lagi saat keluar; ini terlihat di perbandingan jaringan dan dikunci oleh test di `app/layout.test.tsx`.
 - **Gaya isian bersama** `controlClass` pindah dari `fields.tsx` ke `styles/control.ts`, sehingga `Select` tidak bergantung pada `Input`.
 - **Test** dipindah ke samping komponennya (31 test yang sama, tanpa perubahan isi). Baru: `Input` (2), `Select` (2), `AccountMenu` (3), `DashboardLayout` (1), aturan impor, ekspor publik, dan alias (4), dan satu test regresi keluar di `app/layout.test.tsx`.
+
+## 8. Phase 2B.4A — halaman Pengguna serta Kategori & Pilihan (disetujui 23 Desember 2026)
+
+Halaman memakai komponen bersama yang sudah ada. **Tidak ada komponen bersama baru** dan tidak ada prop baru di komponen bersama.
+
+| Komponen fitur | Letak | Dibangun dari | Tanggung jawab |
+|---|---|---|---|
+| `UserTable` | `features/users/components/UserTable/` | `DataTable`, `Avatar`, `StatusBadge`, `Button` | Kolom pengguna: avatar, nama, dan email dalam satu kolom; peran sebagai chip netral; status; login terakhir; tombol Ubah kecil |
+| `UserForm` | `features/users/components/UserForm/` | `Dialog`, `TextField`, `CheckboxGroup`, `SelectField`, `ErrorNotice` | Dipindah tanpa perubahan isi |
+| `OptionTable` | `features/master-data/components/OptionTable/` | `DataTable`, `StatusBadge`, `Button` | Kolom pilihan; tombol Ubah dan Nonaktifkan atau Aktifkan kecil; konfirmasi tetap di halaman |
+| `OptionForm` | `features/master-data/components/OptionForm/` | `Dialog`, `TextField` | Dipindah; menampilkan kelompok pilihan sebagai petunjuk isian |
+
+- **Halaman** (`UsersPage`, `OptionsPage`) memegang keadaan URL, dialog yang terbuka, dan mutasi; komponen fitur hanya menampilkan dan memanggil props.
+- **Tidak dibuat:** komponen filter terpisah (`UserFilters`, `OptionFilters`). Isinya hanya dua atau tiga isian di `Toolbar`, jadi tetap di halaman.
+- **Penyesuaian perilaku komponen bersama**, tanpa prop baru:
+  - `DataTable`: halaman di luar jangkauan (misalnya `?page=9`, atau baris terakhir di halaman terakhir dinonaktifkan) pindah ke halaman terakhir yang ada, dengan kerangka memuat di antaranya. Sebelumnya tampil tabel kosong "halaman 9 dari 2".
+  - `Avatar`: inisial mengabaikan tanda baca, sehingga "Bagas (Manajemen)" menjadi BM, bukan "B(".
+  - `useListParams` (`lib/list-params.ts`): ikut menyimpan `pageSize` di URL (10, 25, atau 50; nilai lain kembali ke 25); mengganti ukuran halaman kembali ke halaman pertama.
+- **Test:** `UserTable` (2), `OptionTable` (1), `DataTable` di luar jangkauan (5, termasuk tidak berpindah saat gagal), inisial (1), halaman Pengguna (3: ukuran halaman, pencarian, ukuran tidak dikenal), Kategori & Pilihan (3: filter dengan ukuran halaman, pindah halaman setelah menonaktifkan dengan mengganti entri riwayat, petunjuk kelompok sesuai kelompok terpilih).
+- **Petunjuk kelompok** di `OptionForm` memakai nama kelompok yang sedang dipilih (dari `set` di URL, lewat daftar nama kelompok yang sama dengan filter Kelompok), bukan teks tetap; isi kiriman dan validasi tidak berubah.
 
