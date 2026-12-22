@@ -1,0 +1,267 @@
+# UI Foundation Plan
+
+**Status:** Phase 2A ditutup dan rencana Phase 2B (2B.1–2B.5) disetujui pemilik proyek pada 22 Desember 2026 · Implementasi 2B dimulai setelah Pull Request Phase 2A digabung
+
+Rencana menerapkan prototipe HTML ke aplikasi secara bertahap tanpa mengubah arsitektur, stack, atau roadmap yang sudah disetujui. Keputusan tetap pemilik proyek (K-01 sampai K-10) tercatat di [PROTOTYPE_GAP_ANALYSIS](PROTOTYPE_GAP_ANALYSIS.md). Phase 2A dan 2B tercatat di [IMPLEMENTATION_ROADMAP](../06-planning/IMPLEMENTATION_ROADMAP.md). Persetujuan ini tidak melewati approval gate yang ada.
+
+## 1. Prinsip
+
+1. Prototipe adalah acuan tampilan, tata letak, navigasi, dan interaksi. Aturan bisnis tetap dari spesifikasi, ADR, ERD, dan matriks hak akses.
+2. Prototipe **tidak disalin** ke kode. Setiap layar ditulis ulang dengan React, Tailwind, dan komponen bersama.
+3. Data contoh di prototipe diganti data dari API dan D1. Tidak ada daftar pilihan yang ditanam di kode (lihat [PROTOTYPE_ANALYSIS](PROTOTYPE_ANALYSIS.md) bagian 8).
+4. Satu layar selesai bila tampilannya, datanya, dan hak aksesnya benar. Tidak ada layar tiruan yang menunggu backend.
+5. Hemat Free Plan: satu layar membuat sesedikit mungkin request; daftar selalu bertahap; tidak ada polling cepat.
+
+## 2. Arsitektur frontend (dipertahankan)
+
+Struktur `apps/web/src` yang ada sudah memisahkan tanggung jawab dengan baik dan **tidak diubah**:
+
+| Lapisan | Folder yang ada | Isi |
+|---|---|---|
+| Route dan halaman | `app/routes.tsx`, `features/<fitur>/<Nama>Page.tsx` | Halaman dimuat malas (`lazy`), dijaga `RequirePermission` |
+| Tata letak | `app/AppLayout.tsx`, `features/landing` | Dashboard dan landing terpisah (dua entry Vite) |
+| Komponen | `components/` | Primitif dan komponen bersama ([COMPONENT_INVENTORY](COMPONENT_INVENTORY.md)) |
+| Fitur | `features/<fitur>/` | Halaman, form, dan `api.ts` |
+| Layanan API | `lib/api-client.ts`, `features/<fitur>/api.ts` | `fetch` dengan cookie sesi, validasi Zod |
+| State server | TanStack Query (`app/query-client.ts`) | Cache, muat ulang, mutasi |
+| State URL | `lib/list-params.ts` | Cari, filter, urutan, halaman di URL |
+| Validasi dan tipe | `packages/contracts` | Skema Zod dipakai bersama API |
+| Izin | `session/session.ts` (`useCan`), `session/RequirePermission.tsx` | Menyembunyikan menu dan halaman |
+| Token desain | `styles/global.css` (`@theme`) | [UI_DESIGN_SYSTEM](UI_DESIGN_SYSTEM.md) |
+
+Tambahan yang diusulkan, tanpa dependency baru:
+
+- `components/charts/` untuk grafik SVG kecil (Phase 11).
+- `public/fonts/` untuk Inter dan Montserrat (V-09).
+- Tidak ada state global baru. Bila butuh state lintas halaman (misalnya panel notifikasi), pakai context kecil seperti `toast.tsx`.
+
+## 3. Phase 2A — Prototype Analysis & UI Mapping (ditutup)
+
+| Aspek | Isi |
+|---|---|
+| Scope | Daftar layar, traceability, design system, inventaris komponen, pemetaan API dan database, pemetaan otorisasi, analisis celah, tinjauan privasi |
+| Dependencies | Phase 1; prototipe tersedia |
+| Tasks | Enam dokumen di `docs/07-prototype/`; tambahan di REQUIREMENTS_TRACEABILITY dan OPEN_QUESTIONS |
+| Acceptance criteria | Setiap layar prototipe punya fase dan status; setiap perbedaan dengan dokumen tercatat; tidak ada data prototipe di repository |
+| Testing | Tidak ada; hanya dokumen |
+| Risks | Prototipe berubah setelah analisis; tafsiran salah tanpa spesifikasi asli (D-01) |
+| Definition of Done | Daftar penutupan di bawah terpenuhi |
+| Keadaan | Ditutup 22 Desember 2026 di branch `feature/prototype-analysis`, diajukan lewat Pull Request ke `development` |
+
+**Daftar penutupan Phase 2A**
+
+| No | Syarat | Keadaan |
+|---|---|---|
+| 1 | Enam dokumen `docs/07-prototype/` dan tambahan REQUIREMENTS_TRACEABILITY serta OPEN_QUESTIONS | Selesai |
+| 2 | Tabel V-01 sampai V-10 lengkap | Selesai; disetujui (K-11) |
+| 3 | Rincian Q-28 sampai Q-32 dan daftar blocker 2B | Selesai; pertanyaan tetap terbuka |
+| 4 | Koreksi rujukan ADR-0008 di CLAUDE.md | Selesai (K-13) |
+| 5 | Rencana salinan prototipe yang dibersihkan dan evaluasi perlindungan Git | Selesai; `.gitignore` dipasang, lapis lain ditunda |
+| 6 | Pemeriksaan terarah terhadap spesifikasi asli | **Tertunda**: file belum tersedia. Keterbatasan dicatat di PROTOTYPE_GAP_ANALYSIS D-01 dan bagian 8 |
+| 7 | Dokumen 2A di-commit dan diajukan lewat Pull Request ke `development` | Selesai; menunggu tinjauan dan merge oleh pemilik proyek |
+| 8 | Phase 2A dan 2B dicatat di IMPLEMENTATION_ROADMAP | Selesai (K-14) |
+
+## 4. Phase 2B — UI Foundation (rencana implementasi, disetujui)
+
+| Aspek | Isi |
+|---|---|
+| Tujuan | Aplikasi yang ada tampil dengan identitas visual prototipe, dan menyediakan dasar tampilan untuk semua fitur berikutnya |
+| Scope | Token desain, komponen bersama, tata letak aplikasi, penyelarasan halaman Pengguna serta Kategori & Pilihan |
+| Di luar scope | Layar fitur baru, landing page penuh, mode gelap (K-06), grafik, peta, skema database dan endpoint baru (K-07), perubahan peran atau izin (K-02) |
+| Dependencies | Pull Request Phase 2A digabung ke `development`. Keputusan visual, logo, dan rencana sudah diambil (K-11, K-12, K-15) |
+| Dependency npm baru | Tidak ada dependency production. Satu devDependency, `@playwright/test`, di 2B.5. Font berupa file aset (V-09) |
+| Branch dan Pull Request | Satu branch dan satu Pull Request per sub-fase, masing-masing dibuat dari `development` terbaru setelah sub-fase sebelumnya digabung: `feature/ui-tokens` (2B.1), `feature/ui-components` (2B.2), `feature/ui-layout` (2B.3), `feature/ui-page-alignment` (2B.4), `feature/ui-e2e` (2B.5) |
+| Syarat setiap sub-fase | Scope jelas; fungsi yang ada tetap berjalan; acceptance criteria tertulis; pemeriksaan yang relevan dijalankan; PROGRESS.md diperbarui; approval gate yang ada tetap berlaku |
+| Larangan | Tidak mengubah peran, permission, kontrak API, atau skema database (K-02, K-07) |
+| Risiko | Halaman yang ada berubah tampilan; ukuran CSS bertambah; test yang mencari teks atau kelas tertentu perlu diperbarui |
+
+Aturan yang berlaku di semua sub-fase: [UI_DESIGN_SYSTEM](UI_DESIGN_SYSTEM.md) bagian 9 (standar Tailwind).
+
+### 2B.1 — Design tokens
+
+**Tasks**
+
+1. Ganti nilai token warna di blok `@theme` `apps/web/src/styles/global.css` sesuai UI_DESIGN_SYSTEM bagian 3.3 (palet terang saja). Nama token yang ada tetap: `brand`, `brand-strong`, `brand-soft`, `ink`, `ink-soft`, `line`, `surface`, `canvas`, `success`, `danger`.
+2. Tambah token semantik: `brand-bright`, `on-brand`, `line-strong`, `accent`, `accent-ink`, `accent-soft`, `danger-strong`, `chart-1` sampai `chart-7`.
+3. Tipografi: `--font-sans` (Inter), `--font-display` (Montserrat), `--text-body`, `--text-small`; `@font-face` untuk file `woff2` di `apps/web/public/fonts` (V-09).
+4. Sudut dan bayangan: `--radius-control`, `--radius-card`, `--radius-panel`, `--radius-sheet`, `--shadow-panel`, `--shadow-hover`, `--shadow-float`, `--shadow-bar`.
+5. Breakpoint: `desktop` tetap 861 px; tambah `wide` 961 px. Lebar isi `--container-page: 80rem`.
+6. Utility: `heading-page`, `figure-value`, `grid-cards`, `grid-figures`, `pb-safe`; animasi `--animate-live`, `--animate-slide-in`.
+7. Jarak memakai skala bawaan `--spacing`; nilai seperti `4.5` dicek dulu di dokumentasi resmi Tailwind 4 sebelum dipakai.
+
+**Aksesibilitas:** setiap pasangan warna teks yang dipakai dicatat bersama rasio kontrasnya di UI_DESIGN_SYSTEM bagian 3.2, dan rasio itu menjadi syarat review.
+
+**Acceptance criteria:** `pnpm build` lulus; tidak ada warna `#…` di file `.tsx`; tidak ada pemanggilan `fonts.googleapis.com`; semua teks minimal 4,5:1 dan batas kontrol minimal 3:1.
+
+### 2B.2 — Shared UI components
+
+Mengikuti [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md). Prinsip: lengkapi yang ada, jangan buat komponen kembar, dan buat komponen baru hanya yang dipakai di 2B.
+
+| Komponen | Perubahan | Kompatibilitas |
+|---|---|---|
+| `Button` | Tambah variant `ghost` dan ukuran `sm`; ukuran mengikuti V-08; pakai token `on-brand` dan `radius-control` | Prop yang ada tidak berubah |
+| `fields.tsx` | Batas `line-strong`; tambah `TextAreaField` | Prop yang ada tidak berubah |
+| `StatusBadge` | Tambah prop `tone` dan `children`; prop `active` tetap didukung | Pemakai lama tidak perlu diubah |
+| `PageHeader` | Tambah prop `actions`; judul memakai `heading-page` | Prop yang ada tidak berubah |
+| `DataTable` | Tambah `onRowClick` (opsional), pemilih ukuran halaman 10/25/50, nomor halaman | Memakai `pageSize` yang **sudah** didukung `listQuerySchema` (bawaan 25). Kontrak API tidak berubah; bawaan 25 dipertahankan walaupun prototipe 10 |
+| `Dialog`, `ConfirmDialog` | Sudut `radius-panel`, bayangan `shadow-panel` | Tidak berubah |
+| `Toolbar`, `SearchInput`, `FilterSelect` | Gaya isian mengikuti fields | Tidak berubah |
+| `toast` | Gaya prototipe; durasi tetap 5 detik | Tidak berubah |
+| `ErrorNotice` | Warna dari token | Tidak berubah |
+| `Avatar` (baru) | Inisial atau foto; dipakai di menu akun | - |
+| `Panel` (baru) | Kotak bergaris dengan judul opsional | - |
+| `EmptyState` (baru) | Dipakai `DataTable` saat kosong | - |
+| `LoadingSkeleton` (baru) | Dipakai `DataTable` saat memuat | - |
+
+Keadaan yang distandarkan untuk setiap komponen interaktif: normal, hover, fokus, aktif, nonaktif, sibuk (`busy`), dan galat.
+
+Tidak dibuat di 2B: `DetailDrawer`, `Switch`, `Tabs`, `KanbanBoard`, `StatCard`, dan komponen lain yang baru dibutuhkan fitur (dibuat di fasenya).
+
+### 2B.3 — Application layout
+
+| Bagian | Perubahan dari `AppLayout` sekarang |
+|---|---|
+| Menu samping | Lebar 240 px; merek **berbentuk teks**: "CORe ISEC" biru tua dan "CONSULTING" oranye, tanpa logo (K-15); item 42 px dengan ikon 18 px; item aktif berlatar `brand-soft` dan teks `brand` |
+| Header atas (baru) | Menu akun dengan avatar dan nama (dari `/me`); isi menu: Keluar. Prototipe juga menampilkan nama peran, tetapi `/me` sekarang hanya mengirim `id`, `name`, dan `permissions`. Menambah peran ke `/me` berarti mengubah kontrak API, jadi ditunda dan butuh izin. "Profil saya" ditambahkan saat halaman profil ada; lonceng di Phase 5; sakelar Bersedia di Phase 3 |
+| Isi halaman | Padding mengikuti prototipe; lebar maksimum 1280 px (V-10) |
+| Navigasi HP (860 px ke bawah) | Bilah bawah tetap; empat item pertama ditambah tombol **Lainnya** yang membuka daftar menu dalam bottom sheet bila item lebih dari empat; merek teks singkat di header |
+| Menu per izin | Tetap dari `navigation.ts` dan `useCan`; tidak ada perubahan izin |
+| Aksesibilitas | Tautan "Langsung ke isi" tetap; menu akun bisa dibuka dengan papan ketik dan ditutup dengan Esc; `aria-current` pada item aktif |
+
+Batas berkas 500 baris: bila `AppLayout.tsx` membesar, `AccountMenu` dan navigasi HP dipisah ke file sendiri di `app/`.
+
+### 2B.4 — Penyelarasan halaman yang ada
+
+Halaman acuan: **Pengguna** (`features/users`) dan **Kategori & Pilihan** (`features/master-data`). Beranda dan Status hanya mengikuti token dan tata letak.
+
+| Yang berubah | Yang tidak boleh berubah |
+|---|---|
+| Kelas Tailwind dan komponen bersama yang dipakai | Logika bisnis dan aturan validasi |
+| Susunan judul, toolbar, tabel, dan dialog mengikuti pola prototipe | Kontrak API dan skema `packages/contracts` |
+| Chip status memakai `tone` | Login, sesi, dan cookie |
+| Tabel menumpuk di HP sesuai V-06 | Izin, peran, `RequirePermission`, dan isi menu per peran |
+| | Database, migration, dan seed |
+| | Fungsi yang ada: cari, filter, halaman, tambah, ubah, nonaktifkan |
+
+Bukti: tangkapan layar sebelum dan sesudah di 375 px dan 1280 px, untuk akun Super Admin (berhak) dan Konsultan (tidak berhak), dilampirkan di Pull Request.
+
+### 2B.5 — Verifikasi kualitas
+
+2B.5 punya dua bagian. **Pertama**, pemeriksaan di tabel berikut dijalankan di **setiap** Pull Request 2B.1 sampai 2B.4. **Kedua**, Pull Request tersendiri (`feature/ui-e2e`) yang memasang Playwright dan membuat uji tampilan otomatis untuk hasil 2B.4 (bagian 7).
+
+| Pemeriksaan | Cara | Kapan |
+|---|---|---|
+| Test otomatis yang ada | `pnpm test` (API dan web) tetap lulus tanpa dilemahkan; test komponen yang berubah diperbarui, test komponen baru ditambah | Setiap Pull Request |
+| Tipe | `pnpm typecheck` | Setiap Pull Request |
+| Lint dan format | `pnpm lint` (Biome), `pnpm boundaries` | Setiap Pull Request |
+| Build produksi | `pnpm build`; ukuran CSS dan JS dicatat sebelum dan sesudah | Setiap Pull Request |
+| Regresi fungsi | Daftar periksa manual: masuk dengan akun contoh, cari, filter, pindah halaman, tambah, ubah, nonaktifkan, keluar; Konsultan melihat "Tidak punya akses" | 2B.3 dan 2B.4 |
+| Responsif | Diperiksa di 375, 768, 1024, dan 1280 px: tanpa gulir mendatar, menu bawah di HP, bottom sheet Lainnya | 2B.3 dan 2B.4 |
+| Aksesibilitas | Papan ketik saja; fokus terlihat; pembaca layar membaca label dan status; kontras sesuai UI_DESIGN_SYSTEM bagian 3.2; `prefers-reduced-motion` | Setiap Pull Request |
+| Konsistensi visual | Tangkapan layar berdampingan dengan prototipe asli (diperiksa privat, tidak diunggah) atau salinan bersih bila sudah disetujui | 2B.4 |
+| Uji tampilan otomatis | Playwright (bagian 7) | Pull Request 2B.5 |
+| Tabel di HP | Semua kolom dan tindakan baris tetap ada saat tabel menumpuk | 2B.2 dan 2B.4 |
+
+Seluruhnya dirangkum dengan `pnpm check`, yang wajib lulus sebelum push.
+
+## 5. Phase 3 — Consultant Management sebagai irisan pertama
+
+Phase 3 tetap sesuai roadmap; bagian ini hanya menambahkan acuan tampilan. **Phase 3 belum dimulai** dan menunggu persetujuan tertulis serta jawaban Q-13.
+
+| Layar prototipe | Komponen | API (usulan di REQUIREMENTS_TRACEABILITY bagian 2) | Catatan |
+|---|---|---|---|
+| C-03 Database Konsultan | `PageHeader`, `Toolbar`, `DataTable` | `GET /consultants` | Filter dan urutan di server dengan index; 10/25/50 per halaman |
+| C-04 Detail konsultan | `DetailDrawer`, `Avatar`, `DescriptionList` | `GET /consultants/{id}` | WA dan email hanya untuk yang berhak |
+| Konsultan baru dan ubah | `Dialog`, fields | `POST /consultants`, `PATCH /consultants/{id}` | Membuat akun dan profil dalam satu `db.batch()` |
+| C-05 Impor | `ImportWizard` | `POST /consultants/imports` | Excel dibaca di browser; library perlu persetujuan |
+| Ekspor | Tombol di `PageHeader` | `GET /consultants/export` | CSV sesuai filter; tercatat di audit |
+| K-02 Sakelar Bersedia | `Switch` di header | `PUT /me/availability-status` | Hanya konsultan |
+| K-07 Profil Saya, foto | `Avatar`, unggah | `PUT /me/photo` | Penyimpanan foto menunggu Phase 5; sementara memakai adapter uji sesuai roadmap |
+| C-06 Galeri foto | - | - | Post (Phase 11) |
+
+## 6. Kriteria terima per layar
+
+### 6.1 Kriteria umum (setiap layar)
+
+| Aspek | Kriteria |
+|---|---|
+| Kesesuaian visual | Susunan, warna, huruf, jarak, dan sudut sesuai prototipe di 375 px dan 1280 px. Perbedaan hanya yang tercatat di V-01–V-10 |
+| Fungsi | Semua tombol dan form di prototipe untuk layar itu berjalan, kecuali yang berstatus PROTOTYPE_ONLY atau BLOCKED |
+| Data | Semua angka dan daftar berasal dari API; tidak ada data tertanam |
+| Database | Penulisan terkait dalam satu `db.batch()`; `UPDATE` memakai penjaga versi |
+| Otorisasi | Menu dan tombol mengikuti izin; server menolak akses langsung (403 atau 404); tes peran salah dan data orang lain |
+| Responsif | Tidak ada gulir mendatar di 375 px kecuali kanban dan grid jadwal; menu bawah di 860 px ke bawah |
+| Aksesibilitas | Bisa dipakai dengan papan ketik; fokus terlihat; label lengkap; kontras sesuai; tanpa animasi bila `prefers-reduced-motion` |
+| Galat | Pesan berbahasa Indonesia dengan tombol Coba lagi; galat isian di samping isian |
+| Memuat dan kosong | Skeleton atau "Memuat…"; pesan kosong dengan ajakan tindakan |
+| Kinerja | Satu sampai tiga request saat halaman dibuka; daftar dengan `LIMIT`; CPU Worker di bawah target NFR-02 |
+
+### 6.2 Kriteria khusus
+
+| Layar | Kriteria tambahan |
+|---|---|
+| C-01 Beranda Pusat | Angka dari ringkasan yang dihitung di server; di bawah 2.000 rows read per pembukaan (Phase 11) |
+| C-03 Database Konsultan | Filter gabungan benar; urutan stabil; konsultan tidak bisa membuka daftar |
+| C-07 Progres Verifikasi | Kolom dari `workflow_stages`; pemeriksa bukan pengirim; ketua menyetujui sebelum QA (G-05) |
+| C-11 Ruang Proyek | Bukan anggota mendapat 404; tab Penghasilan hanya menampilkan bagian sendiri untuk anggota |
+| C-13 Detail klien | Kelompok data yang tidak didelegasikan tidak dikirim server, bukan sekadar disembunyikan |
+| C-15 CRM | Papan dan portal menunjukkan tahap yang sama (ADR-0008) |
+| C-17 Jadwal | Dua pemesanan bersamaan untuk slot sama menghasilkan satu sesi |
+| C-23 Rapat | Link tidak ada di response untuk yang bukan peserta |
+| M-03 Hasil | Hanya hasil dengan `published_at` terisi dan `withdrawn_at` kosong |
+| P-01 Landing | Tanpa WA dan email konsultan; response publik bisa di-cache tanpa data pribadi |
+
+## 7. Playwright (disetujui sebagai devDependency untuk Phase 2B, belum dipasang)
+
+Syarat dari pemilik proyek sebelum pemasangan di 2B.5:
+
+1. Verifikasi versi resmi yang tersedia di npm dan catatan rilis resminya.
+2. Verifikasi kompatibilitas dengan Node 24, pnpm 12, Vitest 5, dan CI yang ada.
+3. Pakai versi stabil yang kompatibel, ditulis tetap (tanpa `^`).
+4. Chromium saja pada tahap awal, dengan viewport desktop dan HP.
+5. Hanya data uji sintetis dari seed lokal; tanpa data pribadi atau kredensial production.
+6. Snapshot diperiksa agar tidak memuat data sensitif sebelum di-commit.
+7. Dipasang di branch 2B.5, bukan di branch dokumentasi Phase 2A.
+
+
+| Aspek | Penjelasan |
+|---|---|
+| Paket dan versi | `@playwright/test` 1.66.0, sesuai [TOOLS_AND_DEPENDENCIES](../05-development/TOOLS_AND_DEPENDENCIES.md) (diverifikasi 22 Desember 2026). Versi diperiksa ulang di npm saat pemasangan. Dipasang sebagai **devDependency** `apps/web` dengan versi tetap; tidak ada dependency production |
+| Kesesuaian dengan alat yang ada | Berjalan terpisah dari Vitest. Vitest hanya membaca `src/**/*.test.{ts,tsx}` (`apps/web/vitest.config.ts`), jadi test Playwright di `apps/web/e2e/*.spec.ts` tidak bentrok. Biome dan TypeScript ikut memeriksa folder `e2e`. `@axe-core/playwright` tetap dijadwalkan Phase R, kecuali disetujui lebih awal |
+| Pengembangan lokal | Satu kali: `pnpm --filter @cic/web exec playwright install chromium`. Test menjalankan aplikasi lewat `webServer` di `playwright.config.ts` memakai `pnpm dev` yang sudah ada (web, API, dan D1 lokal dengan seed), lalu masuk dengan akun contoh lokal. Skrip baru yang diusulkan: `pnpm test:e2e` dan `pnpm test:e2e:update` |
+| Integrasi CI | **Butuh persetujuan terpisah**, karena `.github/` termasuk area yang ditunda (K-17). Usulannya: job baru "E2E dan tampilan" di `.github/workflows/ci.yml`: `pnpm install --frozen-lockfile`, `playwright install --with-deps chromium`, lalu `pnpm test:e2e`. Laporan HTML diunggah sebagai artifact bila gagal. Awalnya tidak wajib untuk merge; diwajibkan setelah stabil dua pekan |
+| Kebutuhan browser | Hanya Chromium pada tahap awal. Browser diunduh terpisah dari npm, tidak masuk repository. Di CI, unduhan disimpan di cache Actions agar tidak diunduh setiap kali. Ukuran unduhan perlu dicatat saat pemasangan |
+| Penyimpanan snapshot | PNG di `apps/web/e2e/__screenshots__/`, di-commit ke repository. Playwright memberi akhiran per platform (misalnya `-chromium-linux`), dan font berbeda antarsistem operasi, jadi gambar acuan dibuat di Linux, sama dengan CI. Pembaruan acuan hanya lewat Pull Request yang menjelaskan perubahan tampilannya. Snapshot hanya berisi data seed fiktif |
+| Biaya | GitHub Actions dengan runner standar gratis untuk repository publik. Perkiraan tambahan waktu CI beberapa menit per Pull Request untuk 12 snapshot; angka pastinya diukur setelah dipasang. Ukuran repository bertambah sekitar puluhan sampai ratusan KB per set snapshot |
+| Cakupan awal | Lihat tabel di bawah |
+
+**Cakupan awal** (Chromium; viewport HP 375 × 812 dan desktop 1280 × 800):
+
+| No | Skenario | Jenis |
+|---|---|---|
+| 1 | Halaman masuk dengan akun contoh | Fungsi dan tampilan |
+| 2 | Super Admin membuka Pengguna: daftar, cari, pindah halaman | Fungsi dan tampilan |
+| 3 | Super Admin membuka dialog Tambah pengguna, lalu menutupnya dengan Esc | Fungsi dan tampilan |
+| 4 | Super Admin membuka Kategori & Pilihan dan memfilter | Fungsi dan tampilan |
+| 5 | Konsultan membuka alamat Pengguna langsung dan melihat "Tidak punya akses" | Fungsi |
+| 6 | Navigasi HP: bilah bawah dan bottom sheet Lainnya | Tampilan HP |
+
+Stabilitas snapshot: tanggal dan waktu di halaman dikunci, animasi dimatikan, dan data hanya dari seed lokal.
+
+## 8. Keputusan
+
+| No | Keputusan | Keadaan |
+|---|---|---|
+| 1 | V-01 sampai V-10, V-04 pilihan b | Disetujui (K-11) |
+| 2 | Logo di repository publik | Belum diizinkan; merek teks (K-15) |
+| 3 | Rencana 2B.1 sampai 2B.5 | Disetujui (K-12) |
+| 4 | Koreksi CLAUDE.md | Disetujui dan diterapkan (K-13) |
+| 5 | Salinan prototipe bersih | Boleh dibuat lokal; commit menunggu tinjauan (K-16) |
+| 6 | Perlindungan Git | `.gitignore` dipasang; lapis lain ditunda (K-17) |
+| 7 | Commit dan Pull Request dokumen 2A | Diizinkan |
+| 8 | Phase 2A dan 2B di roadmap | Disetujui dan dicatat (K-14) |
+| 9 | Playwright | Disetujui sebagai devDependency, dipasang di 2B.5 (K-10) |
+| 10 | Q-28 sampai Q-32 | Tetap terbuka; rekomendasi proposed (K-18) |
+| 11 | File spesifikasi asli | **Belum tersedia**; pemeriksaan terarah tertunda |
+| 12 | Job e2e di CI | Butuh persetujuan terpisah (area `.github/`) |
+| 13 | Mulai Phase 3 | Setelah 2B selesai dan disetujui |
