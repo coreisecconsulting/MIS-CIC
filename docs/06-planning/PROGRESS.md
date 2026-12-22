@@ -10,10 +10,32 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
-| 2B — UI Foundation | 2B.1 (token desain) disetujui dan diajukan lewat Pull Request ke `development`. 2B.2–2B.5 belum dimulai |
+| 2B — UI Foundation | 2B.1 digabung (PR #6). 2B.2 (komponen bersama) disetujui dan diajukan lewat Pull Request ke `development`. 2B.3–2B.5 belum dimulai |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 22 Desember 2026 — Phase 2B.2 komponen bersama
+
+- Branch `feature/ui-components` dibuat dari `origin/development` (`26f838b`, sesudah PR #6). Pemeriksaan awal: 94 test API dan 20 test web lulus, tidak ada yang dilewati.
+- **Diperbarui** (prop lama tetap berlaku): `Button`, `fields`, `Toolbar`, `StatusBadge`, `PageHeader`, `DataTable`, `Dialog`, `toast`, `ErrorNotice`.
+- **Komponen baru:** `Avatar`, `Panel`, `EmptyState`, `LoadingSkeleton`. Rinciannya di [COMPONENT_INVENTORY](../07-prototype/COMPONENT_INVENTORY.md) bagian 5.
+- **Aksesibilitas:**
+  - V-05 dan V-08 diterapkan;
+  - 34 pasangan warna pada keadaan komponen lulus;
+  - fokus kembali ke tombol pembuka setelah dialog ditutup, atau ke `main` bila tombol itu sudah hilang (masalah yang sudah ada sebelumnya, terbukti di browser, diperbaiki);
+  - tidak ada token warna baru.
+- **Test:**
+  - 31 test komponen baru (termasuk 1 test regresi untuk fokus cadangan `Dialog`), total 51 test web dan 94 test API lulus;
+  - `test/setup.ts` menaikkan batas tunggu Testing Library dari 1 menjadi 3 detik (disetujui bersyarat). Bukti dan ketidakpastiannya ada di [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md) bagian 2B.2. Akar masalahnya belum terbukti.
+- **Pemeriksaan di browser lokal** (Chrome headless, 1280, 768, 375 px):
+  - Super Admin membuka Pengguna serta Kategori & Pilihan; semua baris dan tindakan ada;
+  - Konsultan mendapat "Tidak punya akses";
+  - tidak ada gulir mendatar.
+- **Ukuran build:** CSS dari 18,81 menjadi 22,67 kB (gzip dari 4,66 menjadi 5,40); JS komponen bersama dari 45,04 menjadi 47,44 kB; `app` dari 241,85 menjadi 242,20 kB.
+- **Ditunda (disetujui):** `onRowClick` (Phase 3, utamakan link atau tombol yang jelas), `TextAreaField`, pemilih ukuran halaman di halaman (2B.4).
+- **Untuk 2B.5:** verifikasi kotak centang bawaan browser dan pengujian aksesibilitas yang lebih luas. Kepatuhan WCAG penuh belum dapat diklaim.
+- **Langkah berikutnya:** Pull Request 2B.2 ke `development`. 2B.3 dimulai setelah Pull Request itu digabung.
 
 ### 22 Desember 2026 — Phase 2B.1 token desain
 
