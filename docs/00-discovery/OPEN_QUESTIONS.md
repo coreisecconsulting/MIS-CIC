@@ -81,3 +81,17 @@ Hal yang perlu diperhatikan: papan CRM tidak punya kolom Assessment, sehingga kl
 | D9 | Q-10 |
 | D10 | Usulan awal dipakai: CIC-PRJ-TAHUN-NOMOR |
 | D11 | Q-16 dan Q-17 |
+
+## Dari analisis prototipe (22 Desember 2026)
+
+**Status:** semua **terbuka**. Kolom "Usulan sementara" berisi rekomendasi berstatus proposed yang dicatat pemilik proyek pada 22 Desember 2026; belum menjadi keputusan bisnis dan tidak diimplementasikan sebelum fase terkait.
+
+Pertanyaan baru yang muncul saat prototipe dibandingkan dengan dokumen. Konteks bisnis, dampak setiap pilihan, dan pengaruhnya pada Phase 2B ada di [PROTOTYPE_GAP_ANALYSIS](../07-prototype/PROTOTYPE_GAP_ANALYSIS.md) bagian 6 dan 7. Tidak satu pun menahan Phase 2B. Pertanyaan lama yang ikut tersentuh prototipe: Q-01, Q-03, Q-04, Q-05, Q-07, Q-09, Q-13, Q-15, dan Q-22.
+
+| ID | Pertanyaan | Pilihan | Dampak | Usulan sementara | Dibutuhkan sebelum |
+|---|---|---|---|---|---|
+| Q-28 | Di prototipe, kolom papan CRM "Pendampingan lanjutan" berisi klien bertahap Selesai, dan tidak ada tahap "pendampingan lanjutan". Mana yang benar? (G-02) | a) Pemetaan Q-05 · b) Pemetaan prototipe · c) Lainnya | CRM, portal, ADR-0008 | a | Phase 4 |
+| Q-29 | Apa arti "Konsultan Pusat" dan "Konsultan Daerah" di tim proyek? (G-07) | a) Keterangan asal konsultan saja · b) Peran proyek yang berbeda hak | Peran proyek dan pembagian porsi | a; peran proyek tetap lead, pic, consultant, qa | Phase 6 |
+| Q-30 | Bolehkah satu rapat punya lebih dari satu notulen? (G-10) | a) Satu · b) Beberapa | Tabel notulensi | a, dengan dukungan revisi notulensi bila diperlukan | Phase 8 |
+| Q-31 | Daftar tahap verifikasi yang dipakai: 10 tahap di spesifikasi 4.3 atau 11 kolom di prototipe? Di mana langkah persetujuan ketua? (G-04, G-05) | a) Spesifikasi · b) Prototipe ditambah persetujuan ketua | Alur penugasan dan QA | a: pertahankan spesifikasi yang berlaku sampai keputusan bisnis disetujui | Phase 7 |
+| Q-32 | Siapa yang mengatur hari libur, dan apakah libur nasional diisi otomatis? (G-12) | a) Tim Pusat mengisi manual · b) Diisi dari daftar resmi tiap tahun | Penjadwalan | a | Phase 8 |

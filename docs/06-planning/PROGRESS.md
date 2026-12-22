@@ -9,9 +9,22 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 0 — Discovery & Architecture Planning | Selesai, disetujui 22 Desember 2026 |
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
+| 2A — Prototype Analysis & UI Mapping | Ditutup 22 Desember 2026; Pull Request ke `development` menunggu tinjauan. Pemeriksaan terhadap spesifikasi asli tertunda |
+| 2B — UI Foundation | Rencana 2B.1–2B.5 disetujui; belum dimulai, menunggu Pull Request 2A digabung |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 22 Desember 2026 — Phase 2A ditutup
+
+- PR #2 (fondasi, login, aturan kolaborasi) digabung ke `development`.
+- Prototipe HTML dianalisis sebagai acuan UI di branch `feature/prototype-analysis`. Hasilnya enam dokumen draf di [docs/07-prototype](../07-prototype/PROTOTYPE_ANALYSIS.md), ditambah Q-28 sampai Q-32 dan pemetaan layar di REQUIREMENTS_TRACEABILITY.
+- Prototipe tidak di-commit karena repository publik. Lihat [PROTOTYPE_PRIVACY_REVIEW](../07-prototype/PROTOTYPE_PRIVACY_REVIEW.md).
+- Keputusan pemilik proyek (K-01–K-18 di [PROTOTYPE_GAP_ANALYSIS](../07-prototype/PROTOTYPE_GAP_ANALYSIS.md)): V-01–V-10 disetujui dengan V-04 pilihan b; rencana 2B.1–2B.5 disetujui; mode gelap ditunda; logo belum boleh masuk repository; data prototipe diperlakukan sebagai berpotensi sensitif; Playwright dipasang di 2B.5.
+- Diterapkan: koreksi rujukan ADR-0008 di CLAUDE.md, Phase 2A dan 2B di IMPLEMENTATION_ROADMAP, pola prototipe di `.gitignore`.
+- Q-28–Q-32 tetap terbuka dengan rekomendasi proposed. AUTHORIZATION_MATRIX dan ADR-0008 tetap proposed.
+- Tidak ada kode aplikasi, dependency, migration, atau database yang diubah.
+- **Keterbatasan:** prototipe belum dibandingkan langsung dengan file spesifikasi asli.
 
 ### 22 Desember 2026 — Struktur dasar untuk kolaborasi
 
@@ -48,6 +61,13 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 3. Layar riwayat aktivitas, setelan aplikasi, dan daftar perangkat yang sedang login.
 4. Login dengan Google sungguhan di development, dan pintu member bersama pendaftarannya.
 
+## Tertunda dari Phase 2A
+
+1. Pemeriksaan terarah terhadap spesifikasi asli, setelah file-nya tersedia ([PROTOTYPE_GAP_ANALYSIS](../07-prototype/PROTOTYPE_GAP_ANALYSIS.md) bagian 8).
+2. Salinan prototipe yang dibersihkan: dibuat lokal, ditinjau, baru di-commit setelah disetujui.
+3. Perbaikan keamanan terpisah: pemindai secret di CI, perluasan pre-commit hook, secret scanning dan ruleset GitHub.
+4. Jawaban Q-28–Q-32.
+
 ## Menunggu pemilik proyek
 
 1. Memasang ruleset GitHub untuk `main` dan `development`. Repository tetap publik (keputusan 22 Desember 2026), jadi ruleset tersedia gratis.
@@ -63,4 +83,4 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | Harga resmi Google Workspace, Zoom, dan domain | Sebelum berlangganan |
 | Jumlah meeting serentak per host Zoom | Phase 8 |
 | Pasal 46, 56, dan 57 UU PDP, serta tinjauan hukum | Phase R |
-| Isi prototipe yang ditautkan di spesifikasi | Sebelum desain UI Phase 3 |
+| Isi prototipe yang ditautkan di spesifikasi | Pemeriksaan terarah tertunda; prototipe privat sudah dianalisis di Phase 2A |
