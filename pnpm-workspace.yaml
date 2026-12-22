@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Rilis baru ditunggu 7 hari sebelum dipakai (docs/05-development/TOOLS_AND_DEPENDENCIES.md).
+minimumReleaseAge: 10080
+
+# Skrip instalasi paket tidak dijalankan. Ketiganya sudah membawa binary siap pakai.
+allowBuilds:
+  esbuild: false
+  lefthook: false
+  workerd: false
