@@ -14,13 +14,13 @@ Rencana menerapkan prototipe HTML ke aplikasi secara bertahap tanpa mengubah ars
 
 ## 2. Arsitektur frontend (dipertahankan)
 
-Struktur `apps/web/src` yang ada sudah memisahkan tanggung jawab dengan baik dan **tidak diubah**:
+Struktur `apps/web/src` yang ada sudah memisahkan tanggung jawab dengan baik dan tidak diubah di 2A sampai 2B.3. Di 2B.3A, isi `components/` disusun ulang menjadi family Atomic Design (lihat bagian 2B.3A); lapisan lain tetap:
 
 | Lapisan | Folder yang ada | Isi |
 |---|---|---|
 | Route dan halaman | `app/routes.tsx`, `features/<fitur>/<Nama>Page.tsx` | Halaman dimuat malas (`lazy`), dijaga `RequirePermission` |
-| Tata letak | `app/AppLayout.tsx`, `features/landing` | Dashboard dan landing terpisah (dua entry Vite) |
-| Komponen | `components/` | Primitif dan komponen bersama ([COMPONENT_INVENTORY](COMPONENT_INVENTORY.md)) |
+| Tata letak | `components/templates/DashboardLayout`, `app/AppLayout.tsx`, `features/landing` | Kerangka tanpa data di template; `AppLayout` mengisinya. Dashboard dan landing terpisah (dua entry Vite) |
+| Komponen | `components/atoms`, `molecules`, `organisms`, `templates` | Komponen bersama ([COMPONENT_INVENTORY](COMPONENT_INVENTORY.md) bagian 7) |
 | Fitur | `features/<fitur>/` | Halaman, form, dan `api.ts` |
 | Layanan API | `lib/api-client.ts`, `features/<fitur>/api.ts` | `fetch` dengan cookie sesi, validasi Zod |
 | State server | TanStack Query (`app/query-client.ts`) | Cache, muat ulang, mutasi |
@@ -33,7 +33,7 @@ Tambahan yang diusulkan, tanpa dependency baru:
 
 - `components/charts/` untuk grafik SVG kecil (Phase 11).
 - `public/fonts/` untuk Inter dan Montserrat (V-09).
-- Tidak ada state global baru. Bila butuh state lintas halaman (misalnya panel notifikasi), pakai context kecil seperti `toast.tsx`.
+- Tidak ada state global baru. Bila butuh state lintas halaman (misalnya panel notifikasi), pakai context kecil seperti `molecules/Toast`.
 
 ## 3. Phase 2A — Prototype Analysis & UI Mapping (ditutup)
 
@@ -214,6 +214,15 @@ Batas berkas 500 baris: bila `AppLayout.tsx` membesar, `AccountMenu` dan navigas
 - Mutasi tidak pernah ganda di mode mana pun.
 - Build sebelum 2B.3 mengirim satu `GET /api/v1/me` tambahan setelah Keluar; build sesudahnya tidak. Ini permintaan baca yang bergantung pada waktu, bukan mutasi, dan tidak ditambahkan oleh 2B.3.
 
+### 2B.3A — Susunan komponen Atomic Design
+
+Disetujui pemilik proyek pada 22 Desember 2026, sesudah 2B.3 digabung; hasilnya disetujui 23 Desember 2026. Branch `feature/ui-component-structure`.
+
+- **Isi:** komponen bersama dipindah ke family `atoms`, `molecules`, `organisms`, dan `templates`; alias `@/`; aturan arah impor di dependency-cruiser beserta test pembuktiannya; test dipindah ke samping komponennya. Rincian di [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md) bagian 7 dan [ADR-0013](../01-architecture/adr/ADR-0013-frontend-atomic-design-families.md).
+- **Tidak berubah:** tampilan, token, breakpoint, kelas Tailwind (CSS hasil build sama persis byte demi byte), prop, perilaku keyboard dan fokus, izin, API, dan dependency.
+- **Bukti:** 33 skenario sidik tampilan di 1280, 861, 860, 768, dan 375 px sama sebelum dan sesudah, kecuali jam "Login terakhir" di halaman Pengguna, yang memang berubah setiap kali masuk. Urutan permintaan jaringan di build produksi lokal sama persis (9 permintaan, masing-masing sekali).
+- **Belum termasuk:** penataan folder `features/` (2B.4A).
+
 ### 2B.4 — Penyelarasan halaman yang ada
 
 Halaman acuan: **Pengguna** (`features/users`) dan **Kategori & Pilihan** (`features/master-data`). Beranda dan Status hanya mengikuti token dan tata letak.
@@ -247,6 +256,8 @@ Bukti: tangkapan layar sebelum dan sesudah di 375 px dan 1280 px, untuk akun Sup
 | Tabel di HP | Semua kolom dan tindakan baris tetap ada saat tabel menumpuk | 2B.2 dan 2B.4 |
 
 Seluruhnya dirangkum dengan `pnpm check`, yang wajib lulus sebelum push.
+
+**Syarat uji tampilan otomatis (dari 2B.3A):** pakai waktu yang tetap dan data sintetis yang stabil. Di 2B.3A, perbandingan sidik tampilan halaman Pengguna berbeda hanya karena jam "Login terakhir" berubah setiap kali masuk. Uji tampilan harus membekukan jam (atau memakai data dengan waktu tetap) dan memakai fixture yang sama setiap kali dijalankan, supaya perbedaan yang muncul selalu berarti perubahan tampilan.
 
 ## 5. Phase 3 — Consultant Management sebagai irisan pertama
 

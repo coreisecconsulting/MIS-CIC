@@ -1,0 +1,99 @@
+import { cruise, type ICruiseResult } from "dependency-cruiser";
+import extractDepcruiseConfig from "dependency-cruiser/config-utl/extract-depcruise-config";
+import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
+import { describe, expect, it } from "vitest";
+
+// Test ini memakai aturan dan opsi yang sama dengan `pnpm boundaries`, supaya terbukti aturannya
+// benar-benar menolak. Contoh pelanggaran ada di test/boundary-fixtures, yang dikecualikan dari
+// `pnpm boundaries`. Jalur dihitung dari letak berkas ini, bukan dari folder tempat test dijalankan.
+/** Akar repository, dari jalur berkas test ini yang dilaporkan Vitest. Tanpa node:path, karena apps/web tidak memuat tipe Node. */
+function repoRoot() {
+  const testPath = (expect.getState().testPath ?? "").replaceAll("\\", "/");
+  const suffix = "/apps/web/src/architecture.test.ts";
+  if (!testPath.endsWith(suffix)) throw new Error(`Jalur test tidak dikenali: ${testPath}`);
+  return testPath.slice(0, -suffix.length);
+}
+const fixtures = () => `${repoRoot()}/apps/web/test/boundary-fixtures`;
+
+async function cruiseWebSource(baseDir: string) {
+  const config = await extractDepcruiseConfig(`${repoRoot()}/.dependency-cruiser.cjs`);
+  const tsConfigFile = `${baseDir}/apps/web/tsconfig.json`;
+  const result = await cruise(
+    ["apps/web/src"],
+    {
+      ...config.options,
+      baseDir,
+      ruleSet: { forbidden: config.forbidden ?? [] },
+      validate: true,
+      tsConfig: { fileName: tsConfigFile },
+    },
+    {},
+    { tsConfig: extractTSConfig(tsConfigFile) },
+  );
+  return result.output as ICruiseResult;
+}
+
+const violationsOf = (output: ICruiseResult) =>
+  output.summary.violations.map(({ rule, from, to }) => `${rule.name}: ${from} -> ${to}`).sort();
+
+const ui = "apps/web/src/components";
+
+describe("aturan komponen di dependency-cruiser", () => {
+  it("menolak tepat pelanggaran yang disengaja, lewat alias, relatif, maupun import type", async () => {
+    expect(violationsOf(await cruiseWebSource(fixtures()))).toEqual(
+      [
+        // Arah level
+        `web-atoms-only-primitives: ${ui}/atoms/UpAlias/index.ts -> ${ui}/organisms/Section/index.ts`,
+        `web-atoms-only-primitives: ${ui}/atoms/UpRelative/index.ts -> ${ui}/molecules/Combo/index.ts`,
+        `web-molecules-not-up: ${ui}/molecules/Sibling/index.ts -> ${ui}/templates/Page/index.ts`,
+        `web-organisms-not-to-templates: ${ui}/organisms/Section/Section.ts -> ${ui}/templates/Page/index.ts`,
+        `web-shared-not-to-features: ${ui}/molecules/UsesSession/index.ts -> apps/web/src/session/session.ts`,
+        // Ekspor publik
+        `web-components-public-exports: apps/web/src/features/demo/DemoPage.ts -> ${ui}/organisms/Section/Section.ts`,
+        `web-components-public-exports: apps/web/src/features/demo/DemoPage.ts -> ${ui}/templates/Page/Page.ts`,
+        `web-components-public-exports-between-families: ${ui}/molecules/DeepBetween/index.ts -> ${ui}/atoms/Base/Base.ts`,
+        `web-components-public-exports-between-families: ${ui}/molecules/DeepBetween/index.ts -> ${ui}/atoms/Base/Part.ts`,
+        // Impor melingkar; satu lingkaran dilaporkan sekali
+        `no-circular: ${ui}/molecules/CycleA/index.ts -> ${ui}/molecules/CycleB/index.ts`,
+      ].sort(),
+    );
+  });
+
+  it("mengizinkan impor lewat index, impor dalam satu family, dan test di samping komponen", async () => {
+    const output = await cruiseWebSource(fixtures());
+    const unresolved = output.modules.flatMap(({ source, dependencies }) =>
+      dependencies.filter((d) => d.couldNotResolve).map((d) => `${source} -> ${d.module}`),
+    );
+    expect(unresolved).toEqual([]);
+    const flagged = output.summary.violations.map(({ from }) => from);
+    for (const allowed of [
+      `${ui}/atoms/Base/Base.ts`,
+      `${ui}/atoms/Base/Base.test.ts`,
+      `${ui}/molecules/Combo/Combo.ts`,
+    ]) {
+      expect(flagged).not.toContain(allowed);
+    }
+    const combo = output.modules.find(({ source }) => source === `${ui}/molecules/Combo/Combo.ts`);
+    expect(combo?.dependencies.map((d) => d.resolved)).toEqual([`${ui}/atoms/Base/index.ts`]);
+  });
+
+  it("memeriksa setiap berkas sumber yang sebenarnya, tanpa pelanggaran", async () => {
+    const output = await cruiseWebSource(repoRoot());
+    expect(violationsOf(output)).toEqual([]);
+    // Daftar berkas dari Vite; hanya nama yang dibaca, modulnya tidak dimuat.
+    const onDisk = Object.keys(import.meta.glob(["./**/*.ts", "./**/*.tsx"])).map(
+      (file) => `apps/web/src/${file.slice(2)}`,
+    );
+    expect(onDisk.length).toBeGreaterThan(50);
+    const cruised = new Set(output.modules.map(({ source }) => source));
+    expect(onDisk.filter((file) => !cruised.has(file))).toEqual([]);
+  });
+});
+
+describe("alias @/", () => {
+  it("menunjuk ke modul yang sama dengan import relatif", async () => {
+    const viaAlias = await import("@/components/atoms/Button");
+    const viaRelative = await import("./components/atoms/Button");
+    expect(viaAlias.Button).toBe(viaRelative.Button);
+  });
+});

@@ -1,6 +1,6 @@
 import { meResponseSchema, type Permission } from "@cic/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGet, authPost } from "../lib/api-client";
+import { apiGet, authPost } from "@/lib/api-client";
 
 const ME = ["me"];
 

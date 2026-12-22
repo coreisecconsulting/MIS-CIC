@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { ApiError } from "../lib/api-client";
+import { ApiError } from "@/lib/api-client";
 
 /** Hanya gangguan jaringan dan server yang dicoba ulang; 4xx tidak akan berubah bila diulang. */
 export function shouldRetry(failureCount: number, error: unknown): boolean {

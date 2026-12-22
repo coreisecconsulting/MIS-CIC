@@ -1,5 +1,5 @@
-import { ErrorNotice } from "../../components/ErrorNotice";
-import { PageHeader } from "../../components/PageHeader";
+import { ErrorNotice } from "@/components/molecules/ErrorNotice";
+import { PageHeader } from "@/components/molecules/PageHeader";
 import { useSystemHealth } from "./api";
 
 const environmentLabels = {

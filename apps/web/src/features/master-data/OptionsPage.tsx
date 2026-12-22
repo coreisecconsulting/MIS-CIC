@@ -1,14 +1,16 @@
 import { type Option, type OptionSet, optionSetSchema } from "@cic/contracts";
 import { useState } from "react";
-import { Button } from "../../components/Button";
-import { type Column, DataTable } from "../../components/DataTable";
-import { ConfirmDialog } from "../../components/Dialog";
-import { ErrorNotice } from "../../components/ErrorNotice";
-import { PageHeader } from "../../components/PageHeader";
-import { StatusBadge } from "../../components/StatusBadge";
-import { FilterSelect, SearchInput, Toolbar } from "../../components/Toolbar";
-import { useToast } from "../../components/toast";
-import { useListParams } from "../../lib/list-params";
+import { StatusBadge } from "@/components/atoms/Badge";
+import { Button } from "@/components/atoms/Button";
+import { FilterSelect } from "@/components/atoms/Select";
+import { ErrorNotice } from "@/components/molecules/ErrorNotice";
+import { PageHeader } from "@/components/molecules/PageHeader";
+import { SearchInput } from "@/components/molecules/SearchField";
+import { useToast } from "@/components/molecules/Toast";
+import { type Column, DataTable } from "@/components/organisms/DataTable";
+import { ConfirmDialog } from "@/components/organisms/Dialog";
+import { Toolbar } from "@/components/organisms/Toolbar";
+import { useListParams } from "@/lib/list-params";
 import { useOptions, useUpdateOption } from "./api";
 import { OptionForm } from "./OptionForm";
 

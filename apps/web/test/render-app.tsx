@@ -2,9 +2,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
-import { createQueryClient } from "../src/app/query-client";
-import { routes } from "../src/app/routes";
-import { ToastProvider } from "../src/components/toast";
+import { createQueryClient } from "@/app/query-client";
+import { routes } from "@/app/routes";
+import { ToastProvider } from "@/components/molecules/Toast";
 
 /** Jawaban palsu per `METHOD /alamat`, tanpa bagian setelah tanda tanya. */
 export type Replies = Record<string, () => Response>;

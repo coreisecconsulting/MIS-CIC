@@ -1,6 +1,6 @@
 import type { Permission } from "@cic/contracts";
 import { Outlet } from "react-router";
-import { PageHeader } from "../components/PageHeader";
+import { PageHeader } from "@/components/molecules/PageHeader";
 import { useCan } from "./session";
 
 export function RequirePermission({ permission }: { permission: Permission }) {

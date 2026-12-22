@@ -6,7 +6,7 @@ Daftar komponen frontend yang dibutuhkan untuk mewujudkan prototipe, dibandingka
 
 **Status:** `Ada` (dipakai apa adanya), `Lengkapi` (ada, perlu variasi baru), `Baru`, `Tunda` (dibuat bersama fitur pertamanya), `Tidak dibuat` (diganti pola lain).
 
-**Lokasi:** `components/` untuk primitif dan komponen bersama; `app/` untuk tata letak aplikasi; `features/<fitur>/` untuk komponen satu fitur; `session/` untuk sesi dan izin. Struktur ini sudah ada dan tidak diubah.
+**Lokasi:** `components/atoms`, `molecules`, `organisms`, dan `templates` untuk komponen bersama (sejak 2B.3A, lihat bagian 7); `app/` untuk routing, menu, dan pengisian tata letak; `features/<fitur>/` untuk komponen satu fitur; `session/` untuk sesi dan izin. Kolom Lokasi di bagian 1 sampai 6 mencatat rencana dan keadaan saat bagian itu ditulis; letak sekarang ada di bagian 7.
 
 Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tampil dengan props minimum, keadaan kosong atau nonaktif, dan bisa dipakai dengan papan ketik. Test ditulis dengan Vitest dan Testing Library, seperti `users.test.tsx`.
 
@@ -61,7 +61,7 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | `Sidebar` dan `MobileNavigation` | Lengkapi; di 2B.3 menjadi `app/MainNav.tsx` | Menu samping di desktop, bilah bawah di HP | Tambah tombol **Lainnya** dengan bottom sheet bila menu lebih dari empat. Di 2B.3 dipisah dari `AppLayout` sesuai arahan pemilik proyek untuk memisahkan tanggung jawab tata letak (lihat bagian 6) | `app/` | 2B |
 | `AccountMenu` | Baru | Nama, peran, Profil saya, Keluar | Tanpa "Lihat sebagai" (X-01) | `app/AccountMenu.tsx` | 2B |
 | `PublicLayout` | Baru | Header landing (merek, link bagian, Masuk), footer | Entry `landing` terpisah sudah ada | `features/landing/` | 9 |
-| `DashboardLayout` | Tidak dibuat | - | Sama dengan `AppLayout` | - | - |
+| `DashboardLayout` | Dibuat di 2B.3A | Kerangka tanpa data | Markup kerangka dipindah dari `AppLayout`; `AppLayout` mengisinya dengan merek, menu, menu akun, dan isi halaman | `components/templates/DashboardLayout/` | 2B.3A |
 | `RequirePermission`, `useCan` | Ada | Menjaga route dan menyembunyikan menu | Sebagai `PermissionGuard`. UI bukan pengaman; server tetap memeriksa | `session/` | Ada |
 
 ## 4. Komponen khusus fitur (dibuat di fasenya)
@@ -124,3 +124,34 @@ Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang mema
 - Data pengguna diambil dari `useMe()` yang sudah ada. Tidak ada permintaan, polling, atau state global baru.
 - **Test:** 12 test di `app/layout.test.tsx`, mencakup landmark, menu per izin, tanda menu aktif, satu permintaan `/me`, keyboard dan fokus menu akun, Keluar, Lainnya dengan enam menu contoh, serta Esc.
 - **Belum dapat dibuktikan di browser:** Lainnya hanya muncul bila menu lebih dari empat, sedangkan menu terbanyak sekarang (Super Admin) berisi empat. Perilakunya dibuktikan lewat test.
+
+## 7. Phase 2B.3A — susunan Atomic Design (disetujui 23 Desember 2026)
+
+Perubahan struktur saja: tampilan, kelas Tailwind, prop, perilaku, dan permintaan jaringan tidak berubah. Keputusannya di [ADR-0013](../01-architecture/adr/ADR-0013-frontend-atomic-design-families.md); aturan impornya di [PROJECT_STRUCTURE](../01-architecture/PROJECT_STRUCTURE.md) bagian 6. Hanya ekspor di kolom "Ekspor publik" yang boleh dipakai dari luar family; bagian internal seperti `Pagination` dan `Field` tidak bisa diimpor dari luar (diperiksa `pnpm boundaries`).
+
+| Level | Family | Ekspor publik | Asal | Dibangun dari |
+|---|---|---|---|---|
+| atom | `Button` | `Button` | `components/Button.tsx` | - |
+| atom | `Input` (baru) | `Input` | `<input>` di `fields.tsx` dan `Toolbar.tsx` | `styles/control.ts` |
+| atom | `Select` (baru) | `Select`, `FilterSelect`, `Choice` | `<select>` di `fields.tsx`; `FilterSelect` dari `Toolbar.tsx` | `styles/control.ts` |
+| atom | `Badge` | `StatusBadge`, `StatusTone` | `components/StatusBadge.tsx` | - |
+| atom | `Avatar` | `Avatar`, `initials` | `components/Avatar.tsx` | - |
+| atom | `Skeleton` | `LoadingSkeleton` | `components/LoadingSkeleton.tsx` | - |
+| molecule | `FormField` | `TextField`, `SelectField`, `CheckboxGroup` | `components/fields.tsx` | `Input`, `Select`; `Field` internal |
+| molecule | `SearchField` | `SearchInput` | `Toolbar.tsx` | `Input` |
+| molecule | `PageHeader` | `PageHeader` | `components/PageHeader.tsx` | - |
+| molecule | `EmptyState` | `EmptyState` | `components/EmptyState.tsx` | - |
+| molecule | `ErrorNotice` | `ErrorNotice` | `components/ErrorNotice.tsx` | - |
+| molecule | `Panel` | `Panel` | `components/Panel.tsx` (belum dipakai halaman) | - |
+| molecule | `Toast` | `ToastProvider`, `useToast` | `components/toast.tsx` | - |
+| organism | `DataTable` | `DataTable`, `Column` | `components/DataTable.tsx` | `LoadingSkeleton`, `ErrorNotice`, `EmptyState`; `Pagination` internal dari `Button` dan `FilterSelect` |
+| organism | `Dialog` | `Dialog`, `ConfirmDialog`, `DialogActions` | `components/Dialog.tsx` | `Button` |
+| organism | `Toolbar` | `Toolbar` | `components/Toolbar.tsx` | wadah untuk `SearchInput`, `FilterSelect`, `Button` |
+| organism | `AccountMenu` | `AccountMenu` (`name`, `onLogout`, `pending`) | `app/AccountMenu.tsx` | `Avatar` |
+| template | `DashboardLayout` | `DashboardLayout` (`brand`, `compactBrand`, `navigation`, `account`, `children`) | markup kerangka `app/AppLayout.tsx` | - |
+
+- **Tetap di `app/`:** `AppLayout` (memuat `/me`, keadaan memuat dan gagal, proses keluar, lalu mengisi `DashboardLayout`), `MainNav`, `Brand`, `navigation.ts`, dan routing.
+- **Proses keluar** dipegang komponen kecil `Account` di `AppLayout.tsx`, bukan `AppLayout` sendiri. Bila dipegang `AppLayout`, `/me` diminta sekali lagi saat keluar; ini terlihat di perbandingan jaringan dan dikunci oleh test di `app/layout.test.tsx`.
+- **Gaya isian bersama** `controlClass` pindah dari `fields.tsx` ke `styles/control.ts`, sehingga `Select` tidak bergantung pada `Input`.
+- **Test** dipindah ke samping komponennya (31 test yang sama, tanpa perubahan isi). Baru: `Input` (2), `Select` (2), `AccountMenu` (3), `DashboardLayout` (1), aturan impor, ekspor publik, dan alias (4), dan satu test regresi keluar di `app/layout.test.tsx`.
+

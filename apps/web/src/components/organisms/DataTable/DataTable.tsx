@@ -1,11 +1,10 @@
-import { PAGE_SIZES, type Page } from "@cic/contracts";
+import type { Page } from "@cic/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Button } from "./Button";
-import { EmptyState } from "./EmptyState";
-import { ErrorNotice } from "./ErrorNotice";
-import { LoadingSkeleton } from "./LoadingSkeleton";
-import { FilterSelect } from "./Toolbar";
+import { LoadingSkeleton } from "@/components/atoms/Skeleton";
+import { EmptyState } from "@/components/molecules/EmptyState";
+import { ErrorNotice } from "@/components/molecules/ErrorNotice";
+import { Pagination } from "./Pagination";
 
 export type Column<Row> = { header: string; cell: (row: Row) => ReactNode };
 
@@ -19,15 +18,6 @@ type Props<Row> = {
   /** Bila diisi, muncul pilihan 10, 25, atau 50 baris sesuai `listQuerySchema`. */
   onPageSizeChange?: (pageSize: string) => void;
 };
-
-const pageSizes = PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} baris` }));
-
-/** Paling banyak lima nomor halaman di sekitar halaman yang sedang dibuka. */
-function pageNumbers(page: number, lastPage: number) {
-  const first = Math.max(1, Math.min(page - 2, lastPage - 4));
-  const last = Math.min(lastPage, first + 4);
-  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
-}
 
 /** Tabel di desktop, kartu di HP. Sudah mengurus keadaan memuat, gagal, kosong, dan halaman. */
 export function DataTable<Row extends { id: string }>(props: Props<Row>) {
@@ -69,50 +59,12 @@ export function DataTable<Row extends { id: string }>(props: Props<Row>) {
           ))}
         </tbody>
       </table>
-      <nav aria-label="Halaman" className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-ink-soft">
-            {meta.total} data, halaman {meta.page} dari {lastPage}
-          </p>
-          {onPageSizeChange && (
-            <FilterSelect
-              label="Baris per halaman"
-              value={String(meta.pageSize)}
-              choices={pageSizes}
-              onChange={onPageSizeChange}
-            />
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            disabled={meta.page <= 1}
-            onClick={() => onPageChange(String(meta.page - 1))}
-          >
-            Sebelumnya
-          </Button>
-          {lastPage > 1 &&
-            pageNumbers(meta.page, lastPage).map((number) => (
-              <Button
-                key={number}
-                variant={number === meta.page ? "primary" : "secondary"}
-                className="min-w-11 desktop:min-w-10"
-                aria-label={`Halaman ${number}`}
-                aria-current={number === meta.page ? "page" : undefined}
-                onClick={() => number !== meta.page && onPageChange(String(number))}
-              >
-                {number}
-              </Button>
-            ))}
-          <Button
-            variant="secondary"
-            disabled={meta.page >= lastPage}
-            onClick={() => onPageChange(String(meta.page + 1))}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </nav>
+      <Pagination
+        meta={meta}
+        lastPage={lastPage}
+        onPageChange={onPageChange}
+        {...(onPageSizeChange ? { onPageSizeChange } : {})}
+      />
     </div>
   );
 }

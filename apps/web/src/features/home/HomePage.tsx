@@ -1,6 +1,6 @@
 import { Link } from "react-router";
-import { PageHeader } from "../../components/PageHeader";
-import { useMe } from "../../session/session";
+import { PageHeader } from "@/components/molecules/PageHeader";
+import { useMe } from "@/session/session";
 
 export default function HomePage() {
   const { data: me } = useMe();

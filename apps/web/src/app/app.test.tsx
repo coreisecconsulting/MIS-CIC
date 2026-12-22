@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { ApiError } from "@/lib/api-client";
 import { denied, openApp, signedIn } from "../../test/render-app";
-import { ApiError } from "../lib/api-client";
 import { shouldRetry } from "./query-client";
 
 const health = (status: "ok" | "degraded", database: "ok" | "failed", http: number) => () =>
