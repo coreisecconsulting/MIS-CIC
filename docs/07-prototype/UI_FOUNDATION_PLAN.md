@@ -129,6 +129,43 @@ Tidak dibuat di 2B: `DetailDrawer`, `Switch`, `Tabs`, `KanbanBoard`, `StatCard`,
 
 Sampai kriteria 1–6 terpenuhi, verifikasi aksesibilitas Phase 2B **tidak** boleh disebut lulus seluruhnya.
 
+**Keadaan 2B.2 (22 Desember 2026, branch `feature/ui-components`, menunggu tinjauan):**
+
+| Kriteria | Keadaan | Bukti |
+|---|---|---|
+| 1. V-05 | Diterapkan pada isian, pilihan, pencarian, filter, dan tombol sekunder. Kotak centang tetap bawaan browser (lihat UI_DESIGN_SYSTEM 10.5) | Test kelas; browser: batas `rgb(125, 135, 155)`; 3,61:1 dan 3,37:1 |
+| 2. V-08 | Diterapkan | Browser: tombol 40 px dan isian 42 px di 1280 px; 44 px di 768 dan 375 px |
+| 3. Kontras keadaan | 34 pasangan lulus | UI_DESIGN_SYSTEM 10.5 |
+| 4. Fokus papan ketik | Diperiksa pada skenario yang diuji: urutan Tab logis, cincin fokus terlihat, dialog dibuka dengan Enter dan ditutup dengan Esc atau Batal, fokus kembali ke tombol pembuka atau ke `main` bila tombol hilang (diperbaiki di 2B.2), Tab tidak mencapai halaman di belakang dialog | Browser dan 2 test |
+| 5. Oranye bukan penanda tunggal | Terpenuhi untuk komponen 2B.2 | UI_DESIGN_SYSTEM 10.5 |
+| 6. Syarat aksesibilitas komponen | Terpenuhi sejauh yang bisa diperiksa dengan test dan browser lokal; batas kotak centang bawaan browser belum diukur, axe di Phase R | - |
+| 7. Token peringatan dan informasi | Dievaluasi; tidak ada token baru | UI_DESIGN_SYSTEM 10.4 |
+
+Ditunda dari rencana 2B.2 (disetujui): `onRowClick` (Phase 3), `TextAreaField` (form pertama yang membutuhkannya), dan pemilih ukuran halaman di halaman (2B.4). Rinciannya di COMPONENT_INVENTORY bagian 5. Untuk 2B.5 dicatat: verifikasi batas kotak centang bawaan browser dan pengujian aksesibilitas yang lebih luas.
+
+**Perubahan batas tunggu test (disetujui bersyarat, diverifikasi 22 Desember 2026)**
+
+- **Perubahan:** `apps/web/test/setup.ts` menambah `configure({ asyncUtilTimeout: 3000 })` dari Testing Library. Hanya batas tunggu `findBy*` dan `waitFor` yang naik dari 1 menjadi 3 detik. Tidak ada assertion yang diubah, tidak ada test yang dilewati, dan tidak ada jeda buatan.
+- **Test yang terdampak:** "Pengguna › mengubah peran beserta versinya, tanpa mengirim email" dan "Kategori & Pilihan › menyimpan filter dan halaman di URL", masing-masing test pertama di filenya.
+- **Bukti kegagalan:** sesudah dua file test komponen ditambahkan, kedua test gagal satu kali di dalam `pnpm check`, lalu 1 dari 3 dan 1 dari 4 run `vitest` web. Saat gagal, halaman masih menampilkan "Memuat data…" ketika batas 1 detik habis.
+- **Verifikasi**, durasi kedua test dalam ms:
+
+| Kondisi | Batas | Run | Gagal | Durasi kedua test |
+|---|---|---|---|---|
+| Paralel (konfigurasi bawaan) | 1 detik | 8 | 0 | 614–786 |
+| Serial (`--no-file-parallelism`) | 1 detik | 8 | 0 | 536–717 |
+| Paralel, bersamaan dengan test API (seperti `pnpm -r test` di `pnpm check`) | 1 detik | 6 | 0 | 1.103–1.541 |
+| Bersamaan dengan test API | 3 detik | 6 | 0 | - |
+| Paralel | 3 detik | 10 | 0 | 744–1.266 |
+| Serial | 3 detik | 4 | 0 | 600–824 |
+| Serial, komponen lama dari `development` | 3 detik | 5 | 0 | 591–720 |
+| Serial, komponen 2B.2 | 3 detik | 5 | 0 | 615–755 |
+
+- **Isolasi dan kebocoran:** setiap test memakai QueryClient, router, dan `fetch` palsu sendiri; `cleanup()` dan `vi.unstubAllGlobals()` berjalan sesudah setiap test. Tidak ada galat yang tak tertangani, peringatan `act()`, atau proses yang menggantung di log mana pun.
+- **Tidak ada regresi tersembunyi:** dengan berkas test yang sama, durasi dengan komponen lama dan komponen 2B.2 hampir sama.
+- **Alasan 3 detik:** di bawah beban seperti `pnpm check`, durasi kedua test hampir dua kali lipat, sehingga waktu tunggu di dalamnya mendekati batas 1 detik. 3 detik memberi ruang sekitar dua kali durasi tertinggi yang terukur, tanpa membuat test yang benar-benar gagal menunggu lama.
+- **Ketidakpastian:** kegagalan tidak dapat direproduksi lagi dalam 22 run dengan batas 1 detik (8 paralel, 8 serial, 6 bersamaan dengan test API). Beban CPU, dari file test paralel dan test API yang berjalan bersamaan, adalah **dugaan terkuat yang didukung data durasi, tetapi belum terbukti** sebagai akar masalah.
+
 ### 2B.3 — Application layout
 
 | Bagian | Perubahan dari `AppLayout` sekarang |
