@@ -26,6 +26,7 @@ CREATE TABLE users (
   version INTEGER NOT NULL DEFAULT 1 -- Optimistic locking
 );
 CREATE UNIQUE INDEX ux_users_internal_phone ON users(phone_e164) WHERE realm = 'internal' AND phone_e164 IS NOT NULL;
+CREATE INDEX ix_users_realm_name ON users(realm, full_name, id);
 
 -- roles: Peran sistem yang bisa diatur Super Admin.
 CREATE TABLE roles (
@@ -111,8 +112,13 @@ CREATE TABLE master_options (
   parent_option_id TEXT REFERENCES master_options(id), -- Misalnya angkatan milik asal kelas
   sort_order INTEGER NOT NULL DEFAULT 0, -- Urutan tampilan
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)), -- Pilihan lama dinonaktifkan, bukan dihapus
+  version INTEGER NOT NULL DEFAULT 1, -- Optimistic locking
+  created_at INTEGER NOT NULL, -- Waktu dibuat
+  updated_at INTEGER NOT NULL, -- Waktu diubah
   UNIQUE (set_key, code)
 );
+CREATE UNIQUE INDEX ux_master_options_label ON master_options(set_key, label COLLATE NOCASE);
+CREATE INDEX ix_master_options_order ON master_options(set_key, sort_order, id);
 
 -- app_settings: Konfigurasi aplikasi: landing page, bobot peta, pengingat, template email.
 CREATE TABLE app_settings (

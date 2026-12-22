@@ -53,8 +53,8 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 
 | Modul | Endpoint |
 |---|---|
-| Auth | `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/logout`, `POST /auth/logout-all` |
-| Saya | `GET /me`, `GET, DELETE /me/sessions`, `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `PATCH /me/availability-status` |
+| Auth | `GET /auth/options`, `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/logout`, `POST /auth/local` (hanya di komputer pengembangan) |
+| Saya | `GET /me`, `GET /me/sessions`, `DELETE /me/sessions` (keluar dari semua perangkat), `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `PATCH /me/availability-status` |
 | Publik | `GET /public/landing`, `GET /public/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
 | Konsultan | `GET, POST /consultants`, `GET, PATCH, DELETE /consultants/{id}`, `GET /consultants/export`, `POST /consultants/imports`, `POST /consultants/imports/{id}/chunks` |
 | Member | `GET /members`, `POST /members/{id}/disable` |

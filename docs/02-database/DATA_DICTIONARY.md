@@ -2,7 +2,7 @@
 
 **Status:** proposed · **Tanggal:** 22 Desember 2026
 
-Dokumen ini dibuat dari [DRAFT_SQL_SCHEMA](DRAFT_SQL_SCHEMA.md), jadi keduanya selalu sama. Total **75 tabel**, 570 kolom, dan 161 foreign key.
+Dokumen ini dibuat dari [DRAFT_SQL_SCHEMA](DRAFT_SQL_SCHEMA.md), jadi keduanya selalu sama. Total **75 tabel**, 573 kolom, dan 161 foreign key.
 
 **Konvensi:** `*_at` = INTEGER epoch milidetik UTC. `*_on` = TEXT `YYYY-MM-DD` dalam WIB. `*_idr` = INTEGER rupiah utuh. `*_bps` = basis poin (10000 = 100%). Boolean = INTEGER 0 atau 1. Kunci: PK = primary key, FK = foreign key, U = unik.
 
@@ -45,7 +45,7 @@ Satu baris per orang yang bisa login. Pemilik tunggal nama, email, dan nomor WA.
 | updated_at | INTEGER | tidak | - | - | Waktu diubah |
 | version | INTEGER | tidak | `1` | - | Optimistic locking |
 
-unik (phone_e164) bila `realm = 'internal' AND phone_e164 IS NOT NULL`.
+unik (phone_e164) bila `realm = 'internal' AND phone_e164 IS NOT NULL`; index ix_users_realm_name (realm, full_name, id).
 
 ### roles
 
@@ -154,8 +154,11 @@ Semua daftar pilihan yang bisa diatur: expertise, sektor, angkatan, omzet, dan l
 | parent_option_id | TEXT | ya | - | FK master_options | Misalnya angkatan milik asal kelas |
 | sort_order | INTEGER | tidak | `0` | - | Urutan tampilan |
 | is_active | INTEGER | tidak | `1` | - | Pilihan lama dinonaktifkan, bukan dihapus |
+| version | INTEGER | tidak | `1` | - | Optimistic locking |
+| created_at | INTEGER | tidak | - | - | Waktu dibuat |
+| updated_at | INTEGER | tidak | - | - | Waktu diubah |
 
-unik (set_key, code).
+unik (set_key, label); unik (set_key, code); index ix_master_options_order (set_key, sort_order, id).
 
 ### app_settings
 

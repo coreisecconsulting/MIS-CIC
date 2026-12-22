@@ -5,6 +5,8 @@
 **Kode:** P = lihat, tambah, ubah, arsipkan · L = lihat · T = terbatas pada miliknya atau yang ditugaskan · A = menyetujui · – = tidak ada akses.
 **Penanda:** tanpa tanda berarti sesuai bab 2.2. `*` = usulan kami karena spesifikasi belum mengaturnya. `!` = usulan yang **berbeda** dari spesifikasi dan butuh keputusan; nilai spesifikasi tetap berlaku sampai disetujui.
 
+**Yang sudah ada di kode:** `users.manage` dan `master-data.manage`, keduanya hanya untuk Super Admin. Izin lain ditambahkan bersama fiturnya.
+
 ## 1. System-level permissions
 
 | Permission | Super Admin | Manajemen | Operasional | QA | Marketing | Konsultan | Member |

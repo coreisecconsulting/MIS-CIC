@@ -83,3 +83,24 @@ Yang dibutuhkan: repository GitHub (Phase 1), akun Cloudflare (Phase 1 untuk dev
 5. Isi variable `DEPLOY_DEVELOPMENT` dengan `true` di tingkat **repository**, bukan Environment, karena dibaca sebelum job dimulai.
 
 Setelah itu setiap push ke `development` yang lolos CI akan menerapkan migration, deploy, dan menjalankan smoke test. Jangan mengirim token lewat chat atau menyimpannya di repository.
+
+## 8. Menyiapkan login Google (sekali per lingkungan)
+
+Selama kredensial belum diisi, halaman login menampilkan "Login Google belum disiapkan".
+
+1. Di [Google Cloud Console](https://console.cloud.google.com/auth/clients), buat project uji, lalu isi layar persetujuan. Scope cukup `openid`, `email`, dan `profile`.
+2. Buat OAuth client jenis **Web application**. Authorized redirect URI: `https://<alamat aplikasi>/auth/google/callback`.
+3. Dari folder `apps/api`, isi keduanya sebagai secret. Nilainya diketik di terminal, jangan dikirim lewat chat:
+
+```sh
+pnpm exec wrangler secret put GOOGLE_CLIENT_ID --env development
+pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET --env development
+```
+
+4. Buat Super Admin pertama. Perintah ini mencetak SQL untuk ditempel di konsol D1 (Cloudflare Dashboard, database `core-isec-dev`, tab Console):
+
+```sh
+node scripts/create-super-admin.mjs email@contoh.com "Nama Lengkap"
+```
+
+5. Masuk dengan akun Google itu, lalu daftarkan pengguna lain dari menu **Pengguna**.

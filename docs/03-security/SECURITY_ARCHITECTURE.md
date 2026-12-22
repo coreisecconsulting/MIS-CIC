@@ -42,7 +42,10 @@ sequenceDiagram
 - **Dua pintu.** Pintu disimpan di cookie sementara, bukan dipercaya dari URL callback. `users.realm` harus cocok dengan pintunya.
 - **Pendaftaran member.** Pengguna login Google dahulu, lalu mengisi form dengan email yang terkunci. Ini mencegah orang mendaftarkan email milik orang lain.
 - **Redirect setelah login** hanya ke path internal yang ada di daftar izin.
-- Cookie sementara berlaku 10 menit, ditandatangani, dan hanya bisa dipakai sekali.
+- Cookie sementara berlaku 10 menit dan hanya bisa dipakai sekali. Namanya memakai awalan `__Host-`, sehingga subdomain lain tidak bisa menimpanya; tanda tangan tambahan tidak diperlukan.
+- **Yang sudah dibuat** baru pintu internal. Pintu member dibuat bersama pendaftaran member.
+- **Login lokal.** Di komputer pengembangan tersedia akun contoh. Route-nya menjawab 404 bila `APP_ENV` bukan `local` atau alamatnya bukan localhost.
+- **Super Admin pertama** dibuat lewat SQL; lihat [DEPLOYMENT_STRATEGY](../04-infrastructure/DEPLOYMENT_STRATEGY.md) bagian 8.
 
 ## 3. Sesi
 
@@ -53,7 +56,7 @@ sequenceDiagram
 | Masa berlaku | Usulan Q-11: internal 12 jam tidak aktif dan 7 hari maksimum; member 14 hari dan 30 hari |
 | Perpanjangan | `last_seen_at` diperbarui paling sering tiap 15 menit agar hemat penulisan |
 | Keluar semua perangkat | Mengisi `revoked_at` untuk semua sesi pengguna |
-| Pencabutan paksa | Otomatis saat akun dinonaktifkan atau perannya berubah |
+| Pencabutan paksa | Semua sesi dicabut saat akun dinonaktifkan. Perubahan peran berlaku pada request berikutnya, karena izin dibaca dari database di setiap request |
 
 `SameSite=Lax` dipakai karena `Strict` membuat pengguna yang membuka link dari email terlihat belum login.
 
@@ -130,7 +133,7 @@ Pemindaian malware tidak tersedia dalam rancangan ini. Google Drive memindai fil
 
 | Secret | Tempat |
 |---|---|
-| Google OAuth client secret, kunci service account, kredensial Zoom, kunci Turnstile, kunci enkripsi token, kunci tanda tangan cookie | Workers Secrets, berbeda per lingkungan |
+| Google OAuth client secret, kunci service account, kredensial Zoom, kunci Turnstile, kunci enkripsi token | Workers Secrets, berbeda per lingkungan |
 | Lokal | `.dev.vars`, masuk `.gitignore`, hanya kredensial uji |
 | CI | Secret GitHub per environment; token Cloudflare dengan izin minimum |
 

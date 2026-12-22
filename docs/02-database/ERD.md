@@ -210,6 +210,9 @@ erDiagram
     TEXT parent_option_id FK
     INTEGER sort_order
     INTEGER is_active
+    INTEGER version
+    INTEGER created_at
+    INTEGER updated_at
   }
   app_settings {
     TEXT key PK
