@@ -26,7 +26,7 @@ module.exports = {
     },
     {
       name: "application-uses-ports",
-      comment: "Use case hanya mengenal port, domain, kernel, dan public.ts modul lain.",
+      comment: "Use case hanya mengenal port, domain, kernel, kontrak, dan public.ts modul lain.",
       severity: "error",
       from: { path: `${M}/([^/]+)/application/`, pathNot: TEST },
       to: {
@@ -34,6 +34,7 @@ module.exports = {
           `${M}/$1/(application|domain)/`,
           `${M}/[^/]+/public\\.ts$`,
           "^apps/api/src/kernel/",
+          "^packages/contracts/",
         ],
       },
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, apiGet } from "./api-client";
+import { ApiError, apiGet, apiSend } from "./api-client";
 
 const schema = { parse: (value: unknown) => value };
 const respond = (body: BodyInit, status: number) =>
@@ -9,7 +9,7 @@ describe("apiGet", () => {
   it("mengembalikan data yang valid", async () => {
     respond('{"data":1}', 200);
     expect(await apiGet("/contoh", schema)).toEqual({ data: 1 });
-    expect(fetch).toHaveBeenCalledWith("/api/v1/contoh", { signal: null });
+    expect(fetch).toHaveBeenCalledWith("/api/v1/contoh", { method: "GET", signal: null });
   });
 
   it("meneruskan pesan dan request ID dari server", async () => {
@@ -29,5 +29,21 @@ describe("apiGet", () => {
   it("membedakan gangguan jaringan", async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
     await expect(apiGet("/contoh", schema)).rejects.toMatchObject({ code: "NETWORK" });
+  });
+});
+
+describe("apiSend", () => {
+  it("mengirim JSON dan meneruskan kesalahan per isian", async () => {
+    respond(
+      '{"error":{"code":"VALIDATION_FAILED","message":"Periksa","requestId":"r1","fields":{"label":"Sudah ada"}}}',
+      400,
+    );
+    await expect(apiSend("POST", "/contoh", { label: "SDM" }, schema)).rejects.toMatchObject({
+      fields: { label: "Sudah ada" },
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/contoh",
+      expect.objectContaining({ method: "POST", body: '{"label":"SDM"}' }),
+    );
   });
 });

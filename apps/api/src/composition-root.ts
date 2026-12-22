@@ -1,9 +1,63 @@
-import { loadConfig } from "./config/config";
+import { isLocalRequest, loadConfig } from "./config/config";
+import { uuidV7 } from "./kernel/uuid-v7";
+import {
+  createLoginAsLocalUser,
+  createLoginWithGoogle,
+  createLogout,
+  createLogoutEverywhere,
+  createResolveSession,
+} from "./modules/identity/application/sessions";
+import { createCreateUser, createUpdateUser } from "./modules/identity/application/users";
+import { D1SessionRepository } from "./modules/identity/infrastructure/d1-session-repository";
+import { D1UserRepository } from "./modules/identity/infrastructure/d1-user-repository";
+import { GoogleOAuthLogin } from "./modules/identity/infrastructure/google-login";
+import type { AuthServices } from "./modules/identity/presentation/auth.routes";
+import type { IdentityServices } from "./modules/identity/presentation/identity.routes";
+import { readSessionToken } from "./modules/identity/presentation/session-cookie";
+import { createCreateOption } from "./modules/master-data/application/create-option";
+import { createListOptions } from "./modules/master-data/application/list-options";
+import { createUpdateOption } from "./modules/master-data/application/update-option";
+import { D1OptionRepository } from "./modules/master-data/infrastructure/d1-option-repository";
+import type { MasterDataServices } from "./modules/master-data/presentation/master-data.routes";
 import { createCheckHealth } from "./modules/system/application/check-health";
 import { D1DatabaseProbe } from "./modules/system/infrastructure/d1-database-probe";
 import type { SystemServices } from "./modules/system/presentation/system.routes";
+import type { ActorResolver } from "./platform/http/authenticate";
 
-/** Merakit use case dengan implementasinya. Dipanggil per request karena `env` datang per request. */
+// Merakit use case dengan implementasinya. Dipanggil per request karena `env` datang per request.
+
+const now = () => Date.now();
+
+export const resolveActor: ActorResolver = async (c) => {
+  const token = readSessionToken(c);
+  if (!token) return null;
+  return createResolveSession({ sessions: new D1SessionRepository(c.env.DB), now })(token);
+};
+
+export function authServices(env: Env, request: Request): AuthServices {
+  const config = loadConfig(env);
+  const deps = { sessions: new D1SessionRepository(env.DB), now };
+  return {
+    google: config.google && new GoogleOAuthLogin(config.google),
+    loginWithGoogle: createLoginWithGoogle(deps),
+    local: isLocalRequest(config, request)
+      ? { listUsers: () => deps.sessions.listLocalUsers(), login: createLoginAsLocalUser(deps) }
+      : null,
+    logout: createLogout(deps),
+  };
+}
+
+export function identityServices(env: Env): IdentityServices {
+  const users = new D1UserRepository(env.DB);
+  return {
+    logoutEverywhere: createLogoutEverywhere({ sessions: new D1SessionRepository(env.DB), now }),
+    listUsers: (query) => users.list(query),
+    listRoles: () => users.listRoles(),
+    createUser: createCreateUser({ users, newId: uuidV7, now }),
+    updateUser: createUpdateUser({ users, now }),
+  };
+}
+
 export function systemServices(env: Env): SystemServices {
   const config = loadConfig(env);
   return {
@@ -12,5 +66,14 @@ export function systemServices(env: Env): SystemServices {
       environment: config.environment,
       version: config.version,
     }),
+  };
+}
+
+export function masterDataServices(env: Env): MasterDataServices {
+  const options = new D1OptionRepository(env.DB);
+  return {
+    listOptions: createListOptions({ options }),
+    createOption: createCreateOption({ options, newId: uuidV7, now }),
+    updateOption: createUpdateOption({ options, now }),
   };
 }

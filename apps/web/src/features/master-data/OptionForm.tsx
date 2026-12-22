@@ -1,0 +1,61 @@
+import { type CreateOption, createOptionSchema, type Option, type OptionSet } from "@cic/contracts";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Button } from "../../components/Button";
+import { Dialog, DialogActions } from "../../components/Dialog";
+import { TextField } from "../../components/fields";
+import { useToast } from "../../components/toast";
+import { applyServerErrors } from "../../lib/form-errors";
+import { useCreateOption, useUpdateOption } from "./api";
+
+type Props = { set: OptionSet; option: Option | null; onClose: () => void };
+
+export function OptionForm({ set, option, onClose }: Props) {
+  const create = useCreateOption();
+  const update = useUpdateOption();
+  const toast = useToast();
+  const [problem, setProblem] = useState<string | null>(null);
+  const form = useForm<CreateOption>({
+    resolver: zodResolver(createOptionSchema),
+    defaultValues: { set, label: option?.label ?? "" },
+  });
+
+  const submit = form.handleSubmit(async (input) => {
+    setProblem(null);
+    try {
+      if (option) {
+        await update.mutateAsync({ id: option.id, label: input.label, version: option.version });
+      } else {
+        await create.mutateAsync(input);
+      }
+      toast(option ? "Perubahan disimpan." : "Pilihan ditambahkan.");
+      onClose();
+    } catch (error) {
+      setProblem(applyServerErrors(form, error));
+    }
+  });
+
+  return (
+    <Dialog title={option ? "Ubah pilihan" : "Tambah pilihan"} onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <TextField
+          label="Nama"
+          autoComplete="off"
+          error={form.formState.errors.label?.message}
+          {...form.register("label")}
+        />
+        {problem && (
+          <p role="alert" className="text-danger">
+            {problem}
+          </p>
+        )}
+        <DialogActions onClose={onClose}>
+          <Button type="submit" busy={create.isPending || update.isPending}>
+            Simpan
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}

@@ -5,6 +5,7 @@ import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { createQueryClient } from "../app/query-client";
 import { routes } from "../app/routes";
+import { ToastProvider } from "../components/toast";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Elemen #root tidak ada");
@@ -12,7 +13,9 @@ if (!root) throw new Error("Elemen #root tidak ada");
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={createBrowserRouter(routes)} />
+      <ToastProvider>
+        <RouterProvider router={createBrowserRouter(routes)} />
+      </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

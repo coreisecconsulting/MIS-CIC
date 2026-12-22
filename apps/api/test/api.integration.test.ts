@@ -3,6 +3,7 @@ import { errorResponseSchema, healthResponseSchema } from "@cic/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import { BusinessRuleError, ValidationError } from "../src/kernel/app-error";
+import { admin } from "./fixtures";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -36,8 +37,12 @@ describe("response standar", () => {
     expect(headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("menjawab 404 dalam bentuk error standar, dengan header yang sama", async () => {
-    const response = await request("/api/v1/tidak-ada");
+  it("menjawab 401 sebelum login, lalu 404 dalam bentuk error standar", async () => {
+    expect((await request("/api/v1/tidak-ada")).status).toBe(401);
+    const response = await request(
+      "/api/v1/tidak-ada",
+      createApp({ resolveActor: async () => admin }),
+    );
     expect(response.status).toBe(404);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const { error } = errorResponseSchema.parse(await response.json());
