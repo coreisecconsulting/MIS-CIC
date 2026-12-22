@@ -8,7 +8,7 @@ const checks = [
   { path: "/portal/pengajuan", status: 200, includes: 'data-entry="app"' },
   { path: "/halaman-tidak-ada", status: 404, includes: 'data-entry="not-found"' },
   { path: "/api/v1/health", status: 200, includes: '"status":"ok"' },
-  { path: "/api/v1/tidak-ada", status: 404, includes: '"code":"NOT_FOUND"' },
+  { path: "/api/v1/me", status: 401, includes: '"code":"UNAUTHENTICATED"' },
 ];
 
 let failed = 0;

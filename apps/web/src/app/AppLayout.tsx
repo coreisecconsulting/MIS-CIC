@@ -1,5 +1,8 @@
 import { Suspense } from "react";
-import { NavLink, Outlet } from "react-router";
+import { Navigate, NavLink, Outlet } from "react-router";
+import { ErrorNotice } from "../components/ErrorNotice";
+import { ApiError } from "../lib/api-client";
+import { useCan, useLogout, useMe } from "../session/session";
 import { navigation } from "./navigation";
 
 const itemClass = ({ isActive }: { isActive: boolean }) =>
@@ -12,6 +15,29 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
 
 /** Satu elemen navigasi: menu samping di desktop, bilah bawah di layar 860 px ke bawah. */
 export function AppLayout() {
+  const me = useMe();
+  const can = useCan();
+  const logout = useLogout();
+
+  if (me.isPending) {
+    return (
+      <p role="status" className="p-6">
+        Memuat…
+      </p>
+    );
+  }
+  if (me.isError) {
+    if (me.error instanceof ApiError && me.error.status === 401) {
+      return <Navigate to="/app/masuk" replace />;
+    }
+    return (
+      <main className="p-6">
+        <ErrorNotice error={me.error} onRetry={() => me.refetch()} />
+      </main>
+    );
+  }
+
+  const items = navigation.filter(({ permission }) => !permission || can(permission));
   return (
     <div className="min-h-dvh desktop:grid desktop:grid-cols-[15rem_1fr]">
       <a
@@ -22,7 +48,7 @@ export function AppLayout() {
       </a>
 
       <div className="border-line bg-surface max-desktop:border-b desktop:border-r">
-        <div className="desktop:sticky desktop:top-0 desktop:p-4">
+        <div className="max-desktop:flex max-desktop:items-center max-desktop:justify-between desktop:sticky desktop:top-0 desktop:p-4">
           <p className="px-4 py-3 font-semibold text-brand desktop:px-3 desktop:pt-1 desktop:pb-5">
             CORe ISEC
           </p>
@@ -30,13 +56,24 @@ export function AppLayout() {
             aria-label="Menu utama"
             className="gap-1 max-desktop:fixed max-desktop:inset-x-0 max-desktop:bottom-0 max-desktop:z-10 max-desktop:flex max-desktop:border-t max-desktop:border-line max-desktop:bg-surface max-desktop:p-1 max-desktop:pb-[max(0.25rem,env(safe-area-inset-bottom))] desktop:flex desktop:flex-col"
           >
-            {navigation.map(({ to, label, icon: Icon }) => (
+            {items.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} end={to === "/app"} className={itemClass}>
                 <Icon aria-hidden="true" className="size-5" />
                 {label}
               </NavLink>
             ))}
           </nav>
+          <div className="px-4 text-sm desktop:mt-6 desktop:border-t desktop:border-line desktop:px-3 desktop:pt-4">
+            <p className="text-ink-soft max-desktop:sr-only">{me.data.name}</p>
+            <button
+              type="button"
+              className="link min-h-11 cursor-pointer"
+              disabled={logout.isPending}
+              onClick={() => logout.mutate()}
+            >
+              Keluar
+            </button>
+          </div>
         </div>
       </div>
 

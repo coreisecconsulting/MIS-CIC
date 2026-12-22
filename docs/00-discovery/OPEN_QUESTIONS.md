@@ -4,6 +4,8 @@
 
 Setiap pertanyaan punya usulan sementara. Usulan itu dipakai untuk rancangan, dan **belum menjadi keputusan bisnis**. Kolom "Dibutuhkan sebelum" menunjukkan fase yang tertahan bila belum dijawab. Tidak ada pertanyaan yang menahan Phase 1.
 
+**Catatan 22 Desember 2026.** Pemilik proyek meminta pekerjaan dilanjutkan setelah menerima ERD. Usulan Q-01 (peran) dan Q-11 (masa sesi) sudah dipakai di kode, dan tetap terbuka untuk diubah.
+
 ## Prioritas tinggi
 
 | ID | Pertanyaan | Pilihan | Dampak | Usulan sementara | Dibutuhkan sebelum |

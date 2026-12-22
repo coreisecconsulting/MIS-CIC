@@ -1,0 +1,45 @@
+import {
+  type CreateOption,
+  createOptionSchema,
+  type Option,
+  type OptionListQuery,
+  optionListQuerySchema,
+  type Page,
+  type UpdateOption,
+  updateOptionSchema,
+} from "@cic/contracts";
+import { Hono } from "hono";
+import type { Actor } from "../../../kernel/actor";
+import { requires } from "../../../platform/http/authenticate";
+import type { HttpEnv } from "../../../platform/http/http-env";
+import { validate } from "../../../platform/http/validate";
+
+export type MasterDataServices = {
+  listOptions: (query: OptionListQuery) => Promise<Page<Option>>;
+  createOption: (actor: Actor, input: CreateOption) => Promise<Option>;
+  updateOption: (actor: Actor, id: string, input: UpdateOption) => Promise<Option>;
+};
+
+export function createMasterDataRoutes(services: (env: Env) => MasterDataServices): Hono<HttpEnv> {
+  const canManage = requires("master-data.manage");
+
+  return new Hono<HttpEnv>()
+    .get("/options", canManage, validate("query", optionListQuerySchema), async (c) =>
+      c.json(await services(c.env).listOptions(c.req.valid("query"))),
+    )
+    .post("/options", canManage, validate("json", createOptionSchema), async (c) =>
+      c.json(
+        { data: await services(c.env).createOption(c.get("actor"), c.req.valid("json")) },
+        201,
+      ),
+    )
+    .patch("/options/:id", canManage, validate("json", updateOptionSchema), async (c) =>
+      c.json({
+        data: await services(c.env).updateOption(
+          c.get("actor"),
+          c.req.param("id"),
+          c.req.valid("json"),
+        ),
+      }),
+    );
+}

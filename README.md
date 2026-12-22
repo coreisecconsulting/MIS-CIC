@@ -17,7 +17,7 @@ pnpm install
 pnpm dev
 ```
 
-Buka <http://localhost:5173>. API berjalan di port 8787, dan database lokal dibuat otomatis. Akun Cloudflare atau Google belum diperlukan.
+Buka <http://localhost:5173/app>, lalu pilih salah satu akun contoh. API berjalan di port 8787. Database lokal dan data contohnya dibuat otomatis. Akun Cloudflare atau Google belum diperlukan.
 
 | Perintah | Fungsi |
 |---|---|
@@ -31,6 +31,9 @@ Buka <http://localhost:5173>. API berjalan di port 8787, dan database lokal dibu
 
 | Anda ingin | Baca |
 |---|---|
+| Membuat fitur bersama Claude, tanpa latar belakang developer | [PANDUAN_PENGEMBANG_FITUR](docs/PANDUAN_PENGEMBANG_FITUR.md) |
+| Mengetahui aturan branch, push, dan Pull Request | [GIT_WORKFLOW](docs/05-development/GIT_WORKFLOW.md) |
+| Menambah fitur dengan pola yang sama | [FEATURE_RECIPE](docs/05-development/FEATURE_RECIPE.md) |
 | Memutuskan hal yang masih terbuka | [OPEN_QUESTIONS](docs/00-discovery/OPEN_QUESTIONS.md) |
 | Memahami kebutuhan | [REQUIREMENTS_ANALYSIS](docs/00-discovery/REQUIREMENTS_ANALYSIS.md) |
 | Memahami arsitektur | [SYSTEM_ARCHITECTURE](docs/01-architecture/SYSTEM_ARCHITECTURE.md) dan [ADR](docs/01-architecture/adr/README.md) |
@@ -47,5 +50,5 @@ Buka <http://localhost:5173>. API berjalan di port 8787, dan database lokal dibu
 - **Database:** [DATABASE_DESIGN](docs/02-database/DATABASE_DESIGN.md) · [ERD](docs/02-database/ERD.md) · [DATA_DICTIONARY](docs/02-database/DATA_DICTIONARY.md) · [DRAFT_SQL_SCHEMA](docs/02-database/DRAFT_SQL_SCHEMA.md) · [MIGRATION_STRATEGY](docs/02-database/MIGRATION_STRATEGY.md)
 - **Security:** [SECURITY_ARCHITECTURE](docs/03-security/SECURITY_ARCHITECTURE.md) · [AUTHORIZATION_MATRIX](docs/03-security/AUTHORIZATION_MATRIX.md)
 - **Infrastructure:** [CLOUDFLARE_ARCHITECTURE](docs/04-infrastructure/CLOUDFLARE_ARCHITECTURE.md) · [FREE_TIER_ANALYSIS](docs/04-infrastructure/FREE_TIER_ANALYSIS.md) · [INTEGRATION_STRATEGY](docs/04-infrastructure/INTEGRATION_STRATEGY.md) · [DEPLOYMENT_STRATEGY](docs/04-infrastructure/DEPLOYMENT_STRATEGY.md)
-- **Development:** [TOOLS_AND_DEPENDENCIES](docs/05-development/TOOLS_AND_DEPENDENCIES.md) · [CODING_STANDARDS](docs/05-development/CODING_STANDARDS.md) · [API_STANDARDS](docs/05-development/API_STANDARDS.md) · [TESTING_STRATEGY](docs/05-development/TESTING_STRATEGY.md) · [GIT_WORKFLOW](docs/05-development/GIT_WORKFLOW.md)
+- **Development:** [TOOLS_AND_DEPENDENCIES](docs/05-development/TOOLS_AND_DEPENDENCIES.md) · [CODING_STANDARDS](docs/05-development/CODING_STANDARDS.md) · [API_STANDARDS](docs/05-development/API_STANDARDS.md) · [TESTING_STRATEGY](docs/05-development/TESTING_STRATEGY.md) · [GIT_WORKFLOW](docs/05-development/GIT_WORKFLOW.md) · [FEATURE_RECIPE](docs/05-development/FEATURE_RECIPE.md) · [PANDUAN_PENGEMBANG_FITUR](docs/PANDUAN_PENGEMBANG_FITUR.md)
 - **Planning:** [IMPLEMENTATION_ROADMAP](docs/06-planning/IMPLEMENTATION_ROADMAP.md) · [BASE_PROJECT_PLAN](docs/06-planning/BASE_PROJECT_PLAN.md) · [PROGRESS](docs/06-planning/PROGRESS.md) · [PHASE_1_SPIKES](docs/06-planning/PHASE_1_SPIKES.md) · [PHASE_0_REPORT](docs/06-planning/PHASE_0_REPORT.md)

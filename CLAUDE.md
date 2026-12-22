@@ -12,12 +12,33 @@ Panduan utama untuk setiap sesi pengembangan.
 
 ```sh
 pnpm install            # Node 24 dan pnpm 12
-pnpm dev                # web di 5173, API di 8787, D1 lokal
+pnpm dev                # web di 5173, API di 8787, D1 lokal dengan data dan akun contoh
 pnpm check              # lint, tipe, batas modul, build, test; wajib lulus sebelum push
 pnpm format
 pnpm --filter @cic/api exec vitest run --project unit <nama>   # satu test
 pnpm db:migrate:local
 ```
+
+## Kolaborasi
+
+Ada dua orang yang bekerja di sini, masing-masing dengan Claude:
+
+- **Pemilik proyek** mengurus struktur dasar, review, kerapian kode, debugging, performa, dan rilis.
+- **Pengembang fitur** bukan developer. Ia menjelaskan kebutuhan, dan Claude mengerjakannya.
+
+Bila tidak tahu siapa yang sedang berbicara, anggap pengembang fitur:
+
+- Jelaskan rencana dan hasil dengan bahasa sehari-hari. Istilah teknis dijelaskan saat pertama dipakai.
+- Jangan meminta ia membaca kode atau memilih solusi teknis. Pilih yang sesuai dokumen, lalu sampaikan akibatnya bagi pengguna aplikasi.
+- Jalankan aplikasinya dan tunjukkan cara mencobanya, dengan akun contoh yang berhak dan yang tidak berhak.
+- Kerjakan hanya fitur di branch itu. Masalah lain yang ditemukan dicatat di Pull Request.
+
+Aturan branch (`docs/05-development/GIT_WORKFLOW.md`):
+
+- Mulai dengan `/mulai-fitur`: branch `feature/*` atau `fix/*` dari `origin/development` terbaru.
+- Selesai dengan `/kirim-fitur`: push branch itu, lalu Pull Request ke `development`.
+- Tidak ada commit atau push langsung ke `main` dan `development`, force push, `--no-verify`, atau merge Pull Request oleh Claude. Bila perintah ditolak pagar, jelaskan alasannya dan jangan mencari jalan lain.
+- Berhenti dan minta pengguna bertanya ke pemilik proyek sebelum mengubah: login dan hak akses, `kernel/`, `platform/`, `config/`, `.claude/`, `.github/`, `.lefthook/`, `scripts/`, dependency, atau tabel yang berbeda dari ERD.
 
 ## Aturan yang tidak boleh dilanggar
 
@@ -31,7 +52,7 @@ Bila spesifikasi berbeda dengan INITIAL_PROMPT, INITIAL_PROMPT yang berlaku. D1 
 
 ## Stack
 
-TypeScript 6 strict · Hono 5 di Cloudflare Workers · D1 dengan Drizzle · Zod · React 19 dan Vite · TanStack Query · Tailwind dan shadcn · Vitest dan Playwright · pnpm · Biome. Versi dan alasan: `docs/05-development/TOOLS_AND_DEPENDENCIES.md`.
+TypeScript 6 strict · Hono 5 di Cloudflare Workers · D1 dengan Drizzle · Zod · React 19 dan Vite · TanStack Query · Tailwind · Vitest dan Playwright · pnpm · Biome. Versi dan alasan: `docs/05-development/TOOLS_AND_DEPENDENCIES.md`.
 
 Pengetahuan lama yang sering salah: pakai `@cloudflare/vitest-plugin`, bukan `vitest-pool-workers`. Jangan pakai `arctic`, `oslo`, `xlsx`, atau `exceljs`. Periksa dokumentasi resmi sebelum memakai API yang tidak yakin.
 
@@ -73,7 +94,7 @@ Detail: `docs/01-architecture/`.
 
 ## Keamanan
 
-- Deny by default: setiap route menyatakan permission-nya.
+- Deny by default: setiap route memakai `requires(...)`. `access.integration.test.ts` memeriksanya untuk semua route.
 - Periksa berurutan: permission, resource, keadaan, field. Di luar scope dijawab 404.
 - Kolom yang tidak diizinkan tidak boleh di-`SELECT`.
 - Tiga jaminan wajib: konsultan tidak bisa membaca database klien; anggota tidak melihat penghasilan anggota lain; member hanya melihat data yang dibagikan kepadanya.
@@ -84,6 +105,8 @@ Detail: `docs/01-architecture/`.
 Matriks: `docs/03-security/AUTHORIZATION_MATRIX.md`.
 
 ## Cara mengerjakan fitur
+
+Ikuti `docs/05-development/FEATURE_RECIPE.md`, dan tiru fitur Kategori & Pilihan (`master-data`).
 
 1. Baca kebutuhan (`REQUIREMENTS_ANALYSIS.md`) dan fase aktif (`IMPLEMENTATION_ROADMAP.md`).
 2. Periksa pertanyaan terbuka yang menahan fitur itu.
@@ -98,4 +121,4 @@ Wajib untuk setiap endpoint: berhasil, input salah, tanpa login, peran salah, da
 
 ## Gaya
 
-Kode, nama file, tabel, dan API dalam Bahasa Inggris. Antarmuka, dokumentasi, dan pesan error dalam Bahasa Indonesia. Branch `feature/*` dan `fix/*` ke `development`, lalu `main`. Commit memakai Conventional Commits.
+Kode, nama file, tabel, dan API dalam Bahasa Inggris. Antarmuka, dokumentasi, dan pesan error dalam Bahasa Indonesia. Commit memakai Conventional Commits.

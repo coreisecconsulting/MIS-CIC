@@ -1,22 +1,10 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { denied, openApp, signedIn } from "../../test/render-app";
 import { ApiError } from "../lib/api-client";
-import { createQueryClient, shouldRetry } from "./query-client";
-import { routes } from "./routes";
+import { shouldRetry } from "./query-client";
 
-function open(path: string) {
-  const client = createQueryClient();
-  client.setDefaultOptions({ queries: { retry: false } });
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
-    </QueryClientProvider>,
-  );
-}
-
-const health = (status: "ok" | "degraded", database: "ok" | "failed", http: number) =>
+const health = (status: "ok" | "degraded", database: "ok" | "failed", http: number) => () =>
   Response.json(
     { data: { status, environment: "local", version: "dev", checks: { database } } },
     { status: http },
@@ -24,31 +12,54 @@ const health = (status: "ok" | "degraded", database: "ok" | "failed", http: numb
 
 describe("aplikasi", () => {
   it("menandai menu halaman yang sedang dibuka", async () => {
-    open("/app");
-    expect(await screen.findByRole("heading", { name: "Beranda" })).toBeTruthy();
+    openApp("/app", signedIn());
+    expect(await screen.findByRole("heading", { name: "Selamat datang, Alya" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Beranda" }).getAttribute("aria-current")).toBe("page");
   });
 
+  it("mengarahkan ke halaman login bila belum masuk", async () => {
+    openApp("/app", {
+      "GET /api/v1/me": () => denied(401, "UNAUTHENTICATED", "Silakan masuk"),
+      "GET /auth/options": () => Response.json({ data: { google: true, localUsers: [] } }),
+    });
+    expect(await screen.findByRole("link", { name: "Masuk dengan Google" })).toBeTruthy();
+  });
+
+  it("menjelaskan alasan login ditolak", async () => {
+    openApp("/app/masuk?gagal=belum-terdaftar", {
+      "GET /auth/options": () => Response.json({ data: { google: true, localUsers: [] } }),
+    });
+    expect((await screen.findByRole("alert")).textContent).toContain("belum terdaftar");
+  });
+
+  it("menyembunyikan menu dan halaman tanpa izin", async () => {
+    openApp("/app/pengguna", signedIn("master-data.manage"));
+    expect(await screen.findByRole("heading", { name: "Tidak punya akses" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Kategori" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Pengguna" })).toBeNull();
+  });
+
   it("menampilkan status sistem", async () => {
-    vi.mocked(fetch).mockResolvedValue(health("ok", "ok", 200));
-    open("/app/status");
+    openApp("/app/status", { ...signedIn(), "GET /api/v1/health": health("ok", "ok", 200) });
     expect(await screen.findByText("Terhubung")).toBeTruthy();
   });
 
   it("menampilkan database yang gagal, walaupun server menjawab 503", async () => {
-    vi.mocked(fetch).mockResolvedValue(health("degraded", "failed", 503));
-    open("/app/status");
+    openApp("/app/status", {
+      ...signedIn(),
+      "GET /api/v1/health": health("degraded", "failed", 503),
+    });
     expect(await screen.findByText("Tidak bisa dibaca")).toBeTruthy();
   });
 
   it("menampilkan pesan dan tombol ulang bila server tidak terjangkau", async () => {
-    open("/app/status");
+    openApp("/app", {});
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
   });
 
   it("menampilkan halaman tidak ditemukan", async () => {
-    open("/app/tidak-ada");
+    openApp("/app/tidak-ada", signedIn());
     expect(await screen.findByRole("heading", { name: "Halaman tidak ditemukan" })).toBeTruthy();
   });
 });

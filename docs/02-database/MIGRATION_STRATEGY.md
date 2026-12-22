@@ -14,18 +14,21 @@
 | File | Isi | Fase |
 |---|---|---|
 | `0001_foundation.sql` | number_sequences | 1 (sudah ada) |
-| `0002_reference_and_identity.sql` | provinces, cities, master_options, app_settings, users, roles, role_permissions, user_roles, sessions, audit_logs | 2 |
-| `0003_files_and_consultants.sql` | files, consultants, consultant_options, consultant_service_areas, import_jobs | 3 |
-| `0004_programs_and_clients.sql` | programs, members, crm_stages, intake_sources, clients, client_stage_history, client_followups, consultation_shifts, consultation_requests, consent_records | 4 |
-| `0005_documents_and_outbox.sql` | documents, document_versions, document_downloads, integration_jobs, integration_tokens, notifications | 5 |
-| `0006_projects.sql` | projects, project_members, client_delegations, client_delegation_groups, project_tasks, task_comments, task_files, drive_permissions, personal_todos | 6 |
-| `0007_assessments.sql` | program_versions, workflow_stages, workflow_transitions, qa_checklist_items, assignments, assignment_members, assignment_stage_history, assessment_submissions, submission_files, qa_reviews, qa_review_items | 7 |
-| `0008_scheduling.sql` | consultant_availability, meetings, meeting_participants, booking_slots, meeting_minutes, meeting_minute_items, meeting_minute_files | 8 |
-| `0009_portal.sql` | client_results | 9 |
-| `0010_finance.sql` | project_contracts, payment_installments, project_expenses, compensation_plans, compensation_allocations, payouts | 10 |
-| `0011_extended_features.sql` | custom_field_definitions, saved_filters, task_templates, forms, form_versions, form_responses, announcements, announcement_provinces, daily_metrics | 11 |
+| `0002_identity.sql` | users, roles, role_permissions, user_roles, sessions, audit_logs, beserta peran awal | 2 (sudah ada) |
+| `0003_master_options.sql` | master_options | 2 (sudah ada) |
+| `0004_files_and_consultants.sql` | provinces, cities, app_settings, files, consultants, consultant_options, consultant_service_areas, import_jobs | 3 |
+| `0005_programs_and_clients.sql` | programs, members, crm_stages, intake_sources, clients, client_stage_history, client_followups, consultation_shifts, consultation_requests, consent_records | 4 |
+| `0006_documents_and_outbox.sql` | documents, document_versions, document_downloads, integration_jobs, integration_tokens, notifications | 5 |
+| `0007_projects.sql` | projects, project_members, client_delegations, client_delegation_groups, project_tasks, task_comments, task_files, drive_permissions, personal_todos | 6 |
+| `0008_assessments.sql` | program_versions, workflow_stages, workflow_transitions, qa_checklist_items, assignments, assignment_members, assignment_stage_history, assessment_submissions, submission_files, qa_reviews, qa_review_items | 7 |
+| `0009_scheduling.sql` | consultant_availability, meetings, meeting_participants, booking_slots, meeting_minutes, meeting_minute_items, meeting_minute_files | 8 |
+| `0010_portal.sql` | client_results | 9 |
+| `0011_finance.sql` | project_contracts, payment_installments, project_expenses, compensation_plans, compensation_allocations, payouts | 10 |
+| `0012_extended_features.sql` | custom_field_definitions, saved_filters, task_templates, forms, form_versions, form_responses, announcements, announcement_provinces, daily_metrics | 11 |
 
-**Penyesuaian yang diperlukan.** Dalam draft, `audit_logs.project_id` dan `documents.project_id` merujuk ke `projects`, yang baru ada di fase 6. SQLite mengizinkan rujukan ke tabel yang belum ada saat `CREATE TABLE`, tetapi penulisan ke tabel anak bisa gagal selama tabel induk belum ada. Karena itu kedua kolom ditambahkan lewat `ALTER TABLE` di `0006`. SQLite mengizinkannya karena kolom baru boleh NULL. `CHECK` pada `documents` yang menyebut `project_id` dipindahkan ke aplikasi, atau tabelnya dibuat ulang di `0006`.
+Nomor adalah urutan rencana. Nomor sebenarnya mengikuti fitur yang lebih dulu masuk `development`.
+
+**Penyesuaian yang diperlukan.** `user_roles.province_code` ditambahkan bersama tabel provinces, bila Koordinator Wilayah jadi dipakai. Dalam draft, `audit_logs.project_id` dan `documents.project_id` merujuk ke `projects`, yang baru ada di fase 6. SQLite mengizinkan rujukan ke tabel yang belum ada saat `CREATE TABLE`, tetapi penulisan ke tabel anak bisa gagal selama tabel induk belum ada. Karena itu kedua kolom ditambahkan lewat `ALTER TABLE` di `0007`. SQLite mengizinkannya karena kolom baru boleh NULL. `CHECK` pada `documents` yang menyebut `project_id` dipindahkan ke aplikasi, atau tabelnya dibuat ulang di `0007`.
 
 ## 3. Mengubah tabel di SQLite
 

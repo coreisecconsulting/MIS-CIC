@@ -1,0 +1,43 @@
+import { z } from "zod";
+import { listQuerySchema, pageSchema } from "./list";
+
+/** Kelompok pilihan yang bisa diatur dari layar Kategori & Pilihan. */
+export const optionSetSchema = z.enum(["expertise", "business_sector", "batch"]);
+export type OptionSet = z.infer<typeof optionSetSchema>;
+
+export const optionSchema = z.object({
+  id: z.string(),
+  set: optionSetSchema,
+  code: z.string(),
+  label: z.string(),
+  isActive: z.boolean(),
+  version: z.number(),
+});
+export type Option = z.infer<typeof optionSchema>;
+
+export const optionListQuerySchema = listQuerySchema.extend({
+  set: optionSetSchema,
+  status: z.enum(["active", "inactive", "all"]).default("all"),
+});
+export type OptionListQuery = z.infer<typeof optionListQuerySchema>;
+
+const label = z
+  .string()
+  .trim()
+  .min(2, "Isi minimal 2 huruf.")
+  .max(80, "Maksimal 80 huruf.")
+  .regex(/[\p{L}\p{N}]/u, "Isi dengan huruf atau angka.");
+
+export const createOptionSchema = z.strictObject({ set: optionSetSchema, label });
+export type CreateOption = z.infer<typeof createOptionSchema>;
+
+/** `version` adalah versi yang sedang dilihat pengguna, untuk mendeteksi perubahan bersamaan. */
+export const updateOptionSchema = z.strictObject({
+  label: label.optional(),
+  isActive: z.boolean().optional(),
+  version: z.number().int().positive(),
+});
+export type UpdateOption = z.infer<typeof updateOptionSchema>;
+
+export const optionResponseSchema = z.object({ data: optionSchema });
+export const optionPageSchema = pageSchema(optionSchema);

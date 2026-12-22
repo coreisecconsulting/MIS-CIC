@@ -20,9 +20,9 @@ Status: **Wajib** (Phase 1–2), **Saat dibutuhkan** (dipasang di fase yang mema
 |---|---|---|---|---|---|---|---|
 | hono | 5.0.3 | Router dan middleware | Nol dependency, dibuat untuk Workers | Native Workers | MIT | Versi mayor baru; cadangan 4.13.27 | Wajib |
 | zod | 4.6.7 | Validasi input dan env | Satu schema untuk API dan form. Cloudflare menyarankan 4.5.0 ke atas karena pemakaian memori | valibot | MIT | Schema besar menambah waktu startup | Wajib |
-| @hono/zod-validator | 0.9.2 | Menghubungkan Zod dan Hono | Resmi dan kecil | Middleware sendiri | MIT | Rendah | Phase 2 |
+| @hono/zod-validator | 0.9.1 | Menghubungkan Zod dan Hono | Resmi dan kecil | Middleware sendiri | MIT | Rendah | Phase 2 |
 | drizzle-orm | 0.45.4 | Query dan skema | Lihat ADR-0004 | Kysely, D1 native | Apache-2.0 | Menuju 1.0 | Wajib |
-| drizzle-kit | 0.31.11 | Membuat rancangan SQL | Pasangan drizzle-orm | SQL manual | MIT | Hasil harus ditinjau | Phase 2 |
+| drizzle-kit | 0.31.11 | Membuat rancangan SQL | Pasangan drizzle-orm | SQL manual | MIT | Hasil harus ditinjau | Ditunda: migration ditulis langsung dalam SQL |
 | jose | 6.3.1 | Verifikasi ID token dan JWT service account | Nol dependency, berjalan di Workers | openid-client | MIT | Rendah | Phase 2 |
 
 **Authorization** ditulis sendiri sebagai policy TypeScript kecil. Library seperti CASL tidak menambah nilai, karena scope kita bergantung pada query database. **better-auth** tidak dipakai: fiturnya jauh melebihi satu penyedia login, dan skema sesinya menjadi milik library.
@@ -36,9 +36,9 @@ Status: **Wajib** (Phase 1–2), **Saat dibutuhkan** (dipasang di fase yang mema
 | react-router | 8.5.4 | Routing SPA | Matang | TanStack Router | MIT | Rendah | Wajib |
 | @tanstack/react-query | 5.108.7 | Server state | Cache, dedup, polling yang berhenti saat tab tersembunyi | Fetch manual | MIT | Rendah | Wajib |
 | tailwindcss, @tailwindcss/vite | 4.3.5 | Styling | Token konsisten, tanpa CSS mati | CSS Modules | MIT | Class panjang | Wajib |
-| shadcn (CLI) dan radix-ui | 4.24.1, 1.9.1 | Komponen aksesibel | Kode disalin ke repository, jadi bisa disesuaikan | MUI | MIT | Pembaruan komponen manual | Phase 2 |
+| shadcn (CLI) dan radix-ui | 4.24.1, 1.9.1 | Komponen aksesibel | Kode disalin ke repository, jadi bisa disesuaikan | MUI | MIT | Pembaruan komponen manual | Ditunda: elemen bawaan browser (`dialog`, `select`) sudah cukup |
 | lucide-react | 1.92.0 | Ikon | Tree-shakeable | - | ISC | Rendah | Wajib |
-| react-hook-form, @hookform/resolvers | 7.94.0, 7.0.24 | Form | Ringan untuk form panjang, memakai Zod | TanStack Form | MIT | Rendah | Phase 3 |
+| react-hook-form, @hookform/resolvers | 7.93.0, 7.0.20 | Form | Ringan untuk form panjang, memakai Zod | TanStack Form | MIT | Rendah | Phase 3 |
 | recharts | 3.11.3 | Donat, corong, tren | Deklaratif; dimuat lazy | SVG sendiri | MIT | Bundle besar | Phase 11 |
 
 - **Client state management:** tidak ada library. Filter dan halaman disimpan di URL, data server di TanStack Query, sisanya `useState`. Zustand ditunda.
