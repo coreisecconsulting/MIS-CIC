@@ -13,6 +13,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  rules:
+    name: Aturan branch dan migration
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: node scripts/check-pr.mjs
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+
   static:
     name: Lint, tipe, batas modul
     runs-on: ubuntu-latest
@@ -28,6 +42,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm boundaries
+      - run: pnpm test:scripts
       - run: pnpm audit --audit-level high
 
   test:
