@@ -10,10 +10,49 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
-| 2B — UI Foundation | 2B.1 digabung (PR #6). 2B.2 (komponen bersama) disetujui dan diajukan lewat Pull Request ke `development`. 2B.3–2B.5 belum dimulai |
+| 2B — UI Foundation | 2B.1 (PR #6) dan 2B.2 (PR #8) digabung. 2B.3 (tata letak aplikasi) disetujui dan diajukan lewat Pull Request ke `development`. 2B.4–2B.5 belum dimulai |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 22 Desember 2026 — Phase 2B.3 tata letak aplikasi
+
+- Branch `feature/ui-layout` dibuat dari `origin/development` (`c7bbf78`, sesudah PR #8). Pemeriksaan awal: 94 test API dan 51 test web lulus, tidak ada yang dilewati.
+- **Dibuat:**
+  - menu samping sesuai prototipe;
+  - header dengan menu akun (`Avatar`, Keluar);
+  - bilah bawah HP dengan tombol Lainnya;
+  - V-10 (isi paling lebar 1280 px);
+  - favicon netral berwarna merek.
+- **Berkas:** `app/AppLayout.tsx`, `MainNav.tsx`, `AccountMenu.tsx`, `Brand.tsx`, dan `navigation.ts`, ditambah utility `pb-nav` di `global.css`. Rinciannya di [COMPONENT_INVENTORY](../07-prototype/COMPONENT_INVENTORY.md) bagian 6 dan [UI_DESIGN_SYSTEM](../07-prototype/UI_DESIGN_SYSTEM.md) bagian 11.
+- **Tidak berubah:** izin, peran, `RequirePermission`, route, API, database, dan dependency.
+- **Test:** 12 test tata letak baru; total 63 test web dan 94 test API lulus, tidak ada yang dilewati.
+- **Browser** (Chrome headless lokal; 1920, 1600, 1440, 1280, 1024, 862, 861, 860, 768, dan 375 px):
+  - tidak ada gulir mendatar;
+  - Konsultan mendapat "Tidak punya akses" di `/app/pengguna` dan `/app/kategori`, dan API menjawab 403;
+  - Keluar kembali ke halaman masuk.
+- **Permintaan jaringan:**
+  - di mode pengembangan, sama persis sebelum dan sesudah;
+  - di build produksi lokal (Worker lokal dan D1 lokal), setiap permintaan terkirim **sekali**, sebelum maupun sesudah 2B.3;
+  - permintaan `GET` ganda hanya terjadi di mode pengembangan;
+  - mutasi tidak pernah ganda, dan tidak ada polling.
+  
+  Rinciannya di [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md) bagian 2B.3.
+- **Gulir mendatar di 861–862 px pada halaman Pengguna** (sudah ada sebelumnya) hilang, karena kolom isi kini `minmax(0, 1fr)`; tabel muat tanpa terpotong.
+- **Ukuran build:** CSS dari 22,67 menjadi 26,76 kB (gzip dari 5,40 menjadi 6,05); JS `app` dari 242,20 menjadi 248,76 kB; JS komponen bersama dari 47,44 menjadi 46,19 kB.
+- **Keputusan desain:** latar halaman memakai **pilihan B**, kanvas abu muda dengan permukaan putih (disetujui pemilik proyek).
+- **Arsitektur:** pembagian `AppLayout`, `MainNav`, `AccountMenu`, `Brand`, dan `navigation.ts` disetujui. Aturan 500 baris adalah penanda tinjauan, bukan syarat pemisahan berkas.
+- **Wajib di 2B.5:**
+  - Lainnya di browser dengan fixture navigasi sintetis;
+  - papan ketik dan fokus menu Lainnya;
+  - urutan Tab di HP;
+  - fokus cadangan `Dialog` setelah daftar dimuat ulang;
+  - kontras kotak centang;
+  - pengujian aksesibilitas yang lebih luas.
+- **Ditunda:**
+  - nama peran di header (butuh perubahan `/me`);
+  - mode gelap;
+  - strategi cache font.
 
 ### 22 Desember 2026 — Phase 2B.2 komponen bersama
 

@@ -199,3 +199,8 @@
 @utility pb-safe {
   padding-bottom: max(--spacing(1), env(safe-area-inset-bottom));
 }
+
+/* Ruang di bawah isi halaman agar tidak tertutup bilah menu bawah di HP (76 px seperti prototipe). */
+@utility pb-nav {
+  padding-bottom: calc(--spacing(19) + env(safe-area-inset-bottom));
+}

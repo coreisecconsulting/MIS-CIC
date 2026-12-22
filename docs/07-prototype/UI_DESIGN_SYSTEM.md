@@ -366,3 +366,66 @@ Dihitung dengan rumus WCAG dari nilai token, pada pasangan yang benar-benar dire
 3. Hover tombol bahaya: selesai di 2B.1.
 
 **Yang tidak dapat dibuktikan dengan perhitungan:** batas kotak centang dan warna placeholder memakai bawaan browser (`accent-brand` hanya mewarnai keadaan tercentang). Di Chrome, batas bawaannya dikenal sekitar `#767676` (4,54:1), tetapi ini **asumsi** yang belum diukur. Verifikasi kotak centang dan pengujian aksesibilitas yang lebih luas dijadwalkan di **Phase 2B.5**; axe direncanakan di Phase R. Tidak ada kotak centang buatan sendiri tanpa kebutuhan yang jelas. Kontras yang lulus juga tidak berarti seluruh WCAG terpenuhi, jadi **kepatuhan WCAG penuh belum dapat diklaim**.
+
+## 11. Tata letak aplikasi (Phase 2B.3, 22 Desember 2026)
+
+### 11.1 Susunan
+
+| Bagian | Desktop (861 px ke atas) | HP dan tablet (860 px ke bawah) |
+|---|---|---|
+| Menu utama | Menu samping 240 px, menempel di atas dan bergulir sendiri bila tinggi layar kurang. Merek teks "CORe ISEC" (`brand`, Montserrat 800, 18 px) dan "CONSULTING" (`accent-ink`, 12 px tebal). Item 42 px, ikon 18 px | Bilah bawah tetap, latar `surface` 95% dengan blur, ruang aman bawah (`pb-safe`). Item 56 px, ikon 22 px, label dipotong dengan elipsis bila panjang. Empat menu pertama; sisanya lewat **Lainnya** |
+| Header | Menempel di atas; menu akun di kanan (avatar, nama, panah) | Merek singkat "CORe ISEC" di kiri; menu akun hanya avatar (44 × 44 px) |
+| Isi | Padding 28 px atas dan 32 px samping; lebar maksimum `max-w-page` (1280 px, V-10), rata kiri seperti prototipe | Padding 18 px atas dan 14 px samping; ruang bawah `pb-nav` (76 px ditambah ruang aman) agar tidak tertutup bilah bawah |
+
+Menu aktif ditandai latar `brand-soft`, teks `brand`, **huruf tebal**, dan `aria-current="page"`. Tidak ada penanda yang hanya berupa warna, dan oranye tidak dipakai untuk menu aktif.
+
+Menu **Lainnya** memakai `Dialog` dari 2B.2, yang di HP sudah menjadi bottom sheet. Isinya kisi tiga kolom. Fokus kembali ke tombol Lainnya setelah ditutup.
+
+Menu akun memakai pola tombol pembuka (disclosure), bukan `role="menu"`, karena isinya hanya Keluar:
+- terbuka dengan Enter atau Spasi, dan fokus langsung ke Keluar;
+- tertutup dengan Esc (fokus kembali ke tombol), dengan klik di luar, atau saat fokus pindah ke luar.
+
+Peran **tidak** ditampilkan, karena `/me` belum mengirimnya. Label peran juga tidak ditulis langsung di kode.
+
+Prototipe tidak punya kelompok menu (menunya satu daftar), jadi kelompok menu tidak dibuat. Menu juga tidak bisa diciutkan, karena itu tidak ada di prototipe maupun rencana.
+
+### 11.2 Kontras tata letak (dihitung dari warna yang dirender)
+
+| Pasangan | Rasio | Hasil |
+|---|---|---|
+| Menu tidak aktif (ink-soft) di menu samping putih | 4,94 | Lulus (4,5:1) |
+| Menu tidak aktif di bilah bawah HP (surface 95% di atas canvas) | 4,94 | Lulus (4,5:1) |
+| Menu saat hover (ink di canvas) | 15,98 | Lulus (4,5:1) |
+| Menu aktif (brand di brand-soft) | 8,50 | Lulus (4,5:1) |
+| Merek CORe ISEC (brand di putih) | 9,58 | Lulus (4,5:1) |
+| CONSULTING 12 px tebal (accent-ink di putih) | 5,18 | Lulus (4,5:1) |
+| Nama akun (ink di putih) | 17,14 | Lulus (4,5:1) |
+| Panah menu akun, ikon (ink-soft di putih) | 4,94 | Lulus (3:1) |
+| Keluar (danger-strong di putih) | 6,57 | Lulus (4,5:1) |
+| Keluar saat hover (danger-strong di canvas) | 6,13 | Lulus (4,5:1) |
+| Lainnya: item (ink di putih) | 17,14 | Lulus (4,5:1) |
+| Lainnya: ikon (brand-strong di putih) | 6,16 | Lulus (3:1) |
+| Lainnya: batas item aktif (brand-strong di putih) | 6,16 | Lulus (3:1) |
+| Cincin fokus di putih | 4,32 | Lulus (3:1) |
+| Cincin fokus di menu aktif (brand-soft) | 3,83 | Lulus (3:1) |
+| Cincin fokus di canvas | 4,02 | Lulus (3:1) |
+| Avatar inisial (on-brand di brand) | 9,58 | Lulus (4,5:1) |
+| Garis line di putih (pemisah, hiasan) | 1,18 | tidak diwajibkan |
+| Garis line di canvas (pemisah, hiasan) | 1,10 | tidak diwajibkan |
+| Canvas vs surface (pemisahan panel, hiasan) | 1,07 | tidak diwajibkan |
+
+Warna diambil dari `getComputedStyle` di Chrome headless lokal, lalu dihitung dengan rumus WCAG 2.x.
+
+### 11.3 Perbandingan latar halaman
+
+Kedua pilihan dirender di halaman Pengguna serta Kategori & Pilihan, di 1280 dan 375 px. Pilihan A dibuat dengan mengganti latar `body` lewat browser, tanpa perubahan kode. Tangkapan layarnya disimpan lokal di luar repository.
+
+| Aspek | A: kanvas putih (prototipe) | B: kanvas abu muda `canvas` (sekarang) |
+|---|---|---|
+| Kesesuaian dengan prototipe | Sama | Berbeda dari prototipe |
+| Hierarki dan pemisahan panel | Panel dan tabel hanya dibatasi garis `line` (1,18:1); header, menu samping, dan isi menyatu | Isi terpisah jelas dari header dan menu samping (putih); kartu tabel terlihat sebagai panel |
+| Isian form | Sama, karena batas isian `line-strong` 3,61:1 di putih | Batas isian 3,37:1 di kanvas |
+| Keterbacaan tabel | Sama | Sama |
+| Kontras teks | `ink-soft` 4,94:1 | `ink-soft` 4,61:1 di kanvas; teks di kartu tetap putih |
+
+**Keputusan (disetujui pemilik proyek, 22 Desember 2026): pilihan B.** Kanvas abu muda (`canvas`) dengan permukaan putih (`surface`) untuk menu samping, header, panel, kartu, dan form. Tidak ada palet baru dan tidak ada pengalih tema. Mode gelap tetap ditunda.

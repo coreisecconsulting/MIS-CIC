@@ -58,7 +58,7 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | Komponen | Status | Tanggung jawab | Catatan | Lokasi | Mulai |
 |---|---|---|---|---|---|
 | `AppLayout` | Lengkapi | Kerangka dashboard: menu samping, header, isi | Tambah header atas: lonceng (Phase 5), sakelar Bersedia (Phase 3), menu akun dengan Profil dan Keluar. Merek berbentuk teks di menu samping; logo belum diizinkan (K-15) | `app/AppLayout.tsx` | 2B |
-| `Sidebar` dan `MobileNavigation` | Lengkapi (tetap di `AppLayout`) | Menu samping di desktop, bilah bawah di HP | Tambah tombol **Lainnya** dengan bottom sheet bila menu lebih dari empat. Dipisah menjadi file sendiri hanya bila `AppLayout` mendekati batas 500 baris | `app/` | 2B |
+| `Sidebar` dan `MobileNavigation` | Lengkapi; di 2B.3 menjadi `app/MainNav.tsx` | Menu samping di desktop, bilah bawah di HP | Tambah tombol **Lainnya** dengan bottom sheet bila menu lebih dari empat. Di 2B.3 dipisah dari `AppLayout` sesuai arahan pemilik proyek untuk memisahkan tanggung jawab tata letak (lihat bagian 6) | `app/` | 2B |
 | `AccountMenu` | Baru | Nama, peran, Profil saya, Keluar | Tanpa "Lihat sebagai" (X-01) | `app/AccountMenu.tsx` | 2B |
 | `PublicLayout` | Baru | Header landing (merek, link bagian, Masuk), footer | Entry `landing` terpisah sudah ada | `features/landing/` | 9 |
 | `DashboardLayout` | Tidak dibuat | - | Sama dengan `AppLayout` | - | - |
@@ -108,3 +108,19 @@ Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang mema
 - Pemilih ukuran halaman **di halaman** Pengguna serta Kategori & Pilihan: `DataTable` sudah mendukungnya lewat `onPageSizeChange`; menyambungkannya ke `useListParams` termasuk 2B.4.
 
 **Test:** 31 test komponen baru di `components/controls.test.tsx` dan `components/display.test.tsx` (30 ditambah 1 test regresi untuk fokus cadangan `Dialog`), ditambah 20 test halaman yang ada.
+
+## 6. Implementasi Phase 2B.3 (22 Desember 2026)
+
+| Berkas | Tanggung jawab | Komponen bersama yang dipakai |
+|---|---|---|
+| `app/AppLayout.tsx` | Keadaan memuat dan gagal `/me`, kerangka kisi, tautan "Langsung ke isi", header, dan `main` | `ErrorNotice` |
+| `app/MainNav.tsx` | Satu daftar menu: menu samping di desktop, bilah bawah di HP, serta tombol dan bottom sheet **Lainnya** | `Dialog` |
+| `app/AccountMenu.tsx` | Tombol akun dan isinya (nama, Keluar); memanggil `useLogout` yang sudah ada | `Avatar` |
+| `app/Brand.tsx` | Merek berbentuk teks, versi lengkap dan singkat | - |
+| `app/navigation.ts` | Daftar menu (satu-satunya) dan `useNavigation()`, satu-satunya tempat menu disaring dengan `useCan` | - |
+
+- **Aturan 500 baris** adalah penanda untuk meninjau ulang berkas, bukan syarat sebelum sebuah berkas boleh dipisah. Pemisahan diputuskan oleh tanggung jawab tunggal, kohesi, keterikatan, kemudahan perawatan, dan kemudahan pengujian, bukan oleh jumlah baris (klarifikasi pemilik proyek, 22 Desember 2026).
+- Menu samping dan bilah bawah memakai **satu** elemen `nav` dan satu daftar, seperti prototipe. Tidak ada daftar menu ganda.
+- Data pengguna diambil dari `useMe()` yang sudah ada. Tidak ada permintaan, polling, atau state global baru.
+- **Test:** 12 test di `app/layout.test.tsx`, mencakup landmark, menu per izin, tanda menu aktif, satu permintaan `/me`, keyboard dan fokus menu akun, Keluar, Lainnya dengan enam menu contoh, serta Esc.
+- **Belum dapat dibuktikan di browser:** Lainnya hanya muncul bila menu lebih dari empat, sedangkan menu terbanyak sekarang (Super Admin) berisi empat. Perilakunya dibuktikan lewat test.
