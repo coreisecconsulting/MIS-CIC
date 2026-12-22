@@ -1,9 +1,9 @@
 import { type LoginFailure, loginFailureSchema, loginOptionsSchema } from "@cic/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
-import { Button } from "../../components/Button";
-import { ErrorNotice } from "../../components/ErrorNotice";
-import { authGet, authPost } from "../../lib/api-client";
+import { Button } from "@/components/atoms/Button";
+import { ErrorNotice } from "@/components/molecules/ErrorNotice";
+import { authGet, authPost } from "@/lib/api-client";
 
 const failures: Record<LoginFailure, string> = {
   "belum-terdaftar":

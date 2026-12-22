@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
-import { Button } from "./Button";
 
 type Props = { title: string; onClose: () => void; children: ReactNode };
 
@@ -43,39 +42,5 @@ export function Dialog({ title, onClose, children }: Props) {
       </h2>
       {children}
     </dialog>
-  );
-}
-
-type ConfirmProps = {
-  title: string;
-  /** Jelaskan akibatnya, dan apakah bisa dibatalkan. */
-  message: string;
-  confirmLabel: string;
-  busy: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-};
-
-export function ConfirmDialog(props: ConfirmProps) {
-  return (
-    <Dialog title={props.title} onClose={props.onClose}>
-      <p className="mb-5">{props.message}</p>
-      <DialogActions onClose={props.onClose}>
-        <Button variant="danger" busy={props.busy} onClick={props.onConfirm}>
-          {props.confirmLabel}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
-export function DialogActions({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  return (
-    <div className="mt-6 flex justify-end gap-3">
-      <Button variant="secondary" onClick={onClose}>
-        Batal
-      </Button>
-      {children}
-    </div>
   );
 }

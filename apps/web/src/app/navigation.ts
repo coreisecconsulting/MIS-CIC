@@ -1,6 +1,6 @@
 import type { Permission } from "@cic/contracts";
 import { Activity, House, ListChecks, type LucideIcon, Users } from "lucide-react";
-import { useCan } from "../session/session";
+import { useCan } from "@/session/session";
 
 export type NavigationItem = {
   to: string;

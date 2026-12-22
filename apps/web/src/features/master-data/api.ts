@@ -5,7 +5,7 @@ import {
   type UpdateOption,
 } from "@cic/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiSend } from "../../lib/api-client";
+import { apiGet, apiSend } from "@/lib/api-client";
 
 const OPTIONS = ["options"];
 

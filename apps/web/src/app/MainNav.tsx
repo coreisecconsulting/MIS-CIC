@@ -1,7 +1,7 @@
 import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import { matchPath, NavLink, useLocation } from "react-router";
-import { Dialog } from "../components/Dialog";
+import { Dialog } from "@/components/organisms/Dialog";
 import { BAR_ITEMS, type NavigationItem } from "./navigation";
 
 const isEnd = (to: string) => to === "/app";

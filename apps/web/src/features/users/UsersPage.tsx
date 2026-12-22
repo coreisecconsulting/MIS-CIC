@@ -1,11 +1,13 @@
 import type { User } from "@cic/contracts";
 import { useState } from "react";
-import { Button } from "../../components/Button";
-import { type Column, DataTable } from "../../components/DataTable";
-import { PageHeader } from "../../components/PageHeader";
-import { StatusBadge } from "../../components/StatusBadge";
-import { FilterSelect, SearchInput, Toolbar } from "../../components/Toolbar";
-import { useListParams } from "../../lib/list-params";
+import { StatusBadge } from "@/components/atoms/Badge";
+import { Button } from "@/components/atoms/Button";
+import { FilterSelect } from "@/components/atoms/Select";
+import { PageHeader } from "@/components/molecules/PageHeader";
+import { SearchInput } from "@/components/molecules/SearchField";
+import { type Column, DataTable } from "@/components/organisms/DataTable";
+import { Toolbar } from "@/components/organisms/Toolbar";
+import { useListParams } from "@/lib/list-params";
 import { useUsers } from "./api";
 import { UserForm } from "./UserForm";
 

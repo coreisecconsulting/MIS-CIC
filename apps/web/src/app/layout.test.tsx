@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity, Bell, House, ListChecks, Users, Wallet } from "lucide-react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -102,6 +102,25 @@ describe("menu akun", () => {
     expect(screen.getByRole("button", { name: "Keluar" })).toBeTruthy();
     await user.click(screen.getByRole("main"));
     expect(screen.queryByRole("button", { name: "Keluar" })).toBeNull();
+  });
+
+  it("keluar yang berhasil pindah ke halaman masuk tanpa meminta /me lagi", async () => {
+    // Pemalsuan ini dibersihkan oleh vi.unstubAllGlobals di test/setup.ts.
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const user = userEvent.setup();
+    openApp("/app", {
+      ...everything,
+      "POST /auth/logout": () => new Response(null, { status: 204 }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Menu akun Alya" }));
+    const meCalls = () =>
+      vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("/api/v1/me")).length;
+    const before = meCalls();
+    await user.click(screen.getByRole("button", { name: "Keluar" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/app/masuk"));
+    await act(async () => {});
+    expect(meCalls()).toBe(before);
   });
 
   it("keluar memakai endpoint yang sama seperti sebelumnya", async () => {
