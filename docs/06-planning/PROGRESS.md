@@ -9,11 +9,32 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 0 — Discovery & Architecture Planning | Selesai, disetujui 22 Desember 2026 |
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
-| 2A — Prototype Analysis & UI Mapping | Ditutup 22 Desember 2026; Pull Request ke `development` menunggu tinjauan. Pemeriksaan terhadap spesifikasi asli tertunda |
-| 2B — UI Foundation | Rencana 2B.1–2B.5 disetujui; belum dimulai, menunggu Pull Request 2A digabung |
+| 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
+| 2B — UI Foundation | 2B.1 (token desain) disetujui dan diajukan lewat Pull Request ke `development`. 2B.2–2B.5 belum dimulai |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 22 Desember 2026 — Phase 2B.1 token desain
+
+- Branch `feature/ui-tokens` dibuat dari `origin/development` (`eeee7b8`). Pemeriksaan awal: `pnpm check` lulus, 94 test API dan 20 test web, tidak ada yang gagal atau dilewati.
+- **Token yang diterapkan** di `apps/web/src/styles/global.css`: warna prototipe (palet terang), font Inter dan Montserrat yang disimpan sendiri, ukuran huruf, sudut, bayangan, breakpoint `wide`, lebar 1280 px, animasi, dan utility. Rinciannya di [UI_DESIGN_SYSTEM](../07-prototype/UI_DESIGN_SYSTEM.md) bagian 10.
+- **File yang diubah:**
+  - `global.css`;
+  - `Button.tsx`: satu kelas hover tombol bahaya, agar kontras tetap lulus;
+  - `theme-color` di tiga file HTML, ditambah preload font;
+  - enam file baru di `apps/web/public/fonts`: empat font dan dua lisensi OFL.
+- **Hasil pemeriksaan:**
+  - `pnpm check` lulus dengan angka test yang sama;
+  - CSS bertambah dari 17,22 kB menjadi 18,81 kB;
+  - aplikasi dicoba lokal di 1280 dan 375 px dengan Chrome headless lewat skrip sementara di luar repository: Super Admin membuka Pengguna serta Kategori & Pilihan dengan isi dan tombol yang sama, Konsultan mendapat "Tidak punya akses", tidak ada gulir mendatar, font termuat dari file lokal, dan fokus papan ketik terlihat.
+- **Temuan aksesibilitas:** batas isian dan tombol sekunder masih di bawah 3:1 sampai V-05 diterapkan di 2B.2; oranye `accent` hanya 2,87:1, jadi tidak boleh menjadi satu-satunya penanda.
+- **Ditunda:**
+  - ke 2B.2: V-05 (`line-strong` di isian), V-08 (ukuran kontrol), dan `on-brand` di Button;
+  - ke 2B.3: V-10 (lebar 1280 px di `AppLayout`), warna favicon yang masih hijau sementara, dan latar halaman putih atau `canvas`.
+- Pemilik proyek menyetujui 2B.1 untuk commit dan Pull Request. Temuan aksesibilitas menjadi acceptance criteria wajib 2B.2 ([UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md) bagian 2B.2). Verifikasi aksesibilitas Phase 2B belum lulus seluruhnya.
+- Strategi cache font dan mode gelap ditunda sebagai perbaikan terpisah.
+- **Langkah berikutnya:** Pull Request 2B.1 ke `development`. 2B.2 dimulai setelah Pull Request itu digabung.
 
 ### 22 Desember 2026 — Phase 2A ditutup
 

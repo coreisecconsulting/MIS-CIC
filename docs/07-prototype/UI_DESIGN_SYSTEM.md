@@ -213,3 +213,93 @@ Disusun dari instruksi pemilik proyek (22 Desember 2026). Berlaku mulai fase imp
 9. Animasi memakai `motion-safe:`.
 10. Komponen tampilan tidak memanggil API. Data, mutasi, dan cache berada di `features/<fitur>/api.ts` dengan TanStack Query; state URL lewat `useListParams`.
 11. `biome.json` sekarang belum mengurutkan kelas Tailwind. Mengaktifkan aturan pengurutan kelas Biome adalah perubahan konfigurasi yang perlu persetujuan; sampai saat itu, urutan kelas mengikuti contoh di komponen yang ada.
+
+## 10. Implementasi Phase 2B.1 (22 Desember 2026)
+
+Bagian ini mencatat cara token diterapkan. Keputusan visual di bagian 3–7 tidak berubah.
+
+### 10.1 Token di `apps/web/src/styles/global.css`
+
+| Kelompok | Token |
+|---|---|
+| Warna dasar | `surface`, `canvas`, `ink`, `ink-soft`, `line`, `line-strong` |
+| Warna utama | `brand`, `brand-strong`, `brand-bright`, `brand-soft`, `on-brand` |
+| Aksen | `accent`, `accent-ink`, `accent-soft` |
+| Status | `success`, `danger`, `danger-strong` |
+| Grafik | `chart-1` sampai `chart-7` |
+| Huruf | `font-sans` (Inter), `font-display` (Montserrat), `text-body` (15 px, tinggi baris 1,5), `text-small` (13 px) |
+| Sudut | `rounded-control` (10), `rounded-card` (14), `rounded-panel` (16), `rounded-sheet` (20) |
+| Bayangan | `shadow-panel`, `shadow-hover`, `shadow-float`, `shadow-bar` |
+| Breakpoint | `desktop` (861 px, tetap), `wide` (961 px, baru) |
+| Lebar | `max-w-page` (1280 px) |
+| Animasi | `animate-live`, `animate-slide-in` (dipakai dengan `motion-safe:`) |
+| Utility | `link`, `heading-page`, `figure-value`, `grid-cards`, `grid-figures`, `pb-safe` |
+
+Ketentuan lain:
+
+- Jarak, bobot huruf, dan tinggi baris memakai skala bawaan Tailwind (`--spacing: 0.25rem`, `font-normal` sampai `font-extrabold`, `leading-*`). Tidak ada token baru, karena skala bawaan sudah mencakup nilai prototipe.
+- **Peringatan dan informasi** tidak punya token sendiri, karena prototipe tidak membedakannya. Peringatan memakai keluarga oranye: `accent-ink` untuk teks, `accent-soft` untuk latar, `accent` untuk penanda. Informasi memakai keluarga biru: `brand-strong` untuk teks dan `brand-soft` untuk latar. Token semantik peringatan dan informasi dari keluarga warna yang sudah disetujui dievaluasi di 2B.2. Palet baru perlu persetujuan.
+- Status tidak boleh ditandai dengan warna saja. Selalu sertakan teks, seperti yang sudah dilakukan `StatusBadge` ("Aktif" atau "Nonaktif").
+- **Fokus:** `:focus-visible` memakai garis 2 px `brand-bright` dengan jarak 2 px.
+- **Judul:** `h1`, `h2`, dan `h3` memakai `font-display` dengan jarak huruf -0,01em.
+- **Latar halaman** tetap `canvas` untuk sementara (keputusan pemilik proyek, 22 Desember 2026). Prototipe memakai putih. Finalisasi dilakukan di 2B.3 berdasarkan perbandingan visual dengan prototipe.
+- **Ditunda:** penggantian favicon (2B.3), lebar 1280 px di tata letak atau V-10 (2B.3), strategi cache font sebagai perbaikan performa terpisah, dan mode gelap.
+- `theme-color` di `index.html`, `app.html`, dan `404.html` diganti menjadi `#0b3f9a`.
+
+### 10.2 Font
+
+| File | Sumber | Versi | Ukuran | SHA-256 |
+|---|---|---|---|---|
+| `public/fonts/inter-latin.woff2` | Google Fonts API (`fonts.gstatic.com/s/inter/v21`), subset `latin` | Inter 4.001 | 48.368 B | `7607354f…caa90` |
+| `public/fonts/inter-latin-ext.woff2` | Sama, subset `latin-ext` | Inter 4.001 | 85.164 B | `8bfb0259…0b110` |
+| `public/fonts/montserrat-latin.woff2` | Google Fonts API (`fonts.gstatic.com/s/montserrat/v31`), subset `latin` | Montserrat 9.000 | 37.956 B | `06b16db7…e4879` |
+| `public/fonts/montserrat-latin-ext.woff2` | Sama, subset `latin-ext` | Montserrat 9.000 | 70.688 B | `54d9a78b…ee504` |
+| `public/fonts/OFL-Inter.txt`, `OFL-Montserrat.txt` | Repository resmi `google/fonts` (`ofl/inter`, `ofl/montserrat`) | - | - | - |
+
+- **Lisensi:** SIL Open Font License 1.1. Lisensi ini mengizinkan font disebarkan bersama aplikasi, asalkan teks lisensinya ikut disertakan. Kolom lisensi di dalam file font juga merujuk ke openfontlicense.org.
+- **Bentuk file:** variable font dengan sumbu bobot 100–900, jadi satu file mencakup semua bobot yang disetujui (Inter 400–600, Montserrat 600–800). Hasilnya lebih kecil daripada enam file statis.
+- **Pemuatan:** `font-display: swap`. File `latin` dimuat lebih dulu lewat `<link rel="preload">`. File `latin-ext` hanya diunduh browser bila halaman memuat hurufnya, misalnya transliterasi Arab seperti ḍ atau ā.
+- **Privasi dan CSP:** tidak ada permintaan ke Google saat aplikasi berjalan. CSP `default-src 'self'` tidak perlu diubah.
+
+### 10.3 Kontras pasangan warna yang benar-benar dipakai
+
+Dihitung dengan rumus WCAG dari nilai token di kode. "Sebelum" adalah palet hijau sementara.
+
+| Pasangan | Dipakai di | Sebelum | Sesudah | Syarat | Hasil |
+|---|---|---|---|---|---|
+| Teks utama di kotak | Dialog, tabel, isian | 15,52 | 17,14 | 4,5 | Lulus |
+| Teks utama di latar halaman | body | 14,31 | 15,98 | 4,5 | Lulus |
+| Teks sekunder di kotak | DataTable, fields, ErrorNotice | 6,19 | 4,94 | 4,5 | Lulus |
+| Teks sekunder di latar halaman | PageHeader, StatusBadge nonaktif, menu | 5,70 | 4,61 | 4,5 | Lulus |
+| Biru utama di kotak | Merek di menu, judul login | 10,99 | 9,58 | 4,5 | Lulus |
+| Biru utama di latar halaman | Judul landing | 10,13 | 8,93 | 4,5 | Lulus |
+| Menu aktif: biru di biru muda | AppLayout item aktif | 9,27 | 8,50 | 4,5 | Lulus |
+| Putih di tombol utama | Button primary, tombol login | 10,99 | 9,58 | 4,5 | Lulus |
+| Putih di tombol utama saat hover (V-01) | Button primary hover | 14,18 | 6,16 | 4,5 | Lulus |
+| Link di kotak (V-02) | utility link | 14,18 | 6,16 | 4,5 | Lulus |
+| Link di latar halaman (V-02) | utility link (Keluar di menu) | 13,07 | 5,74 | 4,5 | Lulus |
+| Putih di tombol bahaya | Button danger | 6,97 | 4,83 | 4,5 | Lulus |
+| Teks galat di kotak | ErrorNotice, fields, form | 6,97 | 4,83 | 4,5 | Lulus |
+| Teks berhasil di biru muda | StatusBadge aktif | 5,47 | 4,70 | 4,5 | Lulus |
+| Teks berhasil di kotak | teks berhasil | 6,48 | 5,29 | 4,5 | Lulus |
+| Putih di toast gelap | toast | 15,52 | 17,14 | 4,5 | Lulus |
+| Cincin fokus di latar halaman | semua kontrol (:focus-visible) | 10,13 | 4,02 | 3 | Lulus |
+| Cincin fokus di kotak | kontrol di dalam kotak/dialog | 10,99 | 4,32 | 3 | Lulus |
+| Batas isian form (V-05 belum diterapkan) | fields, Toolbar: masih border-line | 1,35 | 1,18 | 3 | **Gagal** |
+| Batas tombol sekunder | Button secondary: masih border-line | 1,35 | 1,18 | 3 | **Gagal** |
+| Token baru: batas kontrol (V-05) | belum dipakai, 2B.2 | - | 3,61 | 3 | Lulus |
+| Token baru: batas kontrol di latar halaman | belum dipakai, 2B.2 | - | 3,37 | 3 | Lulus |
+| Token baru: teks oranye (V-03) | belum dipakai | - | 5,18 | 4,5 | Lulus |
+| Token baru: teks oranye di chip (V-03) | belum dipakai | - | 4,68 | 4,5 | Lulus |
+| Token baru: angka di lencana oranye (V-04 b) | belum dipakai | - | 5,97 | 4,5 | Lulus |
+| Token baru: bahaya kuat di kotak | belum dipakai | - | 6,57 | 4,5 | Lulus |
+| Token baru: putih di bahaya kuat | belum dipakai | - | 6,57 | 4,5 | Lulus |
+| Token baru: oranye non-teks di kotak | belum dipakai (garis tab, titik) | - | 2,87 | 3 | **Gagal** |
+| Token baru: biru terang non-teks | cincin fokus, progres | - | 4,32 | 3 | Lulus |
+| Putih di tombol bahaya saat hover | Button danger (`hover:bg-danger-strong`) | 5,71 | 6,57 | 4,5 | Lulus |
+
+**Temuan (belum semua selesai; verifikasi aksesibilitas Phase 2B belum lulus seluruhnya):**
+
+1. **Batas isian form dan tombol sekunder** (`border-line`) gagal 3:1, sebelum dan sesudah perubahan. Perbaikannya adalah V-05, yaitu mengganti ke `border-line-strong` (3,61:1) di `fields.tsx`, `Toolbar.tsx`, dan varian `secondary` `Button`. Dijadwalkan di 2B.2.
+2. **`accent` (`#ff6a00`) sebagai unsur non-teks hanya 2,87:1.** Garis tab aktif dan titik penanda oranye tidak boleh menjadi satu-satunya penanda keadaan. Tab aktif juga harus dibedakan dengan warna teks atau bobot huruf, dan titik "belum dibaca" harus punya teks untuk pembaca layar. Ini dicatat untuk 2B.2 dan fase fitur; keputusan V-03 tidak berubah.
+3. **Tombol bahaya saat hover sempat turun ke 4,28:1.** Penyebabnya `hover:opacity-90` di atas warna `danger` yang baru. Ini diperbaiki di 2B.1 dengan mengganti ke `hover:bg-danger-strong` (6,57:1), satu kelas di `Button.tsx`.

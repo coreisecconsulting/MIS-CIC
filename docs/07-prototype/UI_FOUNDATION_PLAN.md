@@ -117,13 +117,26 @@ Keadaan yang distandarkan untuk setiap komponen interaktif: normal, hover, fokus
 
 Tidak dibuat di 2B: `DetailDrawer`, `Switch`, `Tabs`, `KanbanBoard`, `StatCard`, dan komponen lain yang baru dibutuhkan fitur (dibuat di fasenya).
 
+**Acceptance criteria wajib 2B.2** (ditetapkan pemilik proyek saat meninjau 2B.1, 22 Desember 2026):
+
+1. V-05 diterapkan: `border-line-strong` pada isian form, pilihan, kotak centang, dan tombol sekunder.
+2. V-08 diterapkan untuk ukuran kontrol.
+3. Kontras diverifikasi pada keadaan komponen yang sebenarnya: normal, hover, fokus, aktif, nonaktif, dan galat.
+4. Fokus papan ketik diverifikasi pada setiap komponen yang diubah.
+5. Oranye `accent` (2,87:1) bukan satu-satunya penanda status atau keadaan aktif.
+6. Semua komponen yang diubah memenuhi syarat aksesibilitas yang berlaku (WCAG 2.2 AA, NFR-08).
+7. Evaluasi token semantik peringatan dan informasi yang memakai keluarga warna yang sudah disetujui (oranye dan biru). Tidak ada palet baru tanpa persetujuan.
+
+Sampai kriteria 1–6 terpenuhi, verifikasi aksesibilitas Phase 2B **tidak** boleh disebut lulus seluruhnya.
+
 ### 2B.3 — Application layout
 
 | Bagian | Perubahan dari `AppLayout` sekarang |
 |---|---|
 | Menu samping | Lebar 240 px; merek **berbentuk teks**: "CORe ISEC" biru tua dan "CONSULTING" oranye, tanpa logo (K-15); item 42 px dengan ikon 18 px; item aktif berlatar `brand-soft` dan teks `brand` |
 | Header atas (baru) | Menu akun dengan avatar dan nama (dari `/me`); isi menu: Keluar. Prototipe juga menampilkan nama peran, tetapi `/me` sekarang hanya mengirim `id`, `name`, dan `permissions`. Menambah peran ke `/me` berarti mengubah kontrak API, jadi ditunda dan butuh izin. "Profil saya" ditambahkan saat halaman profil ada; lonceng di Phase 5; sakelar Bersedia di Phase 3 |
-| Isi halaman | Padding mengikuti prototipe; lebar maksimum 1280 px (V-10) |
+| Isi halaman | Padding mengikuti prototipe; lebar maksimum 1280 px (V-10). Latar halaman (putih seperti prototipe atau `canvas` abu muda seperti sekarang) diputuskan di 2B.3 berdasarkan perbandingan visual dengan prototipe |
+| Favicon | Diganti dari hijau sementara ke warna merek, tanpa logo (K-15) |
 | Navigasi HP (860 px ke bawah) | Bilah bawah tetap; empat item pertama ditambah tombol **Lainnya** yang membuka daftar menu dalam bottom sheet bila item lebih dari empat; merek teks singkat di header |
 | Menu per izin | Tetap dari `navigation.ts` dan `useCan`; tidak ada perubahan izin |
 | Aksesibilitas | Tautan "Langsung ke isi" tetap; menu akun bisa dibuka dengan papan ketik dan ditutup dengan Esc; `aria-current` pada item aktif |
