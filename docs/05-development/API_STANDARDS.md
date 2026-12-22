@@ -1,0 +1,80 @@
+# API Standards
+
+**Status:** proposed · **Tanggal:** 22 Desember 2026
+
+## 1. Konvensi
+
+- Awalan `/api/v1`; publik memakai `/api/v1/public`; login memakai `/auth`.
+- Resource memakai kata benda jamak dan kebab-case. Tindakan yang bukan CRUD memakai sub-resource, misalnya `POST /assignments/{id}/transitions`.
+- `GET` tidak pernah mengubah data. `PATCH` untuk perubahan sebagian. `DELETE` berarti mengarsipkan, mencabut, atau membatalkan.
+- Proyek diakses lewat kode (`/projects/CIC-PRJ-2026-0001`); resource lain lewat ID.
+- JSON memakai camelCase. Waktu berupa ISO 8601 UTC. Tanggal berupa `YYYY-MM-DD`. Uang berupa integer dengan akhiran `Idr`.
+
+## 2. Bentuk response
+
+```json
+{ "data": [], "meta": { "page": 1, "pageSize": 25, "total": 132 } }
+```
+
+```json
+{
+  "error": {
+    "code": "SLOT_ALREADY_BOOKED",
+    "message": "Konsultan sudah punya jadwal pada jam itu. Pilih shift lain.",
+    "fields": { "startsAt": "Bentrok dengan jadwal lain" },
+    "requestId": "0193f0c2"
+  }
+}
+```
+
+## 3. Status HTTP
+
+| Kode | Arti |
+|---|---|
+| 200, 201, 204 | Berhasil, dibuat, berhasil tanpa isi |
+| 400 | Input tidak valid |
+| 401, 403, 404 | Belum login, tidak punya izin, tidak ada atau di luar scope |
+| 409 | Konflik versi, slot, atau data ganda |
+| 422 | Ditolak aturan bisnis |
+| 429 | Terlalu sering |
+| 500, 502 | Kesalahan server, layanan luar gagal |
+
+## 4. Daftar data
+
+Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan filter per kolom. Beberapa nilai ditulis berulang: `province=35&province=33`. Parameter yang tidak dikenal ditolak 400. Riwayat dan notifikasi memakai `cursor` dan `limit`.
+
+## 5. Penulisan yang aman
+
+- Header `Idempotency-Key` wajib untuk pengajuan, proyek, submission, pembayaran, dan jawaban formulir. Kunci berlaku per pengguna.
+- `version` wajib dikirim saat mengubah data yang disunting bersama. Versi lama dijawab 409 dengan kode `STALE_VERSION`.
+- Header `Origin` harus sama dengan domain aplikasi.
+
+## 6. Endpoint utama
+
+| Modul | Endpoint |
+|---|---|
+| Auth | `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/logout`, `POST /auth/logout-all` |
+| Saya | `GET /me`, `GET, DELETE /me/sessions`, `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `PATCH /me/availability-status` |
+| Publik | `GET /public/landing`, `GET /public/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
+| Konsultan | `GET, POST /consultants`, `GET, PATCH, DELETE /consultants/{id}`, `GET /consultants/export`, `POST /consultants/imports`, `POST /consultants/imports/{id}/chunks` |
+| Member | `GET /members`, `POST /members/{id}/disable` |
+| Klien | `GET, POST /clients`, `GET, PATCH, DELETE /clients/{id}`, `POST /clients/{id}/stage`, `GET, POST /clients/{id}/followups`, `GET, POST /clients/{id}/delegations`, `DELETE /delegations/{id}` |
+| Proyek | `GET, POST /projects`, `GET, PATCH /projects/{code}`, `POST /projects/{code}/close`, `GET, POST /projects/{code}/members`, `DELETE /projects/{code}/members/{id}`, `GET, POST /projects/{code}/tasks`, `PATCH /tasks/{id}` |
+| Penugasan | `GET, POST /assignments`, `GET /assignments/{id}`, `POST /assignments/{id}/transitions`, `POST /assignments/{id}/submissions`, `POST /submissions/{id}/lead-approval`, `POST /submissions/{id}/review` |
+| Hasil | `POST /clients/{id}/results`, `DELETE /results/{id}` |
+| Jadwal | `GET, PUT /availability`, `GET, POST /meetings`, `GET, PATCH /meetings/{id}`, `POST /meetings/{id}/cancel`, `GET, PUT /meetings/{id}/minutes` |
+| Keuangan | `GET /projects/{code}/finance`, `PUT /projects/{code}/contract`, `POST /projects/{code}/installments`, `POST /projects/{code}/compensation-plans`, `POST /compensation-plans/{id}/decision`, `POST /payouts`, `POST /payouts/{id}/void` |
+| Dokumen | `GET, POST /documents`, `POST /documents/{id}/versions`, `POST /files`, `GET /files/{id}/content` |
+| Portal | `GET, POST /portal/requests`, `GET /portal/results`, `GET /portal/engagement` |
+| Notifikasi | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` |
+| Admin | `/admin/users`, `/admin/roles`, `/admin/programs`, `/admin/options`, `/admin/shifts`, `/admin/landing`, `/admin/integrations`, `/admin/audit-logs` |
+
+Endpoint tanpa awalan khusus berada di bawah `/api/v1`, kecuali `/auth`.
+
+## 7. Caching
+
+API privat selalu `Cache-Control: no-store`. Hanya `/public/landing` dan `/public/consultants` yang boleh di-cache. Keduanya memakai DTO khusus yang tidak pernah berisi email atau nomor WA.
+
+## 8. Perubahan versi
+
+Menambah field boleh dilakukan di `v1`. Menghapus atau mengubah arti field dilakukan bertahap: tambah field baru, pindahkan frontend, lalu hapus field lama di rilis berikutnya.
