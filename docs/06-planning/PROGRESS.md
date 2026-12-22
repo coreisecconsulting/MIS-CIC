@@ -10,10 +10,28 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
-| 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (susunan komponen Atomic Design) disetujui dan diajukan lewat Pull Request ke `development`. 2B.4A, 2B.4, dan 2B.5 belum dimulai |
+| 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (penyelarasan Pengguna serta Kategori & Pilihan) selesai di branch `feature/ui-existing-pages`, menunggu tinjauan. 2B.4B (penyelarasan landing page publik dengan prototipe, rinciannya menyusul) dan 2B.5 belum dimulai |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 23 Desember 2026 — Phase 2B.4A penyelarasan halaman Pengguna serta Kategori & Pilihan
+
+- Branch `feature/ui-existing-pages` dibuat dari `origin/development` (`b5a06c4`, sesudah PR #12) di worktree terpisah. Pemeriksaan awal: 94 test API dan 76 test web lulus, tidak ada yang dilewati.
+- **Dibuat:**
+  - tombol Tambah di judul, kotak cari di depan filter;
+  - tabel Pengguna dengan avatar, nama, email, dan chip peran;
+  - tombol kecil untuk tindakan per baris;
+  - pilihan 10, 25, atau 50 baris di kedua halaman;
+  - halaman di luar jangkauan pindah ke halaman terakhir;
+  - komponen fitur `UserTable`, `UserForm`, `OptionTable`, dan `OptionForm` di folder `components/` masing-masing fitur.
+- **Diperbaiki:** inisial avatar mengabaikan tanda baca ("Bagas (Manajemen)" menjadi BM).
+- **Tidak berubah:** API, kontrak, database, login, peran, izin, dependency, dan konfigurasi deploy. API sudah menerima 10, 25, dan 50 baris.
+- **Test:** 15 test baru; total 91 test web dan 94 test API lulus, tidak ada yang dilewati.
+- **Browser** (Chrome headless lokal, D1 lokal dengan data contoh ditambah data fiktif khusus pemeriksaan yang tidak masuk repository; 1440, 1280, 1024, 861, 860, 768, dan 375 px): tidak ada gulir mendatar dan tidak ada kontrol di bawah ukuran V-08; fokus dialog dan Esc sama seperti sebelumnya; Konsultan tetap mendapat "Tidak punya akses".
+- **Permintaan jaringan** (build produksi lokal): setiap permintaan terkirim sekali, termasuk pencarian (sekali sesudah ketikan selesai), ganti ukuran halaman, dan pindah halaman; setiap mutasi satu `PATCH` dan satu muat ulang daftar; tidak ada polling.
+- **Berikutnya:** 2B.4B berfokus pada penyelarasan landing page publik dengan prototipe HTML; rinciannya diberikan terpisah oleh pemilik proyek. Item wajib 2B.5 tetap: waktu tetap dan data sintetis untuk uji tampilan, Lainnya dengan fixture sintetis, papan ketik dan fokus Lainnya, urutan Tab di HP, fokus cadangan `Dialog`, kontras kotak centang, dan pengujian aksesibilitas yang lebih luas.
+- **Ukuran build:** CSS dari 26,76 menjadi 26,84 kB (dua kelas baru, tidak ada yang hilang); JS halaman Pengguna dari 3,90 menjadi 4,54 kB, Kategori & Pilihan dari 3,73 menjadi 4,11 kB, potongan komponen bersama dari 46,42 menjadi 46,84 kB.
 
 ### 22 Desember 2026 — Phase 2B.3A susunan komponen Atomic Design
 

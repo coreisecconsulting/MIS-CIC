@@ -1,6 +1,6 @@
 import type { Page } from "@cic/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { LoadingSkeleton } from "@/components/atoms/Skeleton";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
@@ -22,12 +22,27 @@ type Props<Row> = {
 /** Tabel di desktop, kartu di HP. Sudah mengurus keadaan memuat, gagal, kosong, dan halaman. */
 export function DataTable<Row extends { id: string }>(props: Props<Row>) {
   const { caption, query, columns, emptyMessage, onPageChange, onPageSizeChange } = props;
-  if (query.isPending) return <LoadingSkeleton variant="table" rows={5} />;
+  // Halaman di luar jangkauan, misalnya setelah baris terakhir di halaman itu dinonaktifkan atau dari
+  // URL lama: pindah ke halaman terakhir yang ada. Menunggu data sungguhan, bukan data halaman sebelumnya.
+  const meta = query.data?.meta;
+  const beyondLastPage =
+    query.isSuccess &&
+    !query.isPlaceholderData &&
+    query.data.data.length === 0 &&
+    meta !== undefined &&
+    meta.page > 1;
+  const lastPageNumber = meta ? Math.max(1, Math.ceil(meta.total / meta.pageSize)) : 1;
+  const changePage = useRef(onPageChange);
+  changePage.current = onPageChange;
+  useEffect(() => {
+    if (beyondLastPage) changePage.current(String(lastPageNumber));
+  }, [beyondLastPage, lastPageNumber]);
+
+  if (query.isPending || beyondLastPage) return <LoadingSkeleton variant="table" rows={5} />;
   if (query.isError) return <ErrorNotice error={query.error} onRetry={() => query.refetch()} />;
 
-  const { data: rows, meta } = query.data;
-  const lastPage = Math.max(1, Math.ceil(meta.total / meta.pageSize));
-  if (rows.length === 0 && meta.page === 1) return <EmptyState title={emptyMessage} />;
+  const { data: rows } = query.data;
+  if (rows.length === 0) return <EmptyState title={emptyMessage} />;
   return (
     <div aria-busy={query.isPlaceholderData}>
       <table className="w-full rounded-card border border-line bg-surface text-left max-desktop:block">
@@ -60,8 +75,8 @@ export function DataTable<Row extends { id: string }>(props: Props<Row>) {
         </tbody>
       </table>
       <Pagination
-        meta={meta}
-        lastPage={lastPage}
+        meta={query.data.meta}
+        lastPage={lastPageNumber}
         onPageChange={onPageChange}
         {...(onPageSizeChange ? { onPageSizeChange } : {})}
       />

@@ -238,6 +238,20 @@ Halaman acuan: **Pengguna** (`features/users`) dan **Kategori & Pilihan** (`feat
 
 Bukti: tangkapan layar sebelum dan sesudah di 375 px dan 1280 px, untuk akun Super Admin (berhak) dan Konsultan (tidak berhak), dilampirkan di Pull Request.
 
+**Keadaan 2B.4A (disetujui 23 Desember 2026, branch `feature/ui-existing-pages`):**
+
+| Bagian | Sesudah 2B.4A |
+|---|---|
+| Judul | Tombol Tambah pindah ke kanan judul (`PageHeader` `actions`) dengan ikon plus, seperti prototipe |
+| Cari dan filter | Kotak cari di depan, lalu pilihan filter, seperti baris `.bar` prototipe |
+| Tabel Pengguna | Avatar, nama, dan email dalam satu kolom; peran sebagai chip netral; "Belum ada peran" bila kosong |
+| Tindakan per baris | Tombol kecil bergaris (`Button` `secondary` `sm`, seperti `.mini` prototipe); 44 px di HP sesuai V-08 |
+| Halaman | Pilihan 10, 25, atau 50 baris di kedua halaman, disimpan di URL; halaman di luar jangkauan pindah ke halaman terakhir |
+| Form | Form pilihan menyebut kelompoknya ("Kelompok: Expertise.") |
+| Memuat, kosong, gagal, berhasil | Tetap dari `DataTable`, `ErrorNotice`, dan toast; tidak berubah |
+
+Rincian komponen di [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md) bagian 8.
+
 ### 2B.5 — Verifikasi kualitas
 
 2B.5 punya dua bagian. **Pertama**, pemeriksaan di tabel berikut dijalankan di **setiap** Pull Request 2B.1 sampai 2B.4. **Kedua**, Pull Request tersendiri (`feature/ui-e2e`) yang memasang Playwright dan membuat uji tampilan otomatis untuk hasil 2B.4 (bagian 7).

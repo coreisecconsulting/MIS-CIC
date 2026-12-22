@@ -63,4 +63,55 @@ describe("Kategori & Pilihan", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Nonaktifkan" }));
     await waitFor(() => expect(sentBody("PATCH")).toEqual({ isActive: false, version: 1 }));
   });
+
+  it("filter baru tetap memakai ukuran halaman dan kembali ke halaman pertama", async () => {
+    const router = open({}, "/app/kategori?page=2&pageSize=10");
+    await userEvent.selectOptions(await screen.findByLabelText("Status"), "active");
+    expect(router.state.location.search).toBe("?pageSize=10&status=active");
+  });
+
+  it("pindah ke halaman sebelumnya bila baris terakhir di halaman terakhir dinonaktifkan", async () => {
+    let deactivated = false;
+    const lists = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([url]) => String(url))
+        .filter((url) => url.startsWith("/api/v1/admin/options?"));
+    const router = open(
+      {
+        [LIST]: () => {
+          const page = Number(new URL(lists().at(-1) ?? "", "http://x").searchParams.get("page"));
+          const rows = deactivated && page === 3 ? [] : [option];
+          const total = deactivated ? 50 : 51;
+          return Response.json({ data: rows, meta: { page, pageSize: 25, total } });
+        },
+        "PATCH /api/v1/admin/options/o1": () => {
+          deactivated = true;
+          return Response.json({ data: { ...option, isActive: false, version: 2 } });
+        },
+      },
+      "/app/kategori?page=3&status=active",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Nonaktifkan SDM" }));
+    const dialog = screen.getByRole("dialog", { name: "Nonaktifkan SDM?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Nonaktifkan" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?page=2&status=active"));
+    // Mengganti entri riwayat, bukan menambah, supaya tombol Kembali tidak memicu koreksi lagi.
+    expect(router.state.historyAction).toBe("REPLACE");
+    await screen.findByText("50 data, halaman 2 dari 2");
+    expect(lists().filter((url) => url.includes("page=2&"))).toHaveLength(1);
+  });
+
+  it("petunjuk kelompok mengikuti kelompok yang dipilih, tanpa mengubah isi kiriman", async () => {
+    open(
+      { "POST /api/v1/admin/options": () => Response.json({ data: option }, { status: 201 }) },
+      "/app/kategori?set=batch",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Tambah pilihan" }));
+    expect(screen.getByText("Kelompok: Angkatan.")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Nama"), "Angkatan 9");
+    await userEvent.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(await screen.findByText("Pilihan ditambahkan.")).toBeTruthy();
+    expect(sentBody("POST")).toEqual({ set: "batch", label: "Angkatan 9" });
+  });
 });

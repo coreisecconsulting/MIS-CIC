@@ -69,6 +69,20 @@ Jangan memasang library UI lain, dan jangan menyalin kelas Tailwind sebuah kompo
 
 - Komponen yang hanya dipakai satu fitur tinggal di `features/<fitur>/` dan dibangun dari komponen bersama, misalnya `UserForm` dari `Dialog` dan `TextField`.
 - Jadikan komponen bersama hanya bila sudah dipakai dua fitur. Komponen bersama tidak memanggil API, `useMe`, atau `useCan`: datanya datang lewat props.
+- Susunan fitur, seperti `features/users` dan `features/master-data`:
+
+```text
+features/users/
+├── UsersPage.tsx          # keadaan URL, dialog yang terbuka, dan mutasi
+├── api.ts                 # hook TanStack Query
+├── users.test.tsx         # alur halaman lewat openApp
+└── components/
+    ├── UserTable/         # UserTable.tsx, UserTable.test.tsx, index.ts
+    └── UserForm/          # UserForm.tsx, index.ts
+```
+
+- Halaman mengimpor komponen fiturnya lewat `index.ts` (`./components/UserTable`). Buat folder komponen hanya untuk bagian yang memang punya tanggung jawab sendiri; dua atau tiga isian filter cukup ditulis langsung di halaman.
+- Daftar memakai `useListParams` untuk cari, filter, halaman, dan ukuran halaman, lalu `DataTable` dengan `onPageChange` dan `onPageSizeChange`. Tombol tambah diletakkan di `actions` milik `PageHeader`; tindakan per baris memakai `Button` `variant="secondary" size="sm"` dengan `aria-label` yang menyebut nama barisnya.
 
 ### Menambah komponen bersama
 

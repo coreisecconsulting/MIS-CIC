@@ -7,11 +7,17 @@ import { TextField } from "@/components/molecules/FormField";
 import { useToast } from "@/components/molecules/Toast";
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { applyServerErrors } from "@/lib/form-errors";
-import { useCreateOption, useUpdateOption } from "./api";
+import { useCreateOption, useUpdateOption } from "../../api";
 
-type Props = { set: OptionSet; option: Option | null; onClose: () => void };
+type Props = {
+  set: OptionSet;
+  /** Nama kelompok untuk ditampilkan, misalnya "Expertise". */
+  setLabel: string;
+  option: Option | null;
+  onClose: () => void;
+};
 
-export function OptionForm({ set, option, onClose }: Props) {
+export function OptionForm({ set, setLabel, option, onClose }: Props) {
   const create = useCreateOption();
   const update = useUpdateOption();
   const toast = useToast();
@@ -42,6 +48,7 @@ export function OptionForm({ set, option, onClose }: Props) {
         <TextField
           label="Nama"
           autoComplete="off"
+          hint={`Kelompok: ${setLabel}.`}
           error={form.formState.errors.label?.message}
           {...form.register("label")}
         />
