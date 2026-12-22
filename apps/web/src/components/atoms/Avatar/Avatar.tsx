@@ -22,10 +22,14 @@ type Props = {
   decorative?: boolean;
 };
 
+/** Huruf pertama kata pertama dan terakhir. Tanda baca diabaikan, misalnya "(Manajemen)" menjadi M. */
 export function initials(name: string) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  const words = name
+    .split(/\s+/)
+    .map((word) => word.match(/[\p{L}\p{N}]/u)?.[0] ?? "")
+    .filter(Boolean);
   const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return letters.map((word) => word?.[0]?.toUpperCase() ?? "").join("") || "?";
+  return letters.join("").toUpperCase() || "?";
 }
 
 /** Foto profil, atau inisial bila foto tidak ada atau gagal dimuat. */

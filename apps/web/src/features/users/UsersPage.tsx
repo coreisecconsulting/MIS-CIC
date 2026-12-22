@@ -1,21 +1,15 @@
 import type { User } from "@cic/contracts";
+import { Plus } from "lucide-react";
 import { useState } from "react";
-import { StatusBadge } from "@/components/atoms/Badge";
 import { Button } from "@/components/atoms/Button";
 import { FilterSelect } from "@/components/atoms/Select";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { SearchInput } from "@/components/molecules/SearchField";
-import { type Column, DataTable } from "@/components/organisms/DataTable";
 import { Toolbar } from "@/components/organisms/Toolbar";
 import { useListParams } from "@/lib/list-params";
 import { useUsers } from "./api";
-import { UserForm } from "./UserForm";
-
-const dateTime = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Jakarta",
-});
+import { UserForm } from "./components/UserForm";
+import { UserTable } from "./components/UserTable";
 
 const statuses = [
   { value: "all", label: "Semua status" },
@@ -28,36 +22,17 @@ export default function UsersPage() {
   const users = useUsers(query);
   const [editing, setEditing] = useState<User | "new" | null>(null);
 
-  const columns: Column<User>[] = [
-    { header: "Nama", cell: (user) => <span className="font-medium">{user.name}</span> },
-    { header: "Email", cell: (user) => <span className="break-all">{user.email}</span> },
-    { header: "Peran", cell: (user) => user.roles.map((role) => role.name).join(", ") },
-    { header: "Status", cell: (user) => <StatusBadge active={user.status === "active"} /> },
-    {
-      header: "Login terakhir",
-      cell: (user) =>
-        user.lastLoginAt ? dateTime.format(new Date(user.lastLoginAt)) : "Belum pernah",
-    },
-    {
-      header: "Tindakan",
-      cell: (user) => (
-        <button
-          type="button"
-          className="link min-h-11 cursor-pointer"
-          aria-label={`Ubah ${user.name}`}
-          onClick={() => setEditing(user)}
-        >
-          Ubah
-        </button>
-      ),
-    },
-  ];
-
   return (
     <>
       <PageHeader
         title="Pengguna"
         description="Orang yang boleh masuk ke dashboard, beserta perannya. Mereka masuk dengan akun Google."
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" className="size-4" />
+            Tambah pengguna
+          </Button>
+        }
       />
       <Toolbar>
         <SearchInput
@@ -71,14 +46,12 @@ export default function UsersPage() {
           choices={statuses}
           onChange={(status) => update({ status })}
         />
-        <Button onClick={() => setEditing("new")}>Tambah pengguna</Button>
       </Toolbar>
-      <DataTable
-        caption="Daftar pengguna"
+      <UserTable
         query={users}
-        columns={columns}
-        emptyMessage="Tidak ada pengguna yang cocok."
+        onEdit={setEditing}
         onPageChange={(page) => update({ page })}
+        onPageSizeChange={(pageSize) => update({ pageSize })}
       />
       {editing && (
         <UserForm user={editing === "new" ? null : editing} onClose={() => setEditing(null)} />

@@ -1,18 +1,18 @@
 import { type Option, type OptionSet, optionSetSchema } from "@cic/contracts";
+import { Plus } from "lucide-react";
 import { useState } from "react";
-import { StatusBadge } from "@/components/atoms/Badge";
 import { Button } from "@/components/atoms/Button";
 import { FilterSelect } from "@/components/atoms/Select";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { SearchInput } from "@/components/molecules/SearchField";
 import { useToast } from "@/components/molecules/Toast";
-import { type Column, DataTable } from "@/components/organisms/DataTable";
 import { ConfirmDialog } from "@/components/organisms/Dialog";
 import { Toolbar } from "@/components/organisms/Toolbar";
 import { useListParams } from "@/lib/list-params";
 import { useOptions, useUpdateOption } from "./api";
-import { OptionForm } from "./OptionForm";
+import { OptionForm } from "./components/OptionForm";
+import { OptionTable } from "./components/OptionTable";
 
 const setLabels: Record<OptionSet, string> = {
   expertise: "Expertise",
@@ -45,68 +45,46 @@ export default function OptionsPage() {
       },
     );
 
-  const columns: Column<Option>[] = [
-    { header: "Nama", cell: (option) => <span className="font-medium">{option.label}</span> },
-    { header: "Kode", cell: (option) => option.code },
-    { header: "Status", cell: (option) => <StatusBadge active={option.isActive} /> },
-    {
-      header: "Tindakan",
-      cell: (option) => (
-        <span className="flex gap-4">
-          <button
-            type="button"
-            className="link min-h-11 cursor-pointer"
-            aria-label={`Ubah ${option.label}`}
-            onClick={() => setEditing(option)}
-          >
-            Ubah
-          </button>
-          <button
-            type="button"
-            className="link min-h-11 cursor-pointer"
-            aria-label={`${option.isActive ? "Nonaktifkan" : "Aktifkan"} ${option.label}`}
-            onClick={() => (option.isActive ? setDisabling(option) : setActive(option, true))}
-          >
-            {option.isActive ? "Nonaktifkan" : "Aktifkan"}
-          </button>
-        </span>
-      ),
-    },
-  ];
-
   return (
     <>
       <PageHeader
         title="Kategori & Pilihan"
         description="Daftar pilihan yang muncul di formulir. Pilihan lama dinonaktifkan, tidak dihapus."
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" className="size-4" />
+            Tambah pilihan
+          </Button>
+        }
       />
       <Toolbar>
+        <SearchInput label="Cari nama" value={params.q} onChange={(q) => update({ q })} />
         <FilterSelect
           label="Kelompok"
           value={set}
           choices={sets}
           onChange={(value) => update({ set: value })}
         />
-        <SearchInput label="Cari nama" value={params.q} onChange={(q) => update({ q })} />
         <FilterSelect
           label="Status"
           value={params.status}
           choices={statuses}
           onChange={(status) => update({ status })}
         />
-        <Button onClick={() => setEditing("new")}>Tambah pilihan</Button>
       </Toolbar>
       {toggle.isError && <ErrorNotice error={toggle.error} />}
-      <DataTable
-        caption={`Daftar ${setLabels[set]}`}
+      <OptionTable
+        setLabel={setLabels[set]}
         query={options}
-        columns={columns}
-        emptyMessage="Belum ada pilihan yang cocok."
+        onEdit={setEditing}
+        onToggle={(option) => (option.isActive ? setDisabling(option) : setActive(option, true))}
         onPageChange={(page) => update({ page })}
+        onPageSizeChange={(pageSize) => update({ pageSize })}
       />
       {editing && (
         <OptionForm
           set={set}
+          setLabel={setLabels[set]}
           option={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
         />
