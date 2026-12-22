@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Design token. Warna masih sementara sampai pedoman merek tersedia. */
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+
+  --color-brand: #17433f;
+  --color-brand-strong: #0f302d;
+  --color-brand-soft: #e3eeec;
+  --color-ink: #1c2625;
+  --color-ink-soft: #566462;
+  --color-line: #d8dfde;
+  --color-surface: #ffffff;
+  --color-canvas: #f4f6f6;
+  --color-success: #1c6b45;
+  --color-danger: #a3302a;
+
+  /* Batas tampilan HP dari spesifikasi 4.21: 860 px ke bawah. */
+  --breakpoint-desktop: 861px;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@utility link {
+  @apply font-medium text-brand underline underline-offset-4 hover:text-brand-strong;
+}

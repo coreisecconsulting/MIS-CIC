@@ -1,0 +1,53 @@
+import { lazy } from "react";
+import type { RouteObject } from "react-router";
+import { Button } from "../components/Button";
+import { PageHeader } from "../components/PageHeader";
+import { RequirePermission } from "../session/RequirePermission";
+import { AppLayout } from "./AppLayout";
+
+const HomePage = lazy(() => import("../features/home/HomePage"));
+const LoginPage = lazy(() => import("../features/login/LoginPage"));
+const OptionsPage = lazy(() => import("../features/master-data/OptionsPage"));
+const SystemStatusPage = lazy(() => import("../features/system-status/SystemStatusPage"));
+const UsersPage = lazy(() => import("../features/users/UsersPage"));
+
+const notFound = (
+  <PageHeader
+    title="Halaman tidak ditemukan"
+    description="Alamatnya mungkin salah, atau halaman ini belum tersedia."
+  />
+);
+
+/** Juga muncul bila file halaman versi lama sudah tidak ada setelah rilis baru. */
+const crashed = (
+  <main className="p-6">
+    <PageHeader
+      title="Halaman ini gagal ditampilkan"
+      description="Muat ulang halaman. Bila masih terjadi, beri tahu tim pengembang."
+    />
+    <Button onClick={() => window.location.reload()}>Muat ulang</Button>
+  </main>
+);
+
+export const routes: RouteObject[] = [
+  { path: "/app/masuk", element: <LoginPage />, errorElement: crashed },
+  {
+    path: "/app",
+    element: <AppLayout />,
+    errorElement: crashed,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: "status", element: <SystemStatusPage /> },
+      {
+        element: <RequirePermission permission="users.manage" />,
+        children: [{ path: "pengguna", element: <UsersPage /> }],
+      },
+      {
+        element: <RequirePermission permission="master-data.manage" />,
+        children: [{ path: "kategori", element: <OptionsPage /> }],
+      },
+      { path: "*", element: notFound },
+    ],
+  },
+  { path: "*", element: <main className="p-6">{notFound}</main> },
+];

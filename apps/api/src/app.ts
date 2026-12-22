@@ -1,0 +1,44 @@
+import { Hono } from "hono";
+import {
+  authServices,
+  identityServices,
+  masterDataServices,
+  resolveActor,
+  systemServices,
+} from "./composition-root";
+import { type AuthServices, createAuthRoutes } from "./modules/identity/presentation/auth.routes";
+import { createIdentityRoutes } from "./modules/identity/presentation/identity.routes";
+import { createMasterDataRoutes } from "./modules/master-data/presentation/master-data.routes";
+import { createSystemRoutes } from "./modules/system/presentation/system.routes";
+import { accessLog } from "./platform/http/access-log";
+import { type ActorResolver, authenticate } from "./platform/http/authenticate";
+import { handleError, handleNotFound } from "./platform/http/error-handler";
+import type { HttpEnv } from "./platform/http/http-env";
+import { requestId } from "./platform/http/request-id";
+import { sameOrigin } from "./platform/http/same-origin";
+import { securityHeaders } from "./platform/http/security-headers";
+
+/** Pengganti untuk test. */
+type Options = {
+  resolveActor?: ActorResolver;
+  authServices?: (env: Env, request: Request) => AuthServices;
+};
+
+export function createApp(options: Options = {}): Hono<HttpEnv> {
+  const app = new Hono<HttpEnv>();
+
+  app.use(requestId, accessLog, securityHeaders, sameOrigin);
+  app.onError(handleError);
+  app.notFound(handleNotFound);
+
+  // Publik: hanya route di atas baris `authenticate`.
+  app.route("/api/v1", createSystemRoutes(systemServices));
+  app.route("/auth", createAuthRoutes(options.authServices ?? authServices));
+
+  // Butuh login: semua route di bawah ini.
+  app.use("/api/v1/*", authenticate(options.resolveActor ?? resolveActor));
+  app.route("/api/v1", createIdentityRoutes(identityServices));
+  app.route("/api/v1/admin", createMasterDataRoutes(masterDataServices));
+
+  return app;
+}

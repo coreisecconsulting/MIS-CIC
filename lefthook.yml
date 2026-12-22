@@ -1,0 +1,22 @@
+# Job branch memakai `script`, bukan `run`, karena lefthook melewati `run` saat tidak ada file yang
+# berubah, misalnya pada force push. Aturannya ada di scripts/branch-rules.mjs.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: branch
+      script: branch.mjs
+      runner: node
+    - name: biome
+      glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,css}"
+      run: pnpm biome check --no-errors-on-unmatched {staged_files}
+    - name: secrets
+      run: node scripts/check-secrets.mjs {staged_files}
+
+pre-push:
+  jobs:
+    - name: branch
+      script: branch.mjs
+      runner: node
+      use_stdin: true
+    - name: typecheck
+      run: pnpm typecheck

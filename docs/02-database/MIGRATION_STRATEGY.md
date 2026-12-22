@@ -1,0 +1,59 @@
+# Migration Strategy
+
+**Status:** accepted, disetujui 22 Desember 2026 · **Tanggal:** 22 Desember 2026
+
+## 1. Prinsip
+
+1. SQL di `database/migrations` adalah satu-satunya jalan mengubah skema. Tidak ada `drizzle-kit push` dan tidak ada perubahan lewat konsol.
+2. Drizzle membuat rancangan SQL, manusia meninjaunya, Wrangler menerapkannya.
+3. Migration yang sudah masuk `main` tidak diubah. Kesalahan diperbaiki dengan migration baru.
+4. Pola **expand lalu contract**: tambah dahulu, pindahkan data, hapus di rilis berikutnya. Rollback kode tidak mengembalikan skema, jadi skema harus cocok dengan kode versi sebelumnya.
+
+## 2. Rencana migration per fase
+
+| File | Isi | Fase |
+|---|---|---|
+| `0001_foundation.sql` | number_sequences | 1 (sudah ada) |
+| `0002_identity.sql` | users, roles, role_permissions, user_roles, sessions, audit_logs, beserta peran awal | 2 (sudah ada) |
+| `0003_master_options.sql` | master_options | 2 (sudah ada) |
+| `0004_files_and_consultants.sql` | provinces, cities, app_settings, files, consultants, consultant_options, consultant_service_areas, import_jobs | 3 |
+| `0005_programs_and_clients.sql` | programs, members, crm_stages, intake_sources, clients, client_stage_history, client_followups, consultation_shifts, consultation_requests, consent_records | 4 |
+| `0006_documents_and_outbox.sql` | documents, document_versions, document_downloads, integration_jobs, integration_tokens, notifications | 5 |
+| `0007_projects.sql` | projects, project_members, client_delegations, client_delegation_groups, project_tasks, task_comments, task_files, drive_permissions, personal_todos | 6 |
+| `0008_assessments.sql` | program_versions, workflow_stages, workflow_transitions, qa_checklist_items, assignments, assignment_members, assignment_stage_history, assessment_submissions, submission_files, qa_reviews, qa_review_items | 7 |
+| `0009_scheduling.sql` | consultant_availability, meetings, meeting_participants, booking_slots, meeting_minutes, meeting_minute_items, meeting_minute_files | 8 |
+| `0010_portal.sql` | client_results | 9 |
+| `0011_finance.sql` | project_contracts, payment_installments, project_expenses, compensation_plans, compensation_allocations, payouts | 10 |
+| `0012_extended_features.sql` | custom_field_definitions, saved_filters, task_templates, forms, form_versions, form_responses, announcements, announcement_provinces, daily_metrics | 11 |
+
+Nomor adalah urutan rencana. Nomor sebenarnya mengikuti fitur yang lebih dulu masuk `development`.
+
+**Penyesuaian yang diperlukan.** `user_roles.province_code` ditambahkan bersama tabel provinces, bila Koordinator Wilayah jadi dipakai. Dalam draft, `audit_logs.project_id` dan `documents.project_id` merujuk ke `projects`, yang baru ada di fase 6. SQLite mengizinkan rujukan ke tabel yang belum ada saat `CREATE TABLE`, tetapi penulisan ke tabel anak bisa gagal selama tabel induk belum ada. Karena itu kedua kolom ditambahkan lewat `ALTER TABLE` di `0007`. SQLite mengizinkannya karena kolom baru boleh NULL. `CHECK` pada `documents` yang menyebut `project_id` dipindahkan ke aplikasi, atau tabelnya dibuat ulang di `0007`.
+
+## 3. Mengubah tabel di SQLite
+
+SQLite hanya mendukung sebagian `ALTER TABLE`. Perubahan `CHECK`, tipe, atau foreign key butuh tabel baru: buat tabel baru, salin data, hapus tabel lama, ganti nama.
+
+> **Bahaya:** menghapus tabel induk bisa ikut menghapus baris anak lewat `ON DELETE CASCADE`, walaupun `PRAGMA defer_foreign_keys = on` dipakai. Uji di salinan data dan bandingkan jumlah baris anak sebelum dan sesudahnya.
+
+## 4. Alur penerapan
+
+1. Buat migration dan test-nya di branch fitur.
+2. CI menerapkan semua migration dari nol ke D1 lokal, lalu menjalankan test repository.
+3. Setelah masuk `development`, migration diterapkan ke database development.
+4. Rilis ke produksi: catat bookmark Time Travel, terapkan migration, deploy Worker, jalankan smoke test.
+5. Bila gagal sebelum ada data baru, kembalikan ke bookmark. Bila sudah ada data baru, perbaiki dengan migration maju.
+
+## 5. Seed data
+
+| Jenis | Isi | Lingkungan |
+|---|---|---|
+| Referensi | 38 provinsi, kota/kabupaten, peran dan izin bawaan, tahap CRM, shift, program | Semua; memakai `INSERT ... ON CONFLICT DO NOTHING` |
+| Super Admin pertama | Email dari parameter saat perintah dijalankan, tidak disimpan di repository | Sekali per lingkungan |
+| Data contoh | Konsultan, klien, dan proyek fiktif | Hanya local dan development |
+
+Data produksi tidak pernah disalin ke development. Sumber resmi kode wilayah ditentukan di Phase 2.
+
+## 6. Data awal dari sistem lama
+
+Bila sudah ada data konsultan atau klien di spreadsheet atau Notion, data itu masuk lewat fitur impor aplikasi, sehingga validasinya sama dengan input biasa.

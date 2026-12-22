@@ -1,0 +1,4 @@
+# Salin menjadi .dev.vars hanya bila ingin mencoba login Google di komputer sendiri.
+# Tanpa file ini, login lokal memakai akun contoh.
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=

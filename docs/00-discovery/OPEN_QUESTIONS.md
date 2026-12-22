@@ -1,0 +1,83 @@
+# Open Questions
+
+**Status:** menunggu jawaban · **Tanggal:** 22 Desember 2026
+
+Setiap pertanyaan punya usulan sementara. Usulan itu dipakai untuk rancangan, dan **belum menjadi keputusan bisnis**. Kolom "Dibutuhkan sebelum" menunjukkan fase yang tertahan bila belum dijawab. Tidak ada pertanyaan yang menahan Phase 1.
+
+**Catatan 22 Desember 2026.** Pemilik proyek meminta pekerjaan dilanjutkan setelah menerima ERD. Usulan Q-01 (peran) dan Q-11 (masa sesi) sudah dipakai di kode, dan tetap terbuka untuk diubah.
+
+## Prioritas tinggi
+
+| ID | Pertanyaan | Pilihan | Dampak | Usulan sementara | Dibutuhkan sebelum |
+|---|---|---|---|---|---|
+| Q-01 | Siapa saja peran Tim Pusat yang nyata, dan siapa yang mengisi keuangan di awal? (D2) | a) Pakai daftar 2.1 · b) Tambah Tim Keuangan sejak awal · c) Susunan lain | Matriks hak akses | a, dengan keuangan dipegang Manajemen dan Super Admin | Phase 2 |
+| Q-02 | Persetujuan akhir apa yang dipegang Manajemen? | a) Pembagian penghasilan saja · b) Juga hasil assessment dan penutupan proyek | Alur tahap dan keuangan | a | Phase 7 |
+| Q-03 | Apakah QA dan Marketing perlu melihat omzet, kontak pemilik, dan nilai kontrak? | a) Ya, seperti 2.2 · b) QA tanpa kontak dan nilai kontrak; Marketing tanpa nilai kontrak | Privasi dan field-level permission | b, mengikuti prinsip data minimum | Phase 4 |
+| Q-04 | Konsultan tampil di landing page setelah menyetujui, atau tampil kecuali disembunyikan? | a) Setelah menyetujui · b) Tampil bawaan | UU PDP | a; Tim Pusat tetap bisa menyembunyikan | Phase 9 |
+| Q-05 | Apakah pemetaan tahap klien di bawah ini benar? | Lihat tabel pemetaan | CRM dan portal | Pemetaan di bawah | Phase 4 |
+| Q-06 | Kota dan provinsi klien boleh ditambahkan ke profil? Masuk kelompok data mana? | a) Profil Usaha · b) Data Sistem | Filter, peta, delegasi | a | Phase 4 |
+| Q-07 | Bolehkah calon klien mengisi formulir tanpa akun? | a) Harus daftar member · b) Ada juga formulir tanpa akun | Risiko spam dan duplikasi | a; Tim Pusat tetap bisa memasukkan lead manual | Phase 4 |
+| Q-08 | Apakah setiap IBC atau Pre-Assessment selalu berada di dalam Ruang Proyek? | a) Ya · b) Bisa tanpa proyek | Model data inti | a; Ruang Proyek dibuat saat tim ditentukan | Phase 6 |
+| Q-09 | Akun rapat mana yang dipakai? (D4) | a) Zoom Pro pusat · b) Google Meet dari Workspace · c) Link milik konsultan | Biaya bulanan, sesi paralel | b untuk mulai tanpa biaya tambahan bila Workspace dipakai; a bila Zoom wajib | Phase 8 |
+| Q-10 | Akun Google mana yang memegang Drive, Gmail, dan Calendar? (D9) | a) Workspace Business Standard, 1 lisensi · b) Akun Gmail biasa milik lembaga | Biaya, kepemilikan file, batas email | a | Phase 5 |
+
+### Pemetaan tahap untuk Q-05
+
+| Tahap kanonik | Status klien | Kolom papan CRM (4.13) | Langkah portal (4.18) |
+|---|---|---|---|
+| lead_in | Calon Klien | Klien Baru | Pengajuan |
+| qualification | Calon Klien | Klien Baru | Pengajuan |
+| follow_up | Calon Klien | Follow Up | Follow up |
+| initial_consultation | Calon Klien | Konsultasi | Konsultasi awal |
+| assessment | Klien | Konsultasi | Assessment |
+| result_presentation | Klien | Presentasi | Presentasi hasil |
+| agreement | Klien | Closing / Akad | Akad |
+| engagement | Klien Aktif | Pendampingan | Pendampingan |
+| extended_engagement | Klien Aktif | Pendampingan Lanjutan | Pendampingan lanjutan |
+| completed | Klien Selesai | tidak tampil di papan | Selesai |
+| lost | Tidak Lanjut | tidak tampil di papan | tidak ditampilkan |
+
+Hal yang perlu diperhatikan: papan CRM tidak punya kolom Assessment, sehingga klien yang sedang IBC berada di kolom Konsultasi. Beri tahu kami bila perlu kolom sendiri.
+
+## Prioritas sedang
+
+| ID | Pertanyaan | Usulan sementara | Dibutuhkan sebelum |
+|---|---|---|---|
+| Q-11 | Berapa lama sesi login berlaku? | Internal: habis setelah 12 jam tidak aktif, paling lama 7 hari. Member: 14 hari tidak aktif, paling lama 30 hari | Phase 2 |
+| Q-12 | Berapa lama data disimpan, dan siapa yang menyetujui penghapusan permanen? | Klien tidak lanjut: 24 bulan. Keuangan: 10 tahun. Audit: 12 bulan di D1, lalu diarsipkan. Perlu ditinjau penasihat hukum | Phase R |
+| Q-13 | Daftar Expertise, Bidang Keahlian, dan Bidang Usaha (D6) | Expertise dan sektor dipisah; Bidang Keahlian konsultan dan Bidang Usaha klien memakai daftar yang sama | Phase 3 |
+| Q-14 | Rentang omzet dan pilihan profil klien lain (D7) | Disusun Tim Pusat; bisa diubah lewat Pengaturan | Phase 4 |
+| Q-15 | Isi checklist QA dan tenggat per tahap | Disusun Tim QA; bisa diubah per versi program | Phase 7 |
+| Q-16 | Dasar pembagian penghasilan: nilai kontrak, uang yang sudah diterima, atau setelah biaya? (D11) | Uang diterima dikurangi biaya proyek; dasar dibekukan di setiap versi pembagian | Phase 10 |
+| Q-17 | Sisa pembulatan rupiah masuk ke mana? | Dibagi dengan metode sisa terbesar, sehingga total selalu tepat | Phase 10 |
+| Q-18 | Apakah seorang konsultan boleh juga menjadi klien dengan email yang sama? | Tidak, sesuai 4.24; perlu email lain | Phase 4 |
+| Q-19 | Apakah satu usaha boleh punya beberapa akun member? | Tidak pada MVP | Phase 9 |
+| Q-20 | Apakah ketua proyek boleh dari konsultan daerah, dan boleh melihat nilai kontrak? | Ya untuk keduanya, sesuai 4.12 | Phase 6 |
+| Q-21 | Konsultan mendapat akses folder Drive langsung, atau cukup unggah dan unduh lewat dashboard? | Lewat dashboard sebagai bawaan; akses folder hanya untuk proyek yang perlu menyunting bersama | Phase 5 |
+| Q-22 | Apakah hak P Marketing pada Data Klien termasuk menghapus dan mengekspor? | Mengarsipkan boleh; ekspor hanya Super Admin, Manajemen, dan Operasional | Phase 4 |
+
+## Prioritas rendah
+
+| ID | Pertanyaan | Usulan sementara | Dibutuhkan sebelum |
+|---|---|---|---|
+| Q-23 | Perlu Koordinator Wilayah? (D8) | Ditunda; model data sudah mendukung | setelah MVP |
+| Q-24 | Dua klien dengan inisial sama memakai urutan nomor undangan yang sama? | Ya, sesuai 4.25 "berurutan per kode per tahun" | Phase 8 |
+| Q-25 | Nama domain produksi dan alamat email pengirim | Diisi saat domain tersedia | go-live |
+| Q-26 | Apakah klien menerima salinan notulensi sesi konsultasi? | Tidak, sampai ada keputusan | Phase 9 |
+| Q-27 | Apakah WhatsApp otomatis dibutuhkan? | Tidak pada MVP; tombol membuka chat WA biasa | setelah MVP |
+
+## Status keputusan dari bab 12 spesifikasi
+
+| Kode | Status |
+|---|---|
+| D1 | Terjawab di spesifikasi |
+| D2 | Q-01 |
+| D3 | Terjawab di prompt: Google OAuth |
+| D4 | Q-09 |
+| D5 | Terjawab di spesifikasi; diterapkan sebagai delegasi per kelompok data |
+| D6 | Q-13 |
+| D7 | Q-14 |
+| D8 | Q-23 |
+| D9 | Q-10 |
+| D10 | Usulan awal dipakai: CIC-PRJ-TAHUN-NOMOR |
+| D11 | Q-16 dan Q-17 |

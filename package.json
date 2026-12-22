@@ -1,0 +1,32 @@
+{
+  "name": "core-isec-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @cic/web build && pnpm db:prepare:local && pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm --filter @cic/web build",
+    "check": "pnpm lint && pnpm typecheck && pnpm boundaries && pnpm test:scripts && pnpm build && pnpm test",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "boundaries": "depcruise --config .dependency-cruiser.cjs apps packages",
+    "test": "pnpm -r test",
+    "test:scripts": "node --test scripts/branch-rules.test.mjs",
+    "test:unit": "pnpm -r test:unit",
+    "db:migrate:local": "pnpm --filter @cic/api exec wrangler d1 migrations apply DB --local",
+    "db:prepare:local": "pnpm db:migrate:local && pnpm --filter @cic/api exec wrangler d1 execute DB --local --file ../../database/seeds/local.sql",
+    "smoke": "node scripts/smoke.mjs",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "dependency-cruiser": "18.9.1",
+    "lefthook": "2.3.3",
+    "typescript": "6.0.3"
+  }
+}
