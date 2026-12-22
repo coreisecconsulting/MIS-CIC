@@ -10,10 +10,32 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
-| 2B — UI Foundation | 2B.1 (PR #6) dan 2B.2 (PR #8) digabung. 2B.3 (tata letak aplikasi) disetujui dan diajukan lewat Pull Request ke `development`. 2B.4–2B.5 belum dimulai |
+| 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (susunan komponen Atomic Design) disetujui dan diajukan lewat Pull Request ke `development`. 2B.4A, 2B.4, dan 2B.5 belum dimulai |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 22 Desember 2026 — Phase 2B.3A susunan komponen Atomic Design
+
+- Branch `feature/ui-component-structure` dibuat dari `origin/development` (`8752672`, sesudah PR #10) di worktree terpisah. Pemeriksaan awal: 94 test API dan 63 test web lulus, tidak ada yang dilewati.
+- **Dibuat:**
+  - komponen bersama dipindah ke `components/atoms`, `molecules`, `organisms`, dan `templates`, satu folder per family dengan `index.ts`;
+  - atom baru `Input` dan `Select`, dipakai `TextField`, `SelectField`, `SearchInput`, dan `FilterSelect`;
+  - `AccountMenu` menjadi organism tampilan saja; proses keluar tetap di `app/`;
+  - template `DashboardLayout` dari markup kerangka `AppLayout`;
+  - alias `@/`;
+  - empat aturan arah impor di dependency-cruiser, ditambah `session` di aturan komponen bersama;
+  - dua aturan ekspor publik: dari luar family, komponen hanya diimpor lewat `index.ts` (disetujui pemilik proyek pada 23 Desember 2026).
+- **Tidak berubah:** tampilan, kelas Tailwind, token, prop, perilaku, izin, API, database, dependency, skrip, dan GitHub Actions.
+- **Test:** 31 test komponen dipindah ke samping komponennya tanpa perubahan isi; 13 test baru (aturan impor, ekspor publik, dan alias; `Input`, `Select`, `AccountMenu`, `DashboardLayout`, dan regresi keluar). Total 76 test web dan 94 test API lulus, tidak ada yang dilewati.
+- **Bukti di browser** (Chrome headless, Worker dan D1 lokal, akun contoh):
+  - 33 skenario sidik tampilan di 1280, 861, 860, 768, dan 375 px sama, kecuali jam "Login terakhir" di halaman Pengguna, yang berubah setiap kali masuk;
+  - CSS hasil build sama persis byte demi byte.
+- **Permintaan jaringan:** perbandingan pertama menemukan satu `GET /api/v1/me` tambahan saat keluar, karena status keluar sempat dipegang `AppLayout`. Sudah diperbaiki dan dikunci dengan test. Sesudahnya urutan permintaan sama persis dengan sebelum 2B.3A.
+- **Ukuran build:** CSS tetap 26,76 kB; JS `app` dari 248,76 menjadi 249,00 kB (gzip dari 76,03 menjadi 76,12); JS komponen bersama dari 46,19 menjadi 46,42 kB (gzip dari 16,20 menjadi 16,40), dari fungsi komponen tambahan (`Input`, `Select`, `Pagination`, `DashboardLayout`).
+- **Keputusan:** [ADR-0013](../01-architecture/adr/ADR-0013-frontend-atomic-design-families.md) accepted (23 Desember 2026).
+- **Wajib di 2B.5:** uji tampilan otomatis memakai waktu tetap dan data sintetis yang stabil (lihat [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md) bagian 2B.5).
+- **Ditunda:** penataan folder `features/` (2B.4A).
 
 ### 22 Desember 2026 — Phase 2B.3 tata letak aplikasi
 

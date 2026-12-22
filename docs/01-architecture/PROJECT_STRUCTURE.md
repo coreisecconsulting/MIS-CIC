@@ -33,9 +33,10 @@ core-isec-dashboard/
 │           ├── entries/              # landing.tsx dan app.tsx
 │           ├── app/                  # router, layout, provider
 │           ├── features/             # satu folder per fitur
-│           ├── components/           # komponen dipakai banyak fitur
+│           ├── components/           # komponen bersama: atoms, molecules, organisms, templates (bagian 6)
 │           ├── lib/                  # api client, format tanggal dan rupiah
-│           └── styles/               # design tokens
+│           ├── session/              # sesi dan izin (useMe, useCan, RequirePermission)
+│           └── styles/               # design tokens dan gaya isian bersama
 ├── packages/
 │   └── contracts/                    # schema Zod, tipe DTO, kode error, enum publik
 ├── database/
@@ -157,3 +158,37 @@ Keuangan, penugasan, dan rapat **bukan** bagian modul Projects walaupun tampil s
 - Test berada di samping kode yang diuji. Test API lintas modul ada di `apps/api/test`.
 - Tidak ada folder `utils` atau `helpers` umum. Beri nama sesuai isinya, misalnya `format-rupiah.ts`.
 - Modul ringan boleh hanya berisi `routes.ts`, `service.ts`, `repository.ts`, dan `public.ts`.
+
+## 6. Komponen frontend bersama
+
+Disusun dengan Hybrid Atomic Design ([ADR-0013](adr/ADR-0013-frontend-atomic-design-families.md)). Satu folder per family; komponen, bagian internal, dan test-nya berada di folder itu.
+
+```text
+apps/web/src/components/
+├── atoms/                            # tidak menyusun komponen lain
+│   ├── Button/  Input/  Select/  Badge/  Avatar/  Skeleton/
+├── molecules/                        # atom yang digabung menjadi satu kegunaan kecil
+│   ├── FormField/  SearchField/  PageHeader/  EmptyState/  ErrorNotice/  Panel/  Toast/
+├── organisms/                        # bagian layar yang berdiri sendiri
+│   ├── DataTable/  Dialog/  Toolbar/  AccountMenu/
+└── templates/                        # kerangka halaman tanpa data
+    └── DashboardLayout/
+```
+
+Contoh isi family:
+
+```text
+organisms/DataTable/
+├── index.ts                          # export { type Column, DataTable } from "./DataTable";
+├── DataTable.tsx
+├── Pagination.tsx                    # internal, tidak diekspor
+└── DataTable.test.tsx
+```
+
+- **Impor dari luar family** lewat `index.ts` dengan alias: `import { Button } from "@/components/atoms/Button";`. Impor langsung ke berkas di dalam family, misalnya `@/components/organisms/DataTable/Pagination`, ditolak `pnpm boundaries`, baik dari fitur maupun dari family lain. Tidak ada barrel global.
+- **Impor di dalam family** memakai jalur relatif: `import { Dialog } from "./Dialog";`. Test di samping komponen juga boleh mengimpor berkas internal family-nya.
+- **Alias `@/`** menunjuk ke `apps/web/src/`. Didefinisikan sama di `tsconfig.json`, `vite.config.ts`, dan `vitest.config.ts`; dependency-cruiser membacanya dari `tsconfig.json`.
+- **Arah impor** (diperiksa `pnpm boundaries`): atom → tidak ada komponen lain; molecule → atom dan molecule; organism → atom, molecule, dan organism; template → semuanya. Komponen bersama tidak mengimpor `app`, `features`, `entries`, atau `session`. Buktinya di `apps/web/src/architecture.test.ts`.
+- **`app/`** tetap memegang routing, menu (`navigation.ts`, `MainNav`), merek (`Brand`), dan `AppLayout`, yang mengisi `DashboardLayout` dengan data sesi.
+- Penataan folder di `features/` belum diubah (Phase 2B.4A).
+

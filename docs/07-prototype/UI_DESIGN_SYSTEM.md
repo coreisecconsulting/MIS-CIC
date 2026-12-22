@@ -113,7 +113,7 @@ Nilai gelap untuk `line-strong`, `danger`, `danger-strong`, dan `success` adalah
 | Lebar isi maksimum | 1280 px | `--container-page: 80rem` (sekarang `max-w-5xl`, 1024 px) |
 | Lebar menu samping | 240 px | `15rem`, sama dengan kode sekarang |
 | Tombol | Tinggi 40 px, mini 32 px, sudut 10 px, 14 px 500 | Komponen `Button`, ukuran `md` dan `sm` |
-| Isian | Tinggi 42 px, sudut 10 px, 16 px | Kelas bersama di `fields.tsx` |
+| Isian | Tinggi 42 px, sudut 10 px, 16 px | Kelas bersama `controlClass` di `styles/control.ts`, dipakai `Input` dan `Select` |
 | Item menu | Tinggi 42 px, sudut 10 px; bilah bawah HP 54 px | `AppLayout` |
 | Sudut | 8 (mini), 10 (kontrol), 12 (kartu kanban), 14 (kotak, KPI), 16 (modal), 20 (bottom sheet), 99 (chip) | `--radius-control: 10px`, `--radius-card: 14px`, `--radius-panel: 16px`, `--radius-sheet: 20px`; bawaan `rounded-lg` (8), `rounded-xl` (12), `rounded-full` |
 | Bayangan panel | `0 20px 60px rgb(8 16 36 / .25)` | `--shadow-panel` |

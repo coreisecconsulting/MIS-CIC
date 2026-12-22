@@ -2,11 +2,11 @@ import { type CreateOption, createOptionSchema, type Option, type OptionSet } fr
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Button } from "../../components/Button";
-import { Dialog, DialogActions } from "../../components/Dialog";
-import { TextField } from "../../components/fields";
-import { useToast } from "../../components/toast";
-import { applyServerErrors } from "../../lib/form-errors";
+import { Button } from "@/components/atoms/Button";
+import { TextField } from "@/components/molecules/FormField";
+import { useToast } from "@/components/molecules/Toast";
+import { Dialog, DialogActions } from "@/components/organisms/Dialog";
+import { applyServerErrors } from "@/lib/form-errors";
 import { useCreateOption, useUpdateOption } from "./api";
 
 type Props = { set: OptionSet; option: Option | null; onClose: () => void };

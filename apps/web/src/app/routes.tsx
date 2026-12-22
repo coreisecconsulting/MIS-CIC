@@ -1,8 +1,8 @@
 import { lazy } from "react";
 import type { RouteObject } from "react-router";
-import { Button } from "../components/Button";
-import { PageHeader } from "../components/PageHeader";
-import { RequirePermission } from "../session/RequirePermission";
+import { Button } from "@/components/atoms/Button";
+import { PageHeader } from "@/components/molecules/PageHeader";
+import { RequirePermission } from "@/session/RequirePermission";
 import { AppLayout } from "./AppLayout";
 
 const HomePage = lazy(() => import("../features/home/HomePage"));

@@ -1,6 +1,8 @@
 // Aturan batas modul. Penjelasan: docs/01-architecture/SYSTEM_ARCHITECTURE.md bagian 4.
 const M = "^apps/api/src/modules";
 const TEST = "\\.test\\.tsx?$";
+const UI = "^apps/web/src/components";
+const LEVEL = "(?:atoms|molecules|organisms|templates)";
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -88,7 +90,39 @@ module.exports = {
       name: "web-shared-not-to-features",
       severity: "error",
       from: { path: "^apps/web/src/(components|lib)/" },
-      to: { path: "^apps/web/src/(features|app|entries)/" },
+      to: { path: "^apps/web/src/(features|app|entries|session)/" },
+    },
+    // Atomic Design: komponen hanya memakai level yang sama atau di bawahnya. Lihat ADR-0013.
+    {
+      name: "web-atoms-only-primitives",
+      severity: "error",
+      from: { path: `${UI}/atoms/` },
+      to: { path: `${UI}/(molecules|organisms|templates)/` },
+    },
+    {
+      name: "web-molecules-not-up",
+      severity: "error",
+      from: { path: `${UI}/molecules/` },
+      to: { path: `${UI}/(organisms|templates)/` },
+    },
+    {
+      name: "web-organisms-not-to-templates",
+      severity: "error",
+      from: { path: `${UI}/organisms/` },
+      to: { path: `${UI}/templates/` },
+    },
+    // Dari luar family, komponen bersama hanya diimpor lewat index.ts-nya. Di dalam family boleh langsung.
+    {
+      name: "web-components-public-exports",
+      severity: "error",
+      from: { path: "^apps/web/", pathNot: `${UI}/` },
+      to: { path: `${UI}/${LEVEL}/[^/]+/`, pathNot: "/index\\.ts$" },
+    },
+    {
+      name: "web-components-public-exports-between-families",
+      severity: "error",
+      from: { path: `${UI}/(${LEVEL})/([^/]+)/` },
+      to: { path: `${UI}/${LEVEL}/[^/]+/`, pathNot: [`${UI}/$1/$2/`, "/index\\.ts$"] },
     },
     {
       name: "web-and-api-only-share-contracts",
@@ -106,9 +140,11 @@ module.exports = {
   options: {
     doNotFollow: { path: "node_modules" },
     exclude: {
-      path: "^apps/[^/]+/(dist|\\.wrangler|worker-configuration\\.d\\.ts|vite\\.config\\.ts|vitest\\.config\\.ts)",
+      path: "^apps/[^/]+/(dist|\\.wrangler|worker-configuration\\.d\\.ts|vite\\.config\\.ts|vitest\\.config\\.ts|test/boundary-fixtures)",
     },
     tsPreCompilationDeps: true,
+    // Membaca alias `@/` dari apps/web, supaya import lewat alias diperiksa dengan aturan yang sama.
+    tsConfig: { fileName: "apps/web/tsconfig.json" },
     enhancedResolveOptions: {
       exportsFields: ["exports"],
       conditionNames: ["import", "types", "default"],

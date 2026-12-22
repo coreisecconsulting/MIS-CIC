@@ -44,19 +44,39 @@ INSERT INTO role_permissions (role_id, permission_key, scope) VALUES
 
 ## 4. Komponen yang sudah tersedia
 
-| Kebutuhan | Pakai |
-|---|---|
-| Judul halaman | `PageHeader` |
-| Tabel, termasuk memuat, gagal, kosong, halaman, dan tampilan HP | `DataTable` |
-| Pencarian, filter, dan tombol di atas tabel | `Toolbar`, `SearchInput`, `FilterSelect` |
-| Filter dan halaman di URL | `useListParams` |
-| Isian form | `TextField`, `SelectField`, `CheckboxGroup` |
-| Jendela form dan konfirmasi | `Dialog`, `DialogActions`, `ConfirmDialog` |
-| Tombol | `Button` |
-| Pesan berhasil dan pesan gagal | `useToast`, `ErrorNotice` |
-| Kesalahan dari server di isian yang tepat | `applyServerErrors` |
+Impor dari folder family-nya lewat alias `@/`, misalnya `import { DataTable } from "@/components/organisms/DataTable";`, bukan dari berkas di dalamnya (`.../DataTable/DataTable`); `pnpm boundaries` menolaknya. Susunannya dijelaskan di [PROJECT_STRUCTURE](../01-architecture/PROJECT_STRUCTURE.md) bagian 6.
 
-Tambahkan komponen bersama hanya bila sudah dipakai dua fitur. Jangan memasang library UI lain.
+| Kebutuhan | Pakai | Dari |
+|---|---|---|
+| Judul halaman | `PageHeader` | `molecules/PageHeader` |
+| Tabel, termasuk memuat, gagal, kosong, halaman, dan tampilan HP | `DataTable`, `Column` | `organisms/DataTable` |
+| Baris di atas tabel | `Toolbar` | `organisms/Toolbar` |
+| Pencarian dengan jeda ketik | `SearchInput` | `molecules/SearchField` |
+| Filter berupa pilihan | `FilterSelect` | `atoms/Select` |
+| Filter dan halaman di URL | `useListParams` | `lib/list-params` |
+| Isian form dengan label dan pesan galat | `TextField`, `SelectField`, `CheckboxGroup` | `molecules/FormField` |
+| Isian polos tanpa label, misalnya di dalam komponen lain | `Input`, `Select` | `atoms/Input`, `atoms/Select` |
+| Jendela form dan konfirmasi | `Dialog`, `DialogActions`, `ConfirmDialog` | `organisms/Dialog` |
+| Tombol | `Button` | `atoms/Button` |
+| Chip status, avatar, kerangka memuat | `StatusBadge`, `Avatar`, `LoadingSkeleton` | `atoms/Badge`, `atoms/Avatar`, `atoms/Skeleton` |
+| Kotak berjudul, keadaan kosong | `Panel`, `EmptyState` | `molecules/Panel`, `molecules/EmptyState` |
+| Pesan berhasil dan pesan gagal | `useToast`, `ErrorNotice` | `molecules/Toast`, `molecules/ErrorNotice` |
+| Kesalahan dari server di isian yang tepat | `applyServerErrors` | `lib/form-errors` |
+
+Jangan memasang library UI lain, dan jangan menyalin kelas Tailwind sebuah komponen ke halaman. Bila variasinya belum ada, tambahkan prop di komponen itu.
+
+### Komponen khusus fitur atau komponen bersama?
+
+- Komponen yang hanya dipakai satu fitur tinggal di `features/<fitur>/` dan dibangun dari komponen bersama, misalnya `UserForm` dari `Dialog` dan `TextField`.
+- Jadikan komponen bersama hanya bila sudah dipakai dua fitur. Komponen bersama tidak memanggil API, `useMe`, atau `useCan`: datanya datang lewat props.
+
+### Menambah komponen bersama
+
+1. Pilih level: **atom** tidak menyusun komponen lain; **molecule** menggabungkan atom menjadi satu kegunaan kecil; **organism** adalah bagian layar yang berdiri sendiri; **template** adalah kerangka halaman tanpa data.
+2. Buat folder family, misalnya `components/molecules/StatCard/`, berisi `StatCard.tsx`, `StatCard.test.tsx`, dan `index.ts` dengan named export.
+3. Bangun dari komponen dasar yang ada (`Button`, `Input`, `Select`), jangan membuat ulang. Gaya isian bersama ada di `styles/control.ts`.
+4. Bagian yang hanya dipakai di dalam family tidak diekspor dari `index.ts`.
+5. Jalankan `pnpm check`. Impor yang melanggar arah level atau melewati `index.ts` ditolak `pnpm boundaries`.
 
 ## 5. Test minimal
 

@@ -1,15 +1,20 @@
 import { ChevronDown, LogOut } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Avatar } from "../components/Avatar";
-import { useLogout } from "../session/session";
+import { Avatar } from "@/components/atoms/Avatar";
+
+type Props = {
+  name: string;
+  onLogout: () => void;
+  /** Keluar sedang diproses: tombol Keluar dinonaktifkan. */
+  pending: boolean;
+};
 
 /**
- * Tombol akun di header beserta isinya. Peran belum ditampilkan karena `/me` belum mengirimnya;
- * "Profil saya" menyusul bersama halaman profil.
+ * Tombol akun di header beserta isinya. Hanya tampilan: sesi dan proses keluar diurus pemakainya.
+ * Peran belum ditampilkan karena `/me` belum mengirimnya.
  */
-export function AccountMenu({ name }: { name: string }) {
+export function AccountMenu({ name, onLogout, pending }: Props) {
   const [open, setOpen] = useState(false);
-  const logout = useLogout();
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -68,9 +73,9 @@ export function AccountMenu({ name }: { name: string }) {
           <button
             type="button"
             className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-control px-3 text-left font-medium text-danger-strong hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60 desktop:min-h-10"
-            disabled={logout.isPending}
-            aria-busy={logout.isPending || undefined}
-            onClick={() => logout.mutate()}
+            disabled={pending}
+            aria-busy={pending || undefined}
+            onClick={onLogout}
           >
             <LogOut aria-hidden="true" className="size-4.5" />
             Keluar

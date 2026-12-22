@@ -92,7 +92,7 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Aspek | Isi |
 |---|---|
 | Objective | Aplikasi tampil dengan identitas visual prototipe dan punya dasar tampilan untuk semua fitur. |
-| Scope | 2B.1 token desain, 2B.2 komponen bersama, 2B.3 tata letak aplikasi, 2B.4 penyelarasan halaman Pengguna serta Kategori & Pilihan, 2B.5 verifikasi kualitas dan Playwright. Rincian di [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md). |
+| Scope | 2B.1 token desain, 2B.2 komponen bersama, 2B.3 tata letak aplikasi, 2B.3A susunan komponen Atomic Design (perubahan struktur saja), 2B.4A penataan folder fitur, 2B.4 penyelarasan halaman Pengguna serta Kategori & Pilihan, 2B.5 verifikasi kualitas dan Playwright. Rincian di [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md). |
 | Prerequisites | Phase 2A digabung. |
 | Dependencies (fase) | 2A |
 | Deliverables | Token di `global.css`, komponen bersama, `AppLayout` baru, dua halaman acuan, uji tampilan Playwright. |

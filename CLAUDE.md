@@ -74,6 +74,7 @@ composition-root ──> semuanya
 - Modul lain diakses lewat `public.ts`. Hanya modul pemilik yang menulis ke tabelnya.
 - Tidak ada circular dependency, folder `utils`, atau file di atas 500 baris.
 - Modul sederhana boleh memakai bentuk ringan. Jangan membuat interface untuk satu implementasi internal.
+- Frontend: pakai komponen bersama yang sudah ada sebelum membuat yang baru. Komponen bersama mengikuti Hybrid Atomic Design: satu folder per family berisi komponen, test, dan `index.ts`; diimpor lewat `index.ts` dengan alias `@/`; arah impor atom → molecule → organism → template. Jangan menduplikasi komponen atau membuat abstraksi sebelum dipakai dua fitur. Detail: ADR-0013 dan `FEATURE_RECIPE.md` bagian 4.
 
 Detail: `docs/01-architecture/`.
 

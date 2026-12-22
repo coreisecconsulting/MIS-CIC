@@ -20,6 +20,8 @@ function appRoutes(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), appRoutes()],
+  // `@/` menunjuk ke src/. Sama dengan `paths` di tsconfig.json dan alias di vitest.config.ts.
+  resolve: { alias: [{ find: /^@\//, replacement: `${path.join(root, "src")}/` }] },
   build: {
     rollupOptions: {
       input: {
