@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 const variants = {
   primary: "bg-brand text-surface hover:bg-brand-strong",
   secondary: "border border-line bg-surface text-ink hover:border-ink-soft",
-  danger: "bg-danger text-surface hover:opacity-90",
+  danger: "bg-danger text-surface hover:bg-danger-strong",
 } as const;
 
 type Props = ComponentProps<"button"> & { variant?: keyof typeof variants; busy?: boolean };
