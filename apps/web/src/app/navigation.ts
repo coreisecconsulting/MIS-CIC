@@ -1,5 +1,6 @@
 import type { Permission } from "@cic/contracts";
 import { Activity, House, ListChecks, type LucideIcon, Users } from "lucide-react";
+import { useCan } from "../session/session";
 
 export type NavigationItem = {
   to: string;
@@ -21,3 +22,15 @@ export const navigation: NavigationItem[] = [
   },
   { to: "/app/status", label: "Status", icon: Activity },
 ];
+
+/**
+ * Menu yang boleh dilihat pengguna ini. Hanya untuk tampilan: halaman tetap dijaga
+ * `RequirePermission`, dan data tetap dijaga `requires()` di API.
+ */
+export function useNavigation(): NavigationItem[] {
+  const can = useCan();
+  return navigation.filter(({ permission }) => !permission || can(permission));
+}
+
+/** Bilah bawah di HP memuat empat menu. Bila lebih, sisanya dibuka lewat tombol Lainnya. */
+export const BAR_ITEMS = 4;

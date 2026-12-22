@@ -180,6 +180,40 @@ Ditunda dari rencana 2B.2 (disetujui): `onRowClick` (Phase 3), `TextAreaField` (
 
 Batas berkas 500 baris: bila `AppLayout.tsx` membesar, `AccountMenu` dan navigasi HP dipisah ke file sendiri di `app/`.
 
+**Keadaan 2B.3 (22 Desember 2026, branch `feature/ui-layout`, menunggu tinjauan):**
+
+| Bagian | Keadaan | Bukti |
+|---|---|---|
+| Menu samping | Selesai: 240 px, merek teks, item 42 px, ikon 18 px, aktif `brand-soft` dengan huruf tebal dan `aria-current`, bergulir sendiri bila layar pendek, label panjang dibungkus | Browser 1280 px dan layar setinggi 420 px; test |
+| Header dan menu akun | Selesai: avatar dan nama dari `/me`; isi Keluar; Enter, Esc, klik di luar, dan Tab ke luar diuji. Peran tidak ditampilkan (`/me` belum mengirimnya) | Browser dan 3 test |
+| Isi dan V-10 | Selesai: `max-w-page` 1280 px. Isi tepat 1280 px di 1600 dan 1920 px; 1200 px di 1440 px | Browser |
+| Latar halaman | **Diputuskan: pilihan B**, kanvas abu muda `canvas` dengan permukaan putih (disetujui pemilik proyek; UI_DESIGN_SYSTEM 11.3) | Tangkapan layar lokal |
+| Favicon | Diganti: kotak `brand`, huruf C putih, dan titik `accent`. Tanpa logo, metadata, atau permintaan luar. `theme-color` tetap `#0b3f9a` | Berkas `public/favicon.svg` |
+| Navigasi HP | Selesai: bilah bawah 56 px, menu akun 44 × 44 px, isi tidak tertutup bilah, dialog tidak tertutup bilah. Lainnya hanya diuji dengan test (lihat COMPONENT_INVENTORY bagian 6) | Browser 375, 768, dan 860 px; 4 test |
+| Menu per izin | Tidak berubah: `navigation.ts` dan `useCan`, kini lewat `useNavigation()`. Konsultan mendapat "Tidak punya akses" di alamat langsung, dan API menjawab 403 | Browser dan test |
+
+**Verifikasi wajib di 2B.5** (ditetapkan pemilik proyek):
+
+1. Menu Lainnya di browser, memakai fixture navigasi sintetis dengan lebih dari empat menu yang diizinkan. Tidak dengan menambah peran atau izin.
+2. Navigasi papan ketik dan pengembalian fokus pada menu Lainnya.
+3. Urutan Tab navigasi HP.
+4. Fokus cadangan `Dialog` bila tombol pembuka baru hilang setelah daftar dimuat ulang secara asinkron.
+5. Kontras kotak centang bawaan browser.
+6. Pengujian aksesibilitas yang lebih luas. Kepatuhan WCAG penuh belum diklaim.
+
+**Verifikasi jaringan build produksi lokal (22 Desember 2026).** Build `vite build` disajikan Worker lokal (`wrangler dev`, D1 lokal, data contoh). Skenarionya: masuk, muat ulang `/app`, pindah menu Pengguna → Kategori → Status → Beranda → Pengguna, buka dan tutup menu akun, diam 65 detik, lalu Keluar.
+
+| Mode | `GET /api/v1/me` saat masuk dan muat ulang | Setiap daftar dan status | Mutasi (`POST /auth/local`, `POST /auth/logout`) | Selama diam 65 detik |
+|---|---|---|---|---|
+| Pengembangan (Vite), sesudah 2B.3 | 2 dan 2 | 2 | 1 dan 1 | Tidak ada |
+| Build produksi lokal, sebelum 2B.3 | 1 dan 1 | 1 | 1 dan 1 | Tidak ada |
+| Build produksi lokal, sesudah 2B.3 | 1 dan 1 | 1 | 1 dan 1 | Tidak ada |
+
+- **Permintaan ganda hanya di mode pengembangan**, dan hanya untuk `GET`. Pemicunya pada kedua salinan sama, yaitu langganan TanStack Query dari jalur render React khusus pengembangan (`runWithFiberInDEV`). Ini cocok dengan perilaku `StrictMode` di mode pengembangan, tetapi **belum dibuktikan** sebagai satu-satunya penyebab. `StrictMode` tidak diubah.
+- **Tidak ada permintaan tambahan dari menu:** kembali ke Pengguna memakai data tersimpan (`staleTime` 30 detik), membuka menu akun tidak meminta apa pun, dan tidak ada polling (`refetchInterval` tidak dipakai).
+- Mutasi tidak pernah ganda di mode mana pun.
+- Build sebelum 2B.3 mengirim satu `GET /api/v1/me` tambahan setelah Keluar; build sesudahnya tidak. Ini permintaan baca yang bergantung pada waktu, bukan mutasi, dan tidak ditambahkan oleh 2B.3.
+
 ### 2B.4 — Penyelarasan halaman yang ada
 
 Halaman acuan: **Pengguna** (`features/users`) dan **Kategori & Pilihan** (`features/master-data`). Beranda dan Status hanya mengikuti token dan tata letak.
