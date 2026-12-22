@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { Choice } from "./fields";
-
-const control = "min-h-11 rounded-md border border-line bg-surface px-3 text-base";
+import { type Choice, controlClass as control } from "./fields";
 
 /** Baris di atas tabel untuk pencarian, filter, dan tombol tambah. */
 export function Toolbar({ children }: { children: ReactNode }) {

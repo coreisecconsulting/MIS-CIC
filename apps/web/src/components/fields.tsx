@@ -1,7 +1,13 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 
-const control =
-  "min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base aria-invalid:border-danger";
+/**
+ * Gaya isian bersama, juga dipakai Toolbar. Batas line-strong agar terlihat (V-05, 3,61:1);
+ * tinggi 44 px di HP dan 42 px di desktop (V-08). Teks 16 px mencegah zoom otomatis di iPhone.
+ */
+export const controlClass =
+  "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink desktop:min-h-10.5 aria-invalid:border-2 aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-soft";
+
+const control = `${controlClass} w-full`;
 
 type FieldProps = { label: string; error?: string | undefined; hint?: string };
 
@@ -76,7 +82,12 @@ export function CheckboxGroup({
       <legend className="mb-1 font-medium">{label}</legend>
       {choices.map(({ value, label }) => (
         <label key={value} className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" value={value} className="size-5 accent-brand" {...input} />
+          <input
+            type="checkbox"
+            value={value}
+            className="size-5 shrink-0 accent-brand"
+            {...input}
+          />
           {label}
         </label>
       ))}

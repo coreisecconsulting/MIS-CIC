@@ -1,6 +1,6 @@
 # Component Inventory
 
-**Status:** dasar Phase 2B.2, disetujui bersama rencana 2B (22 Desember 2026). Komponen bertanda Tunda dibuat di fase fiturnya
+**Status:** dasar Phase 2B.2, disetujui bersama rencana 2B (22 Desember 2026). Komponen bertanda Tunda dibuat di fase fiturnya. Keadaan implementasi 2B.2 ada di bagian 5
 
 Daftar komponen frontend yang dibutuhkan untuk mewujudkan prototipe, dibandingkan dengan komponen yang **sudah ada** di `apps/web/src`. Prinsipnya: lengkapi yang ada, buat komponen baru hanya bila polanya dipakai di dua tempat atau lebih, dan jangan membuat abstraksi sebelum fiturnya datang.
 
@@ -80,3 +80,31 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | `LandingSections`, `LandingSettingsForm` | landing | 9 | `PublicLayout`, `Switch` |
 | `CompensationTable`, `InstallmentList` | finance | 10 | `DataTable` |
 | `RegionMap`, `ExpertiseDonut`, `JourneyFunnel` | reporting | 11 | `IndonesiaMap`, `Sparkline` |
+
+## 5. Implementasi Phase 2B.2 (22 Desember 2026)
+
+Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang memakai komponen ini tidak diubah.
+
+| Komponen | Antarmuka sesudah 2B.2 | Perubahan | Test |
+|---|---|---|---|
+| `Button` | `variant`: primary, secondary, danger, **ghost**; `size`: **md** (bawaan), **sm**; `busy`; semua prop `<button>` | V-08: 44 px di HP, 40 px (md) atau 32 px (sm) di desktop; secondary berbatas `line-strong` (V-05); teks `on-brand`; sudut `rounded-control`; huruf 14 px | `controls.test.tsx` |
+| `TextField`, `SelectField`, `CheckboxGroup` | Tidak berubah. Baru: ekspor `controlClass` | V-05 batas `line-strong`; V-08 tinggi 44 px di HP dan 42 px di desktop; galat dengan batas 2 px dan teks; keadaan nonaktif | `controls.test.tsx` |
+| `SearchInput`, `FilterSelect`, `Toolbar` | Tidak berubah | Memakai `controlClass` yang sama dengan fields, jadi tidak ada gaya ganda | `controls.test.tsx` |
+| `StatusBadge` | `{ active }` (tetap) **atau** `{ tone, children }`; `tone`: neutral, info, success, attention, danger | Nada dari keluarga warna yang disetujui; teks selalu ada | `controls.test.tsx` |
+| `PageHeader` | `title`, `description?`, **`actions?`** | Judul `heading-page` (Montserrat 800) | `controls.test.tsx` |
+| `DataTable` | Prop lama tetap; baru **`onPageSizeChange?`** | Kerangka `LoadingSkeleton` saat memuat; `EmptyState` saat kosong; nomor halaman (paling banyak 5, `aria-current="page"`); pilihan 10/25/50 hanya bila `onPageSizeChange` diisi | `display.test.tsx` |
+| `Dialog`, `ConfirmDialog`, `DialogActions` | Tidak berubah | Sudut `rounded-panel` dan `rounded-t-sheet` di HP, bayangan `shadow-panel`, latar `ink/35`; **fokus kembali ke tombol pembuka setelah ditutup**, atau ke `main` bila tombol itu sudah hilang (sebelumnya fokus hilang, terbukti di browser) | `controls.test.tsx` (2 test) |
+| `toast` | Tidak berubah | Sudut 12 px, teks 14 px, bayangan `shadow-float`; tetap 5 detik | Test halaman yang ada |
+| `ErrorNotice` | Tidak berubah | Sudut `rounded-card` | `display.test.tsx`, `app.test.tsx` |
+| `Avatar` (baru) | `name`, `src?`, `size`: sm, md, lg; `tone`: brand, accent; `decorative?` | Inisial dari kata pertama dan terakhir; kembali ke inisial bila foto gagal; `role="img"` dengan nama, atau disembunyikan bila `decorative`; oranye dengan huruf gelap (V-04 b) | `display.test.tsx` |
+| `Panel` (baru) | `title?`, `actions?`, `footer?`, `children` | `section` berlabel `h2` bila berjudul, `div` bila tidak | `display.test.tsx` |
+| `EmptyState` (baru) | `title`, `description?`, `icon?` (ikon lucide), `action?` | Ikon `aria-hidden`; pesan selalu berupa teks | `display.test.tsx` |
+| `LoadingSkeleton` (baru) | `label?` (bawaan "Memuat data…"), `variant`: lines, table; `rows?` | `role="status"` dengan teks untuk pembaca layar; bentuk kerangka `aria-hidden`; animasi hanya `motion-safe:` | `display.test.tsx` |
+
+**Ditunda dari rencana 2B.2** (disetujui pemilik proyek; belum ada pemakainya; dibuat bersama fitur pertama):
+
+- `DataTable.onRowClick`: dibuat di Phase 3 bersama daftar konsultan. Utamakan link atau tombol yang jelas di dalam baris, misalnya nama sebagai link ke detail, daripada seluruh baris yang bisa diklik, karena barisnya berisi tombol lain.
+- `TextAreaField`: belum ada form yang memakainya.
+- Pemilih ukuran halaman **di halaman** Pengguna serta Kategori & Pilihan: `DataTable` sudah mendukungnya lewat `onPageSizeChange`; menyambungkannya ke `useListParams` termasuk 2B.4.
+
+**Test:** 31 test komponen baru di `components/controls.test.tsx` dan `components/display.test.tsx` (30 ditambah 1 test regresi untuk fokus cadangan `Dialog`), ditambah 20 test halaman yang ada.

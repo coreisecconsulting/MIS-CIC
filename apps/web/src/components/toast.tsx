@@ -23,7 +23,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-4 bottom-24 z-30 flex justify-center desktop:bottom-6"
       >
         {toast && (
-          <p className="rounded-md bg-ink px-4 py-3 text-surface shadow-lg">{toast.message}</p>
+          <p className="rounded-xl bg-ink px-4 py-3 text-sm text-surface shadow-float">
+            {toast.message}
+          </p>
         )}
       </div>
     </ToastContext>

@@ -303,3 +303,66 @@ Dihitung dengan rumus WCAG dari nilai token di kode. "Sebelum" adalah palet hija
 1. **Batas isian form dan tombol sekunder** (`border-line`) gagal 3:1, sebelum dan sesudah perubahan. Perbaikannya adalah V-05, yaitu mengganti ke `border-line-strong` (3,61:1) di `fields.tsx`, `Toolbar.tsx`, dan varian `secondary` `Button`. Dijadwalkan di 2B.2.
 2. **`accent` (`#ff6a00`) sebagai unsur non-teks hanya 2,87:1.** Garis tab aktif dan titik penanda oranye tidak boleh menjadi satu-satunya penanda keadaan. Tab aktif juga harus dibedakan dengan warna teks atau bobot huruf, dan titik "belum dibaca" harus punya teks untuk pembaca layar. Ini dicatat untuk 2B.2 dan fase fitur; keputusan V-03 tidak berubah.
 3. **Tombol bahaya saat hover sempat turun ke 4,28:1.** Penyebabnya `hover:opacity-90` di atas warna `danger` yang baru. Ini diperbaiki di 2B.1 dengan mengganti ke `hover:bg-danger-strong` (6,57:1), satu kelas di `Button.tsx`.
+
+### 10.4 Token peringatan dan informasi (evaluasi 2B.2)
+
+**Keputusan implementasi:** tidak ada token warna baru. Nada semantik diatur sekali di `StatusBadge` dan memakai token yang sudah ada, jadi tidak ada nilai warna ganda.
+
+| Nada | Teks | Latar | Rasio | Dipakai untuk |
+|---|---|---|---|---|
+| `info` (informasi) | `brand` | `brand-soft` | 8,50 | Berjalan, informasi |
+| `success` | `success` | `brand-soft` | 4,70 | Aktif, selesai |
+| `attention` (peringatan) | `accent-ink` | `accent-soft` | 4,68 | Perlu perhatian, terlambat |
+| `danger` | `danger` | `surface` dengan batas `danger/40` | 4,83 | Gagal, ditolak |
+| `neutral` | `ink-soft` | `canvas` | 4,61 | Nonaktif, belum mulai |
+
+Bila nanti nada yang sama dibutuhkan di luar chip, misalnya kotak peringatan, token alias `warning` dan `info` bisa ditambahkan di `@theme` dengan merujuk token di atas.
+
+### 10.5 Kontras keadaan komponen (2B.2)
+
+Dihitung dengan rumus WCAG dari nilai token, pada pasangan yang benar-benar dirender. Kontrol nonaktif (`opacity-60`) dikecualikan WCAG 1.4.3. Kerangka memuat bersifat hiasan dan disembunyikan.
+
+| Komponen | Keadaan | Unsur | Warna | Latar | Rasio | Syarat | Hasil |
+|---|---|---|---|---|---|---|---|
+| Button primary | normal | teks | `on-brand` | `brand` | 9,58 | 4,5 | Lulus |
+| Button primary | hover | teks | `on-brand` | `brand-strong` | 6,16 | 4,5 | Lulus |
+| Button secondary | normal | teks | `ink` | `surface` | 17,14 | 4,5 | Lulus |
+| Button secondary | normal | batas vs latar halaman | `line-strong` | `canvas` | 3,37 | 3 | Lulus |
+| Button secondary | normal | batas vs kotak/dialog | `line-strong` | `surface` | 3,61 | 3 | Lulus |
+| Button secondary | hover | teks | `ink` | `canvas` | 15,98 | 4,5 | Lulus |
+| Button secondary | hover | batas vs latar halaman | `ink` | `canvas` | 15,98 | 3 | Lulus |
+| Button ghost (baru) | normal | teks di kotak | `brand-strong` | `surface` | 6,16 | 4,5 | Lulus |
+| Button ghost (baru) | normal | teks di latar halaman | `brand-strong` | `canvas` | 5,74 | 4,5 | Lulus |
+| Button ghost (baru) | hover | teks | `brand-strong` | `brand-soft` | 5,46 | 4,5 | Lulus |
+| Button danger | normal | teks | `on-brand` | `danger` | 4,83 | 4,5 | Lulus |
+| Button danger | hover | teks | `on-brand` | `danger-strong` | 6,57 | 4,5 | Lulus |
+| Semua kontrol | fokus | cincin vs latar halaman | `brand-bright` | `canvas` | 4,02 | 3 | Lulus |
+| Semua kontrol | fokus | cincin vs kotak/dialog | `brand-bright` | `surface` | 4,32 | 3 | Lulus |
+| Nomor halaman | aktif (aria-current) | teks | `on-brand` | `brand` | 9,58 | 4,5 | Lulus |
+| Isian, pilihan, pencarian | normal | batas vs latar halaman (Toolbar) | `line-strong` | `canvas` | 3,37 | 3 | Lulus |
+| Isian, pilihan, pencarian | normal | batas vs kotak/dialog (form) | `line-strong` | `surface` | 3,61 | 3 | Lulus |
+| Isian, pilihan, pencarian | normal | teks | `ink` | `surface` | 17,14 | 4,5 | Lulus |
+| Isian, pilihan, pencarian | nonaktif | teks | `ink-soft` | `canvas` | 4,61 | 4,5 | Lulus |
+| Isian | galat | batas 2 px | `danger` | `surface` | 4,83 | 3 | Lulus |
+| Isian | galat | teks galat | `danger` | `surface` | 4,83 | 4,5 | Lulus |
+| Isian | petunjuk | teks | `ink-soft` | `surface` | 4,94 | 4,5 | Lulus |
+| StatusBadge neutral / Nonaktif | - | teks | `ink-soft` | `canvas` | 4,61 | 4,5 | Lulus |
+| StatusBadge info (baru) | - | teks | `brand` | `brand-soft` | 8,50 | 4,5 | Lulus |
+| StatusBadge success / Aktif | - | teks | `success` | `brand-soft` | 4,70 | 4,5 | Lulus |
+| StatusBadge attention (baru) | - | teks | `accent-ink` | `accent-soft` | 4,68 | 4,5 | Lulus |
+| StatusBadge danger (baru) | - | teks | `danger` | `surface` | 4,83 | 4,5 | Lulus |
+| Avatar brand (baru) | - | inisial | `on-brand` | `brand` | 9,58 | 4,5 | Lulus |
+| Avatar accent (baru, V-04 b) | - | inisial | `ink` | `accent` | 5,97 | 4,5 | Lulus |
+| EmptyState (baru) | - | keterangan | `ink-soft` | `surface` | 4,94 | 4,5 | Lulus |
+| EmptyState (baru) | - | ikon | `ink-soft` | `surface` | 4,94 | 3 | Lulus |
+| DataTable | - | kepala kolom | `ink-soft` | `surface` | 4,94 | 4,5 | Lulus |
+| ErrorNotice | - | pesan | `danger` | `surface` | 4,83 | 4,5 | Lulus |
+| toast | - | teks | `surface` | `ink` | 17,14 | 4,5 | Lulus |
+
+**Status temuan 2B.1:**
+
+1. Batas isian dan tombol sekunder: **selesai.** `line-strong` 3,61:1 di kotak dan 3,37:1 di latar halaman. Di browser, warna batas terbaca `rgb(125, 135, 155)`.
+2. Oranye `accent`: hanya dipakai sebagai latar `Avatar` (huruf gelap 5,97:1) dan tidak menjadi penanda tunggal. Chip oranye memakai `accent-ink` dan selalu berteks. Garis tab oranye baru dibuat bersama `Tabs` (Phase 6), dan tab aktif wajib dibedakan juga dengan warna teks dan bobot huruf.
+3. Hover tombol bahaya: selesai di 2B.1.
+
+**Yang tidak dapat dibuktikan dengan perhitungan:** batas kotak centang dan warna placeholder memakai bawaan browser (`accent-brand` hanya mewarnai keadaan tercentang). Di Chrome, batas bawaannya dikenal sekitar `#767676` (4,54:1), tetapi ini **asumsi** yang belum diukur. Verifikasi kotak centang dan pengujian aksesibilitas yang lebih luas dijadwalkan di **Phase 2B.5**; axe direncanakan di Phase R. Tidak ada kotak centang buatan sendiri tanpa kebutuhan yang jelas. Kontras yang lulus juga tidak berarti seluruh WCAG terpenuhi, jadi **kepatuhan WCAG penuh belum dapat diklaim**.

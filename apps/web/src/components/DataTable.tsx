@@ -1,8 +1,11 @@
-import type { Page } from "@cic/contracts";
+import { PAGE_SIZES, type Page } from "@cic/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Button } from "./Button";
+import { EmptyState } from "./EmptyState";
 import { ErrorNotice } from "./ErrorNotice";
+import { LoadingSkeleton } from "./LoadingSkeleton";
+import { FilterSelect } from "./Toolbar";
 
 export type Column<Row> = { header: string; cell: (row: Row) => ReactNode };
 
@@ -13,27 +16,36 @@ type Props<Row> = {
   columns: readonly Column<Row>[];
   emptyMessage: string;
   onPageChange: (page: string) => void;
+  /** Bila diisi, muncul pilihan 10, 25, atau 50 baris sesuai `listQuerySchema`. */
+  onPageSizeChange?: (pageSize: string) => void;
 };
+
+const pageSizes = PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} baris` }));
+
+/** Paling banyak lima nomor halaman di sekitar halaman yang sedang dibuka. */
+function pageNumbers(page: number, lastPage: number) {
+  const first = Math.max(1, Math.min(page - 2, lastPage - 4));
+  const last = Math.min(lastPage, first + 4);
+  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+}
 
 /** Tabel di desktop, kartu di HP. Sudah mengurus keadaan memuat, gagal, kosong, dan halaman. */
 export function DataTable<Row extends { id: string }>(props: Props<Row>) {
-  const { caption, query, columns, emptyMessage, onPageChange } = props;
-  if (query.isPending) return <p role="status">Memuat data…</p>;
+  const { caption, query, columns, emptyMessage, onPageChange, onPageSizeChange } = props;
+  if (query.isPending) return <LoadingSkeleton variant="table" rows={5} />;
   if (query.isError) return <ErrorNotice error={query.error} onRetry={() => query.refetch()} />;
 
   const { data: rows, meta } = query.data;
   const lastPage = Math.max(1, Math.ceil(meta.total / meta.pageSize));
-  if (rows.length === 0 && meta.page === 1) {
-    return <p className="rounded-lg border border-line bg-surface p-6">{emptyMessage}</p>;
-  }
+  if (rows.length === 0 && meta.page === 1) return <EmptyState title={emptyMessage} />;
   return (
     <div aria-busy={query.isPlaceholderData}>
-      <table className="w-full rounded-lg border border-line bg-surface text-left max-desktop:block">
+      <table className="w-full rounded-card border border-line bg-surface text-left max-desktop:block">
         <caption className="sr-only">{caption}</caption>
-        <thead className="border-b border-line text-sm text-ink-soft max-desktop:sr-only">
+        <thead className="border-b border-line text-small text-ink-soft max-desktop:sr-only">
           <tr>
             {columns.map(({ header }) => (
-              <th key={header} scope="col" className="px-4 py-3 font-medium">
+              <th key={header} scope="col" className="px-4 py-3 font-semibold">
                 {header}
               </th>
             ))}
@@ -58,10 +70,20 @@ export function DataTable<Row extends { id: string }>(props: Props<Row>) {
         </tbody>
       </table>
       <nav aria-label="Halaman" className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-soft">
-          {meta.total} data, halaman {meta.page} dari {lastPage}
-        </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-ink-soft">
+            {meta.total} data, halaman {meta.page} dari {lastPage}
+          </p>
+          {onPageSizeChange && (
+            <FilterSelect
+              label="Baris per halaman"
+              value={String(meta.pageSize)}
+              choices={pageSizes}
+              onChange={onPageSizeChange}
+            />
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
             disabled={meta.page <= 1}
@@ -69,6 +91,19 @@ export function DataTable<Row extends { id: string }>(props: Props<Row>) {
           >
             Sebelumnya
           </Button>
+          {lastPage > 1 &&
+            pageNumbers(meta.page, lastPage).map((number) => (
+              <Button
+                key={number}
+                variant={number === meta.page ? "primary" : "secondary"}
+                className="min-w-11 desktop:min-w-10"
+                aria-label={`Halaman ${number}`}
+                aria-current={number === meta.page ? "page" : undefined}
+                onClick={() => number !== meta.page && onPageChange(String(number))}
+              >
+                {number}
+              </Button>
+            ))}
           <Button
             variant="secondary"
             disabled={meta.page >= lastPage}
