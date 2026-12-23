@@ -16,7 +16,8 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 
 ## A. Syarat sebelum mulai
 
-- [ ] 🟩 **Tinjauan ulang keamanan independen PR #34 menjawab GO**, dan hasilnya dicatat di GitHub. *Per 23 Desember 2026 hasilnya NO-GO; PR #38 juga dijawab NO-GO. Perbaikan terakhirnya ikut di PR T4 dan menunggu tinjauan.*
+- [x] 🟩 **Tinjauan ulang keamanan independen menjawab GO**, dan hasilnya dicatat di GitHub. *Rangkaian temuan dari PR #34, #38, dan #40 ditutup PR #43 dengan [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/43#issuecomment-7996778822) pada 23 Desember 2026.*
+- [ ] 🟦 **Integrasi Cloudflare Workers Builds dimatikan** untuk Worker `mis-cic`, supaya GitHub Actions menjadi satu-satunya jalan deploy. Integrasi itu berjalan di setiap Pull Request dan saat ini gagal.
 - [ ] 🟩 Pemilik proyek menyetujui deploy development secara tertulis.
 - [ ] 🟩 Pemilik proyek memastikan repository memang sengaja **publik**. Saat ini siapa pun bisa membaca kode dan dokumennya.
 - [ ] 🟦 Punya komputer dan sudah siap dengan akun yang akan dipakai seterusnya. Sebaiknya email lembaga.
@@ -30,9 +31,9 @@ Belum ada yang tampil ke publik di bagian ini.
 1. Buka [dash.cloudflare.com](https://dash.cloudflare.com), masuk atau daftar, lalu verifikasi email.
 2. Nyalakan verifikasi dua langkah di **My Profile → Authentication**. Simpan kode cadangan di tempat aman.
 3. Pastikan paketnya **Free** di **Manage Account → Billing**. Jangan menambah langganan atau kartu pembayaran.
-4. Buka **Workers & Pages**. Bila diminta memilih *subdomain*, pilih nama yang netral dan tetap, karena akan menjadi bagian alamat aplikasi. Jangan membuat Worker; itu dibuat otomatis di Bagian D.
+4. Buka **Workers & Pages**. Bila diminta memilih *subdomain*, pilih nama yang netral dan tetap, karena akan menjadi bagian alamat aplikasi. *Sudah ada: `coreisec-consulting`.* Jangan membuat Worker; itu dibuat otomatis di Bagian D.
 5. Catat **Account ID** yang tampil di halaman itu.
-   - [ ] Alamat aplikasi nanti: `https://core-isec-dashboard-dev.<subdomain>.workers.dev`
+   - [x] Alamat aplikasi nanti: `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev`
 
 ### B2. Database D1 🟦
 
@@ -61,9 +62,9 @@ Butuh peran **admin** di repository. Akun yang dipakai pengembangan sehari-hari 
 |---|---|---|
 | Secret | `CLOUDFLARE_API_TOKEN` | Token dari B3 |
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Account ID dari B1 |
-| Variable | `DEVELOPMENT_URL` | Alamat aplikasi dari B1, diawali `https://` dan tanpa garis miring di akhir |
+| Variable | `DEVELOPMENT_URL` | Persis `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev`. Tanpa `https://` uji otomatis selalu gagal |
 
-   - [ ] Ketiganya terisi. **Jangan** membuat `DEPLOY_DEVELOPMENT` dulu; itu sakelar deploy.
+   - [ ] Ketiganya terisi dengan benar. **Jangan** membuat `DEPLOY_DEVELOPMENT` dulu; itu sakelar deploy, dan letaknya di tingkat repository, bukan di Environment.
 
 ### B5. Login Google 🟦
 
@@ -71,7 +72,7 @@ Butuh peran **admin** di repository. Akun yang dipakai pengembangan sehari-hari 
 2. Isi layar persetujuan: jenis **External**, status **Testing**. Cakupan cukup `openid`, `email`, dan `profile`.
 3. Di **Audience → Test users**, tambahkan email Super Admin pertama dan setiap orang yang akan mencoba. Yang tidak terdaftar akan ditolak Google.
 4. Buat *client* jenis **Web application**, dengan **Authorized redirect URI**:
-   `https://core-isec-dashboard-dev.<subdomain>.workers.dev/auth/google/callback`
+   `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev/auth/google/callback`
 5. Simpan Client ID dan Client Secret di pengelola kata sandi untuk langkah D3.
 
 ## C. Perubahan di repository
@@ -137,7 +138,7 @@ Hanya memeriksa yang berubah sejak penilaian 2B.5D (commit `aebaf8a`).
 | Workflow, Wrangler, skrip, dependency, kode login Google | Tidak berubah |
 | Migration `0004` wilayah, `0005` riwayat, `0006` konsultan | Baru. CI menerapkan `0001`–`0006` dari nol dan semua test lulus. Belum pernah dijalankan di D1 Cloudflare |
 | Penggabungan branch | T1, T2, T3, dan perbaikan keamanan ada di `development` (`b0fe479`), CI hijau. `main` belum memuat T3; tidak berpengaruh pada deploy development |
-| Secret, variable, dan Environment GitHub | **Belum ada satu pun** |
+| Secret, variable, dan Environment GitHub | Lihat Bagian H; sudah ada, sebagian perlu diperbaiki |
 | Database D1 | **Belum dibuat**; `database_id` masih `BELUM_DIBUAT` |
 | Google OAuth | Kode siap; *client* dan secret belum dibuat |
 | Uji otomatis | 7 pemeriksaan, masih sesuai. Halaman konsultan diperiksa manual di Bagian E |
@@ -146,3 +147,26 @@ Hanya memeriksa yang berubah sejak penilaian 2B.5D (commit `aebaf8a`).
 **Belum diperiksa:** percobaan `wrangler deploy --dry-run`, karena pagar repository melarang Claude menjalankan perintah deploy dan migration. Karena itu deploy selalu lewat GitHub Actions atau pemilik akun. Nama menu Cloudflare, Google, dan GitHub bisa sedikit berbeda dari yang tertulis.
 
 Sumber: [batas D1](https://developers.cloudflare.com/d1/platform/limits/), [penegakan kuota D1](https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/), [token untuk GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [izin Workers](https://developers.cloudflare.com/workers/authorization/workers/), [pengguna uji Google](https://support.google.com/cloud/answer/15549945?hl=en), [Environment GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+
+## H. Status konfigurasi, 23 Desember 2026 malam
+
+Menggantikan baris GitHub di Bagian G. "Terkonfirmasi" berarti dibaca langsung dari GitHub atau alamat publik. "Tidak bisa diperiksa" berarti hanya terlihat di dashboard pemilik akun, **bukan** berarti belum ada.
+
+| Hal | Status | Keterangan |
+|---|---|---|
+| Environment `development` | Terkonfirmasi ada | Belum dibatasi ke branch `development` |
+| Secret `CLOUDFLARE_ACCOUNT_ID` dan `CLOUDFLARE_API_TOKEN` | Terkonfirmasi ada | Isinya tidak terbaca siapa pun |
+| Izin token Cloudflare | Tidak bisa diperiksa | Harus boleh membuat Worker dan mengubah D1 |
+| `DEVELOPMENT_URL` | **Perlu diperbaiki** | Berisi `mis-cic.coreisec-consulting.workers.dev`: tanpa `https://`, dan menunjuk Worker lain |
+| `DEPLOY_DEVELOPMENT` | Aman, letaknya keliru | Bernilai `false` di Environment. Workflow membacanya sebelum Environment dimuat, jadi hanya yang di tingkat repository yang berlaku. Yang di repository belum ada |
+| Environment `CLOUDFLARE_ACCOUNT_ID` | Terkonfirmasi, tidak terpakai | Kosong; kemungkinan salah buat. Boleh dihapus |
+| Worker aplikasi `core-isec-dashboard-dev` | Terkonfirmasi belum ada | Dibuat otomatis saat deploy pertama |
+| Worker `mis-cic` | Terkonfirmasi aktif dan publik | Hanya menjawab "Hello world". Tidak dipakai aplikasi |
+| Workers Builds untuk `mis-cic` | Terkonfirmasi masih tersambung | Berjalan di setiap push dan gagal |
+| `database_id` di `wrangler.jsonc` | **Terkonfirmasi belum diisi** | Masih `BELUM_DIBUAT` |
+| Database D1 `core-isec-dev` | Tidak bisa diperiksa | |
+| Client Google OAuth | Tidak bisa diperiksa | Secret-nya baru bisa dipasang setelah Worker ada (D3) |
+
+**Nama Worker:** aplikasi memakai `core-isec-dashboard-dev` sesuai `wrangler.jsonc` dan rancangan pemisahan lingkungan. `mis-cic` tidak diganti menjadi aplikasi, karena namanya tidak menunjukkan lingkungannya.
+
+**Memutus Workers Builds:** di Cloudflare, **Workers & Pages → mis-cic → Settings → Builds → Disconnect**. Worker yang sudah terpasang tetap berjalan setelah diputus, jadi hapus `mis-cic` secara terpisah bila tidak diperlukan ([dokumentasi](https://developers.cloudflare.com/workers/ci-cd/builds/)).

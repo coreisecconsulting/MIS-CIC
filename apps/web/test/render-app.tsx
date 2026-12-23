@@ -9,15 +9,18 @@ import { ToastProvider } from "@/components/molecules/Toast";
 /** Jawaban palsu per `METHOD /alamat`, tanpa bagian setelah tanda tanya. */
 export type Replies = Record<string, () => Response | Promise<Response>>;
 
-/** Izin ditulis `nama` untuk cakupan all, atau `nama:own`. */
+/**
+ * Izin ditulis `nama` untuk cakupan all, atau `nama:own`. Beberapa peran digabung seperti di server:
+ * cakupan terluas yang berlaku, dan `own` tetap tercatat.
+ */
 export const meData = (id: string, name: string, grants: readonly string[]) => {
-  const scopes = Object.fromEntries(
-    grants.map((grant) => {
-      const [permission = "", scope = "all"] = grant.split(":");
-      return [permission, scope];
-    }),
-  );
-  return { id, name, permissions: Object.keys(scopes), scopes };
+  const own = grants.filter((grant) => grant.endsWith(":own")).map((grant) => grant.slice(0, -4));
+  const all = grants.filter((grant) => !grant.endsWith(":own"));
+  const scopes = Object.fromEntries([
+    ...own.map((permission) => [permission, "own"]),
+    ...all.map((permission) => [permission, "all"]),
+  ]);
+  return { id, name, permissions: Object.keys(scopes), scopes, ownPermissions: own };
 };
 
 export const signedIn = (...permissions: string[]): Replies => ({

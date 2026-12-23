@@ -5,8 +5,9 @@ import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { useListParams } from "@/lib/list-params";
 import { useCan } from "@/session/session";
-import { useAuthorizationKey, useConsultants } from "./api";
+import { useAuthorizationKey, useConsultantRecoveryKey, useConsultants } from "./api";
 import { ConsultantDetailPanel } from "./components/ConsultantDetail";
+import { ConsultantExport } from "./components/ConsultantExport";
 import { ConsultantFilters, defaultFilters } from "./components/ConsultantFilters";
 import { type Added, ConsultantForm } from "./components/ConsultantForm";
 import { ConsultantTable } from "./components/ConsultantTable";
@@ -17,6 +18,11 @@ const withoutEmpty = (query: string) =>
 
 /** Rincian dibuka di atas daftar lewat `/app/konsultan/:id`, dengan filter tetap di alamat. */
 export default function ConsultantsPage() {
+  const recovery = useConsultantRecoveryKey();
+  return <ConsultantsScreen key={recovery} />;
+}
+
+function ConsultantsScreen() {
   const { id } = useParams();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -39,12 +45,17 @@ export default function ConsultantsPage() {
         title="Database Konsultan"
         description="Alumni AKBS dan kelas CORe ISEC."
         actions={
-          canAdd && (
-            <Button onClick={() => setAdding(authorization)}>
-              <Plus aria-hidden="true" className="size-4" />
-              Konsultan
-            </Button>
-          )
+          <>
+            {authorization && can("consultants.export", "all") && (
+              <ConsultantExport key={authorization} query={withoutEmpty(query)} />
+            )}
+            {canAdd && (
+              <Button onClick={() => setAdding(authorization)}>
+                <Plus aria-hidden="true" className="size-4" />
+                Konsultan
+              </Button>
+            )}
+          </>
         }
       />
       <ConsultantFilters filters={params} searchesContacts={seesPrivate} onChange={update} />

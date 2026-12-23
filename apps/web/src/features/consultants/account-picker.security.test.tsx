@@ -137,7 +137,7 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
     expect(screen.queryByRole("dialog") !== null).toBe(open);
   });
 
-  it("pengguna berganti di tab lain: server bisa menolak, lalu formulir dikosongkan", async () => {
+  it("pengguna berganti di tab lain: server menolak dan formulir ditutup", async () => {
     const { client, router, server } = await openLinking();
     await pick();
     await fillProfile();
@@ -149,11 +149,64 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
       return actor === "b" ? created() : otherUser();
     };
     await save();
-    expect(await screen.findByText(/formulir dikosongkan/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await screen.findByRole("button", { name: "Konsultan" });
     // Penulisan menyebut pengguna yang mengisi formulir, bukan yang sekarang masuk.
     expect(actor).toBe("a");
     expect(router.state.location.pathname).toBe("/app/konsultan");
     expectNoAccount(client);
+  });
+
+  it("membuang draf sebelum /me dan tidak membukanya saat pengguna semula kembali", async () => {
+    const { client, server } = await openLinking();
+    await pick();
+    await fillProfile();
+    const stale = later();
+    server.accounts = () => stale.promise;
+    const pendingAccounts = client.invalidateQueries({
+      queryKey: ["consultants", "linkable-users"],
+    });
+    await waitFor(() =>
+      expect(client.isFetching({ queryKey: ["consultants", "linkable-users"] })).toBe(1),
+    );
+    const reading = later();
+    server.me = () => reading.promise;
+    server.link = otherUser;
+
+    await save();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Konsultan" })).toBeNull();
+    expect(client.getQueryData(["me"])).toBeUndefined();
+    expectNoAccount(client);
+    await stale.answer(json([farhan]));
+    await pendingAccounts;
+    expectNoAccount(client);
+
+    await reading.answer(me("a"));
+    const open = await screen.findByRole("button", { name: "Konsultan" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(links()).toHaveLength(1);
+    server.accounts = () => json([farhan]);
+    await userEvent.click(open);
+    await toLinkMode();
+    expect((await radio()).checked).toBe(false);
+    expect(screen.queryByDisplayValue("Farhan P")).toBeNull();
+    expect(links()).toHaveLength(1);
+  });
+
+  it("tidak membuka kembali formulir tambah bila /me langsung menjawab pengguna semula", async () => {
+    const { server } = await openLinking();
+    await pick();
+    await fillProfile();
+    const readAgain = vi.fn(() => me("a"));
+    server.me = readAgain;
+    server.link = otherUser;
+
+    await save();
+    await waitFor(() => expect(readAgain).toHaveBeenCalledOnce());
+    await screen.findByRole("button", { name: "Konsultan" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(links()).toHaveLength(1);
   });
 
   it("jawaban simpan yang terlambat tidak mengubah layar pengguna baru", async () => {

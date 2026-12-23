@@ -106,6 +106,59 @@ export const consultantListQuerySchema = listQuerySchema.extend({
 });
 export type ConsultantListQuery = z.infer<typeof consultantListQuerySchema>;
 
+export const CONSULTANT_EXPORT_PAGE_SIZE = 200;
+const exportCode = z
+  .string()
+  .max(30)
+  .regex(/^CIC-K-[0-9]{4,}$/);
+const exportCursor = z.strictObject({ code: exportCode, auditId: z.number().int().positive() });
+
+export const consultantExportQuerySchema = consultantListQuerySchema
+  .omit({ page: true, pageSize: true, sort: true })
+  .extend({
+    sort: consultantListQuerySchema.shape.sort
+      .unwrap()
+      .or(z.literal("code:asc"))
+      .default("code:asc"),
+    cursor: exportCursor.optional(),
+  });
+export type ConsultantExportQuery = z.infer<typeof consultantExportQuerySchema>;
+
+const consultantExportRow = z.strictObject({
+  code: exportCode,
+  name: z.string(),
+  nickname,
+  gender,
+  cityCode: cityCodeSchema,
+  classOriginCode: z.string(),
+  cohortCode: z.string(),
+  joinedOn: z.iso.date(),
+  expertiseCodes: z.string(),
+  businessSectorCodes: z.string(),
+  serviceProvinceCodes: z.string(),
+  currentActivity: z.string().nullable(),
+});
+const exportPage = z.strictObject({ nextCursor: exportCursor.nullable() });
+export const consultantExportPageSchema = z.discriminatedUnion("includesContacts", [
+  exportPage.extend({
+    includesContacts: z.literal(false),
+    data: z.array(consultantExportRow).max(CONSULTANT_EXPORT_PAGE_SIZE),
+  }),
+  exportPage.extend({
+    includesContacts: z.literal(true),
+    data: z
+      .array(
+        consultantExportRow.extend({
+          email: z.string().nullable(),
+          phoneE164: z.string().nullable(),
+        }),
+      )
+      .max(CONSULTANT_EXPORT_PAGE_SIZE),
+  }),
+]);
+export type ConsultantExportPage = z.infer<typeof consultantExportPageSchema>;
+export type ConsultantExportRow = ConsultantExportPage["data"][number];
+
 // Jangan sertakan kontak atau catatan dalam daftar, termasuk untuk pengelola.
 export const consultantSummarySchema = z.strictObject({
   id,

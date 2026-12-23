@@ -1,18 +1,12 @@
 import { Switch } from "@/components/atoms/Switch";
 import { useToast } from "@/components/molecules/Toast";
-import {
-  isActorMismatch,
-  MISMATCH_MESSAGE,
-  ownProblem,
-  useOwnProfile,
-  useOwnProfileWrite,
-} from "./api";
+import { isActorMismatch, ownProblem, useOwnProfile, useOwnProfileWrite } from "./api";
 
 /** Sakelar Bersedia di header (K-02). Tidak tampil tanpa profil atau bila profilnya terarsip. */
 export default function AvailabilitySwitch() {
   const profile = useOwnProfile();
   const toast = useToast();
-  const write = useOwnProfileWrite(() => toast(MISMATCH_MESSAGE));
+  const write = useOwnProfileWrite();
   if (!profile.isSuccess || !profile.data || profile.data.archivedAt) return null;
   const { version, isAvailable } = profile.data;
 
@@ -24,7 +18,7 @@ export default function AvailabilitySwitch() {
         next ? "Anda bersedia menerima proyek baru." : "Anda tidak muncul di pilihan proyek baru.",
       );
     } catch (error) {
-      if (!isActorMismatch(error) && write.isCurrent()) toast(ownProblem(error));
+      if (isActorMismatch(error) || write.isCurrent()) toast(ownProblem(error));
     }
   }
 

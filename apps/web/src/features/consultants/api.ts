@@ -49,6 +49,13 @@ export function useAuthorizationKey(): string | null {
   return useMeCache(currentAuthorization);
 }
 
+// Penolakan tetap membatalkan layar lama walau /me kembali dengan identitas yang sama.
+const recoveryKeys = new WeakMap<QueryClient, number>();
+const recoveryKey = (client: QueryClient) => String(recoveryKeys.get(client) ?? 0);
+
+/** Kunci untuk membuang juga state pembuka formulir, bukan hanya isi formulirnya. */
+export const useConsultantRecoveryKey = () => useMeCache(recoveryKey);
+
 const useActorId = () => useMeCache(currentActorId);
 
 function useMeCache(read: (client: QueryClient) => string | null): string | null {
@@ -69,7 +76,7 @@ const currentActorId = (client: QueryClient) =>
 
 function currentAuthorization(client: QueryClient): string | null {
   const me = client.getQueryData<MeResponse>(["me"]);
-  return me ? authorizationKeyOf(me.data) : null;
+  return me ? JSON.stringify([authorizationKeyOf(me.data), recoveryKey(client)]) : null;
 }
 
 /** 404 termasuk, karena data di luar cakupan dijawab sama dengan data yang tidak ada. */
@@ -206,30 +213,37 @@ type WriteOptions<Input, Result> = {
  *
  * Cookie sesi dipakai bersama semua tab, jadi akun bisa berganti di tab lain tanpa diketahui tab
  * ini. Setiap penulisan menyebut pengguna yang membuka layarnya, dan server menolaknya (409
- * `CONFLICT`) bila yang masuk orang lain. `/me` lalu dimuat ulang, sehingga isian dan cache milik
- * pengguna sebelumnya dibuang.
+ * `CONFLICT`) bila yang masuk orang lain. Isian dan cache dibuang sebelum `/me` dimuat ulang.
  */
 export function useConsultantWrite<Input, Result>(options: WriteOptions<Input, Result>) {
   const client = useQueryClient();
   const authorization = useAuthorizationKey();
   const actorId = useActorId();
+  const isCurrent = () => authorization !== null && currentAuthorization(client) === authorization;
   const mutation = useMutation({
+    retry: false,
     mutationFn: (input: Input) => options.send(input, { [EXPECTED_ACTOR_HEADER]: actorId ?? "" }),
-    onSuccess: () => options.onSuccess?.(),
-    onError: async (error) => {
+    onSuccess: () => (isCurrent() ? options.onSuccess?.() : undefined),
+    onError: (error) => {
+      if (!isCurrent()) return;
       const me = { queryKey: ["me"], exact: true };
-      if (isAccessError(error)) void client.invalidateQueries(me);
-      // Ditunggu, supaya layar milik pengguna lama sudah dibuang sebelum hasilnya ditangani.
-      if (error instanceof ApiError && error.code === "CONFLICT")
-        await client.invalidateQueries(me);
+      if (error instanceof ApiError && error.status === 409 && error.code === "CONFLICT") {
+        recoveryKeys.set(client, (recoveryKeys.get(client) ?? 0) + 1);
+        client.removeQueries({ predicate: (query) => query.meta?.sensitive === true });
+        // Hapus identitas lama dan batalkan pembacaan lama sebelum memuat identitas baru.
+        void client.resetQueries(me);
+      } else if (isAccessError(error)) {
+        void client.invalidateQueries(me);
+      }
     },
-    // Tidak ditunggu, supaya pesannya tidak tertahan oleh pemuatan daftar.
-    onSettled: (_data, error) => options.onSettled?.(error),
+    onSettled: (_data, error) => {
+      if (isCurrent()) options.onSettled?.(error);
+    },
   });
   return {
     ...mutation,
     /** False bila pengguna atau izin sudah berganti atau keluar: jawabannya bukan untuk layar ini. */
-    isCurrent: () => authorization !== null && currentAuthorization(client) === authorization,
+    isCurrent,
   };
 }
 
