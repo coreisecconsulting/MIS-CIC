@@ -1,6 +1,6 @@
 # Desain Modul Konsultan (Phase 3)
 
-**Status:** arah dan sebagian besar keputusan disetujui pemilik proyek 23 Desember 2026 (C2). Bagian yang masih menunggu keputusan ditandai **MENUNGGU**. Belum ada kode atau migration yang dibuat.
+**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Satu penyesuaian kecil pada model izin diusulkan di bagian 10 dan perlu disetujui sebelum T1. Belum ada kode atau migration yang dibuat.
 
 **Sumber:** REQUIREMENTS_ANALYSIS (FR-CON-01–06, BR-03, BR-04, BR-06, BR-15), DATA_DICTIONARY, DATABASE_DESIGN, MODULE_BOUNDARIES, AUTHORIZATION_MATRIX, PROTOTYPE_ANALYSIS (C-03–C-06, K-02), prototipe privat (`konsultan()`), OPEN_QUESTIONS, serta kode `identity`, `master-data`, dan data wilayah C1.
 
@@ -10,7 +10,7 @@ File spesifikasi asli tidak ada di repository. Kebutuhan di bawah berasal dari R
 
 | Hal | Dipakai sementara | Asal |
 |---|---|---|
-| Profil boleh ada sebelum akun login aktif | Ya, lewat akun yang belum diaktifkan (bagian 3) | Keputusan pemilik; prototipe mengisi nama, email, dan WA di formulir konsultan |
+| Profil boleh ada sebelum akun login aktif | Ya, lewat akun nonaktif (bagian 3) | Keputusan pemilik (Q-33); prototipe mengisi nama, email, dan WA di formulir konsultan |
 | Kolom wajib profil | Sesuai DATA_DICTIONARY (panggilan, jenis kelamin, kota, asal kelas, angkatan, tanggal bergabung) | DATA_DICTIONARY, prototipe |
 | Format kode `CIC-K-0001` | Ya | DATA_DICTIONARY |
 | Kolom impor | Bagian 11 | Prototipe hanya 5 kolom (nama, WA, email, provinsi, angkatan) |
@@ -26,7 +26,7 @@ File spesifikasi asli tidak ada di repository. Kebutuhan di bawah berasal dari R
 - Frontend: `apps/web/src/features/consultants`, memakai DataTable, FilterBar, Dialog, FormField, dan pola laci (drawer) yang sudah ada.
 - Modul lain (proyek, jadwal, landing) membaca konsultan lewat `consultants/public.ts`, yang selalu menyaring profil terarsip untuk pekerjaan baru.
 
-## 2. Migration `0005_consultants.sql` (nomor dipesan; X1 tanpa migration)
+## 2. Migration `0006_consultants.sql` (nomor `0005` dipakai Riwayat Aktivitas)
 
 - `consultants`: kolom ERD **kecuali** `photo_file_id` (Phase 5) dan `custom_fields_json` (Post). Keduanya bisa ditambah nanti dengan `ALTER TABLE ADD COLUMN` (nullable dengan FK, atau NOT NULL dengan default), tanpa membangun ulang tabel.
   - `code` UNIQUE, `user_id` NOT NULL UNIQUE (FK users), `gender` CHECK (`male`, `female`), `city_code` FK cities, `class_origin_option_id` dan `cohort_option_id` FK master_options, `joined_on` TEXT `YYYY-MM-DD` dengan CHECK panjang, `is_available` dan `is_hidden_on_landing` CHECK (0, 1), `version`.
@@ -37,16 +37,19 @@ File spesifikasi asli tidak ada di repository. Kebutuhan di bawah berasal dari R
 
 ## 3. Hubungan profil dan akun
 
-**Rekomendasi (MENUNGGU, Q-33):** `user_id` tetap wajib, tetapi akun boleh **belum diaktifkan**.
+**Keputusan (Q-33, disetujui 23 Desember 2026):** `user_id` tetap wajib dan unik; profil boleh membuat akun yang **nonaktif**.
 
 - Saat profil dibuat (formulir atau impor), modul `identity` membuat baris `users` (realm `internal`, peran Konsultan, `status = disabled`, `disabled_reason = 'belum-diaktifkan'`, `google_sub` kosong) bila email itu belum punya akun. Tidak perlu perubahan skema: status dan alasan nonaktif sudah ada, dan login yang nonaktif sudah ditolak dengan "akun-nonaktif".
-- Bila email sudah dimiliki akun internal tanpa profil, profil ditautkan ke akun itu. Email milik akun member ditolak (BR-04). Email yang sudah punya profil ditolak.
+- Pembuatan akun, profil, pemberian peran Konsultan, nomor kode, dan catatan audit berada dalam **satu batch** (atomik).
+- **Email yang sudah dipakai akun mana pun tidak pernah memicu pengambilalihan:** akun itu tidak diubah, tidak diberi peran, dan tidak ditautkan otomatis. Formulir menolaknya dengan pesan yang mengarahkan ke **Tautkan akun yang ada**, dan baris impor dengan email itu gagal dengan alasannya.
+- **Tautkan akun yang ada** adalah tindakan terpisah dan eksplisit (`consultants.manage` scope all): Tim Pusat memilih akun dari daftar akun internal yang belum punya profil. Server memeriksa ulang realm, keberadaan profil, dan versi akun. Akun member tidak bisa ditautkan (BR-04). Peran Konsultan diberikan lewat identity bila belum ada, dalam batch yang sama, dan dicatat di audit.
 - **Satu sumber kebenaran:** nama, email, dan WA hanya di `users`; profil hanya menyimpan data konsultan.
-- **Aktivasi:** Super Admin menyalakan akun di Pengguna (izin `users.manage` yang sudah ada). Sebelum aktif, orangnya tidak bisa login, dan Tim Pusat tetap bisa mengelola profilnya. Sesudah aktif, ia memakai profil sendiri (scope `own`).
+- **Aktivasi:** hanya lewat Pengguna dengan izin `users.manage`, yang saat ini hanya dimiliki Super Admin. Sebelum aktif, orangnya tidak bisa login, dan Tim Pusat tetap bisa mengelola profilnya. Sesudah aktif, ia memakai profil sendiri (scope `own`).
+- **Akun nonaktif ditolak di semua jalur:** login Google ("akun-nonaktif"), login lokal (hanya daftar akun aktif), dan sesi yang sudah ada (pencarian sesi mensyaratkan `users.status = active`). Arsitektur sesi (token acak, cookie `HttpOnly`) tidak berubah.
 - **Tautan tidak bisa dilepas:** profil adalah orangnya. Ganti email lewat Pengguna. Penggabungan dua akun tidak didukung.
 - **Duplikat dicegah:** `users.email_normalized` unik, `consultants.user_id` unik, dan WA diperiksa aplikasi (tidak ada index unik pada `phone_e164`, dan menambahnya mengubah tabel identity).
 
-Pilihan yang ditolak: `user_id` boleh kosong dengan nama, email, dan WA disalin ke profil (dua sumber kebenaran); `user_id` boleh kosong tanpa kontak (impor kehilangan email dan WA).
+Pilihan yang ditolak saat diputuskan: `user_id` boleh kosong dengan nama, email, dan WA disalin ke profil (dua sumber kebenaran); `user_id` boleh kosong tanpa kontak (impor kehilangan email dan WA).
 
 ## 4. Kode konsultan
 
@@ -107,7 +110,9 @@ L = lihat, U = ubah, – = tidak dikirim dan tidak di-`SELECT`.
 | Catatan internal | L U | L | L U | – | – |
 | Disembunyikan dari landing | L U | L | L U | – | – |
 
-**Aturan di kode (MENUNGGU konfirmasi, Q-34):** kolom kontak dan catatan dikirim hanya bila aktor punya `consultants.manage` scope `all` atau `consultants.export` scope `all`. Hasilnya Super Admin, Manajemen, dan Operasional, tanpa izin baru. Konsultan melihat kontaknya sendiri lewat endpoint profil sendiri, yang tidak pernah memilih catatan internal. Nama, email, dan WA diubah lewat modul `identity` (bagian 1).
+**Keputusan (Q-34, disetujui 23 Desember 2026):** email, WA, dan catatan internal lintas profil hanya untuk Super Admin, Manajemen, dan Operasional. QA dan Marketing tidak menerima dan tidak bisa mencari kolom itu. Ditegakkan di server.
+
+**Penyesuaian kecil yang diusulkan (perlu persetujuan sebelum T1):** satu izin baru `consultants.private.read` (scope all) untuk Super Admin, Manajemen, dan Operasional, yang menjadi satu-satunya syarat kolom kontak dan catatan. Alasannya: menurunkan akses kolom dari `consultants.manage` atau `consultants.export` memang bisa diungkapkan model izin sekarang, tetapi mengikat dua hal berbeda; bila suatu hari ekspor diberikan ke peran lain, peran itu ikut melihat catatan internal tanpa disadari. Izin terpisah membuat aturan ini terlihat di AUTHORIZATION_MATRIX dan teruji. Hak ubah kolom tetap mengikuti `consultants.manage` scope all. Konsultan melihat kontaknya sendiri lewat endpoint profil sendiri, yang tidak pernah memilih catatan internal. Nama, email, dan WA diubah lewat modul `identity` (bagian 1).
 
 ## 11. Impor dan ekspor CSV
 
@@ -120,11 +125,11 @@ Excel ditunda. CSV diolah di browser; Worker hanya memeriksa ulang dan menyimpan
 - Perlindungan formula: sel yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return diberi awalan `'`.
 
 **Impor**
-- Kolom template: email, nama lengkap, WA, panggilan, jenis kelamin, kode kota, kode asal kelas, kode angkatan, tanggal bergabung, kode expertise, kode bidang keahlian, kode provinsi wilayah tugas, aktivitas. Daftar kode dipisah titik koma. Kolom ini lebih banyak dari prototipe (5 kolom) karena kolom wajib profil harus terisi (MENUNGGU, Q-35).
+- Kolom template: email, nama lengkap, WA, panggilan, jenis kelamin, kode kota, kode asal kelas, kode angkatan, tanggal bergabung, kode expertise, kode bidang keahlian, kode provinsi wilayah tugas, aktivitas. Daftar kode dipisah titik koma. Kolom ini lebih banyak dari prototipe (5 kolom) karena kolom wajib profil harus terisi (Q-35, disetujui).
 - Browser: parser RFC 4180 kecil tanpa library, schema zod yang sama dengan API, pratinjau dengan alasan per baris. Baris yang salah tidak dikirim.
-- Server: `POST /api/v1/consultants/import` dengan `dryRun`. Setiap permintaan berisi satu potongan baris (ukuran awal 20, konstanta). Server memeriksa ulang semuanya: format, pilihan aktif dan kelompoknya, kode kota dan provinsi C1, email belum punya profil, email bukan akun member, WA belum dipakai, dan duplikat di dalam file.
+- Server: `POST /api/v1/consultants/import` dengan `dryRun`. Setiap permintaan berisi satu potongan baris (ukuran awal 20, konstanta). Server memeriksa ulang semuanya: format, pilihan aktif dan kelompoknya, kode kota dan provinsi C1, email belum dipakai akun mana pun (impor tidak pernah menautkan akun yang ada), WA belum dipakai, dan duplikat di dalam file. Setiap baris yang masuk membuat akun nonaktif beserta profilnya.
 - **Satu potongan = satu batch** (atomik): berhasil semua atau tidak ada yang tersimpan, dan nomor kode hanya terpakai bila berhasil.
-- **Aman diulang:** baris yang emailnya sudah punya profil dilaporkan "sudah ada" dan dilewati, jadi mengirim ulang file yang sama tidak membuat duplikat.
+- **Aman diulang:** baris yang emailnya sudah menjadi profil konsultan dengan data yang sama dilaporkan "sudah ada" dan dilewati, jadi mengirim ulang file yang sama tidak membuat duplikat. Email yang dipakai akun lain tanpa profil gagal dengan alasan "email sudah dipakai akun lain; tautkan lewat formulir".
 - **Gagal sebagian:** hasil per baris adalah "masuk", "sudah ada", atau "gagal: alasan". Potongan yang gagal (misalnya bentrok email karena orang lain menyimpan bersamaan) tidak menyimpan apa pun dan bisa dikirim ulang setelah diperbaiki. Potongan lain tetap tersimpan.
 
 **Batas yang belum terbukti (diukur di T6 dan T7)**
@@ -149,7 +154,9 @@ Koreksi dari usulan sebelumnya: perkiraan "100 baris per 10% kuota tulis" salah.
 |---|---|---|
 | `GET /api/v1/consultants` | read all | Halaman daftar; tanpa kontak dan catatan |
 | `GET /api/v1/consultants/:id` | read all | Rincian; kolom sesuai bagian 10; `version` |
-| `POST /api/v1/consultants` | manage all | Buat profil (dan akun belum aktif bila Q-33 disetujui) |
+| `POST /api/v1/consultants` | manage all | Buat profil beserta akun nonaktif baru |
+| `POST /api/v1/consultants/link` | manage all | Buat profil untuk akun internal yang sudah ada, dipilih eksplisit |
+| `GET /api/v1/consultants/linkable-users?q=` | manage all | Daftar akun internal tanpa profil untuk tindakan tautkan |
 | `PATCH /api/v1/consultants/:id` | manage all | Ubah, dengan `version`; profil terarsip ditolak |
 | `POST /api/v1/consultants/:id/archive`, `/restore` | manage all | Dengan `version` |
 | `GET`, `PATCH /api/v1/me/consultant-profile` | read own, manage own | Profil sendiri; kolom terbatas |
@@ -177,8 +184,8 @@ Codex memegang `modules/consultants` dan `features/consultants`. Berkas bersama 
 
 | Tugas | Isi | Bergantung pada | Tinjauan |
 |---|---|---|---|
-| T1 Fondasi | Migration `0005`, `consultants.schema.ts`, enum izin dan pembagiannya, `class_origin` di kontrak master-data, `contracts/consultants.ts`, fungsi akun di `identity/public.ts`, kerangka modul. Test: migration, constraint, izin per peran, test akses otomatis | Q-33 | Wajib independen (skema, izin, identity) |
-| T2 Buat dan rincian | API dan formulir; nomor kode dalam batch; akun belum aktif atau tautan ke akun yang ada; audit. Test: nomor berurutan saat dua simpan cepat, email member ditolak, email sudah berprofil ditolak, pilihan dari kelompok salah ditolak, kolom per peran | T1 | Wajib independen (penulisan identity, kebocoran kolom) |
+| T1 Fondasi | Migration `0006`, `consultants.schema.ts`, enum izin dan pembagiannya (termasuk `consultants.private.read` bila disetujui), `class_origin` di kontrak master-data, `contracts/consultants.ts`, fungsi akun di `identity/public.ts`, kerangka modul. Test: migration, constraint, izin per peran, test akses otomatis | Persetujuan `consultants.private.read` | Wajib independen (skema, izin, identity) |
+| T2 Buat, tautkan, dan rincian | API dan formulir; akun nonaktif, peran, profil, nomor kode, dan audit dalam satu batch; tautkan akun yang ada secara eksplisit. Test: nomor berurutan saat dua simpan cepat, email yang sudah dipakai ditolak tanpa mengubah akun itu, akun member tidak bisa ditautkan, akun baru nonaktif dan ditolak saat login, pilihan dari kelompok salah ditolak, kolom per peran | T1 | Wajib independen (penulisan identity, kebocoran kolom) |
 | T3 Daftar | API dan layar C-03, menu di `AppLayout`. Test: semua filter dan urutan, pencarian tanpa kolom tersembunyi, `EXPLAIN QUERY PLAN` memakai index | T1, T2 | Independen untuk query dan kolom; tampilan cukup CI dan tinjauan sendiri |
 | T4 Ubah, arsip, pulihkan | Versi usang 409; profil terarsip tidak bisa diubah; filter Terarsip | T2 | Risiko sedang |
 | T5 Profil sendiri dan sakelar Bersedia | Scope own; ID orang lain 404; kolom lebih 400; WA lewat identity | T2 | Wajib independen (scope own) |

@@ -7,7 +7,7 @@
 
 **Yang sudah ada di kode:** `users.manage` dan `master-data.manage`, keduanya hanya untuk Super Admin. Izin lain ditambahkan bersama fiturnya.
 
-**Izin konsultan (disetujui pemilik proyek 23 Desember 2026, belum di kode):** `consultants.read` (Super Admin, Manajemen, Operasional, QA, Marketing: all; Konsultan: own), `consultants.manage` (Super Admin, Operasional: all; Konsultan: own), `consultants.export` (Super Admin, Manajemen, Operasional). Member tidak punya akses. Izin per kolom ada di [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 10; `consultants.read` saja tidak membuka kontak dan catatan internal.
+**Izin konsultan (disetujui pemilik proyek 23 Desember 2026, belum di kode):** `consultants.read` (Super Admin, Manajemen, Operasional, QA, Marketing: all; Konsultan: own), `consultants.manage` (Super Admin, Operasional: all; Konsultan: own), `consultants.export` (Super Admin, Manajemen, Operasional). Member tidak punya akses. Kontak dan catatan internal lintas profil hanya untuk Super Admin, Manajemen, dan Operasional (Q-34); usulan izin `consultants.private.read` menunggu persetujuan. Izin per kolom ada di [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 10; `consultants.read` saja tidak membuka kontak dan catatan internal.
 
 **Route yang cukup login (tanpa izin khusus).** Daftarnya dijaga `ANY_SIGNED_IN` di `apps/api/test/access.integration.test.ts`; setiap tambahan butuh persetujuan pemilik proyek.
 
@@ -24,7 +24,7 @@ Syarat persetujuan data wilayah: tanpa login tetap ditolak (401); kedua endpoint
 |---|---|---|---|---|---|---|---|
 | Kelola pengguna dan peran | P | – | – | – | – | – | – |
 | Kelola master data, program, shift, setelan | P | – | – | – | – | – | – |
-| Lihat seluruh audit log | L | L* | – | – | – | – | – |
+| Lihat seluruh audit log (`audit-logs.read`) | L | – | – | – | – | – | – |
 | Ekspor data konsultan | ya | ya | ya | – | – | – | – |
 | Ekspor data klien | ya | ya* | ya | – | –* | – | – |
 | Kelola landing page | P | P* | P* | – | P* | – | – |

@@ -19,7 +19,9 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 - Dokumen [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md): modul dan kepemilikan, migration `0005` (belum dibuat), hubungan profil dan akun, kode `CIC-K-0001`, daftar pilihan, status dan arsip, izin dan izin per kolom, impor dan ekspor CSV dengan batas Free Plan yang harus diukur, pemetaan prototipe, serta tugas T1–T7 untuk Codex.
 - **Disetujui pemilik proyek:** izin `consultants.read`, `consultants.manage`, `consultants.export` dan pembagiannya; daftar expertise dan bidang usaha terpisah; kelompok baru `class_origin`; minimal satu expertise dan satu wilayah tugas; CSV lebih dulu; ketersediaan diubah Super Admin, Operasional, dan konsultan sendiri; arsip tanpa menonaktifkan akun.
-- **Menunggu:** Q-33 (profil sebelum akun aktif, menahan T1), Q-34 (siapa melihat kontak dan catatan, menahan T2), Q-35 (kolom impor, menahan T7).
+- **Diputuskan:** Q-33 (profil dan impor membuat akun nonaktif, hanya Super Admin yang mengaktifkan, tanpa penautan otomatis), Q-34 (kontak dan catatan hanya Super Admin, Manajemen, Operasional), Q-35 (template impor lengkap).
+- **Nomor migration:** `0005` untuk Riwayat Aktivitas (izin `audit-logs.read`, hanya Super Admin), `0006` untuk konsultan.
+- **Menunggu sebelum T1:** persetujuan izin `consultants.private.read` sebagai dasar izin kolom (bagian 10).
 - **Belum terkonfirmasi:** spesifikasi asli belum tersedia, jadi kebutuhan yang berasal dari REQUIREMENTS_ANALYSIS dan prototipe ditandai di bagian 0 dokumen desain.
 - Catatan persetujuan C1 (commit `9d99ae3`, tertinggal saat PR #23 digabung) ikut di PR ini.
 
