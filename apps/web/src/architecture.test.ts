@@ -90,6 +90,31 @@ describe("aturan komponen di dependency-cruiser", () => {
   });
 });
 
+describe("landing page publik", () => {
+  it("tidak memuat sesi, kerangka dashboard, klien API, TanStack Query, atau router", async () => {
+    const output = await cruiseWebSource(repoRoot());
+    const bySource = new Map(output.modules.map((module) => [module.source, module]));
+    const reached = new Set<string>();
+    const imports = new Set<string>();
+    const queue = ["apps/web/src/entries/landing.tsx"];
+    for (let source = queue.pop(); source; source = queue.pop()) {
+      if (reached.has(source)) continue;
+      reached.add(source);
+      for (const dependency of bySource.get(source)?.dependencies ?? []) {
+        imports.add(dependency.module);
+        if (bySource.has(dependency.resolved)) queue.push(dependency.resolved);
+      }
+    }
+    expect(reached.has("apps/web/src/features/landing/LandingPage.tsx")).toBe(true);
+    const internal = [...reached].filter((file) =>
+      /^apps\/web\/src\/(app|session)\/|^apps\/web\/src\/lib\/api-client/.test(file),
+    );
+    expect(internal).toEqual([]);
+    const packages = [...imports].filter((name) => /^(@tanstack\/|react-router)/.test(name));
+    expect(packages).toEqual([]);
+  });
+});
+
 describe("alias @/", () => {
   it("menunjuk ke modul yang sama dengan import relatif", async () => {
     const viaAlias = await import("@/components/atoms/Button");

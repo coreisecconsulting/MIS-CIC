@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Button } from "@/components/atoms/Button";
+import { Button, ButtonLink } from "@/components/atoms/Button";
 
 describe("Button", () => {
   it("tetap berupa tombol biasa dengan variant primary bila tanpa props tambahan", async () => {
@@ -53,5 +53,28 @@ describe("Button", () => {
     await userEvent.click(busy);
     await userEvent.click(screen.getByRole("button", { name: "Kirim" }));
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("ButtonLink adalah link biasa dengan tampilan tombol, termasuk ukuran lg", () => {
+    render(
+      <>
+        <ButtonLink href="#kontak" size="lg">
+          Ajukan konsultasi
+        </ButtonLink>
+        <ButtonLink href="/app/masuk" variant="secondary">
+          Masuk
+        </ButtonLink>
+      </>,
+    );
+    const cta = screen.getByRole("link", { name: "Ajukan konsultasi" });
+    expect(cta.getAttribute("href")).toBe("#kontak");
+    expect(cta.className).toContain("bg-brand");
+    expect(cta.className).toContain("min-h-12.5");
+    expect(cta.className).toContain("rounded-xl");
+    expect(cta.className).toContain("text-base");
+    const login = screen.getByRole("link", { name: "Masuk" });
+    expect(login.className).toContain("border-line-strong");
+    expect(login.className).toContain("min-h-11");
+    expect(login.className).toContain("rounded-control");
   });
 });

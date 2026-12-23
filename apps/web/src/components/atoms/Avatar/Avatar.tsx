@@ -4,6 +4,8 @@ const sizes = {
   sm: "size-8 text-xs",
   md: "size-10 text-sm",
   lg: "size-14 text-lg",
+  // Kartu konsultan landing page (prototipe 64 px, huruf 21 px).
+  xl: "size-16 text-[21px]",
 } as const;
 
 /** Oranye memakai angka gelap (V-04 pilihan b, 5,97:1). */

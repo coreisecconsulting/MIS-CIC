@@ -166,6 +166,28 @@
   letter-spacing: -0.01em;
 }
 
+/* Lebar isi landing page, sama dengan prototipe `.lin`: 1200 px termasuk jarak sisi 5vw (min. 16 px). */
+@utility container-landing {
+  margin-inline: auto;
+  max-width: 1200px;
+  padding-inline: max(5vw, 16px);
+}
+/* Judul landing page (UI_DESIGN_SYSTEM bagian 4): 34–58 px dan judul bagian 24–36 px. */
+@utility heading-hero {
+  font-family: var(--font-display);
+  font-size: clamp(2.125rem, 5.4vw, 3.625rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+@utility heading-section {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  font-weight: 800;
+  /* Prototipe tidak mengatur tinggi baris h2, jadi ikut isi halaman: 1,5. */
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
 /* Angka besar di kartu ringkasan: 22 px di HP, 32 px di layar lebar. */
 @utility figure-value {
   font-family: var(--font-display);
