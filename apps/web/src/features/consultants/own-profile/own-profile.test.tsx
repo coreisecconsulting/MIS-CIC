@@ -35,6 +35,7 @@ const profile = {
   phoneE164: "+6281200000001",
   personalMeetingUrl: null as string | null,
 };
+const MANAGER = ["consultants.read", "consultants.manage", "consultants.private.read"];
 type Answer = Response | Promise<Response>;
 const json = (data: unknown) => Response.json({ data });
 const mismatch = () => denied(409, "CONFLICT", "Akun yang masuk sudah berganti.");
@@ -46,10 +47,14 @@ const later = () => {
   return { promise, answer: (response: Response) => act(async () => answer(response)) };
 };
 
-function start(path = "/app/profil", current: typeof profile | null = profile) {
+function start(
+  path = "/app/profil",
+  current: typeof profile | null = profile,
+  permissions: string[] = CONSULTANT,
+) {
   const server = {
     current,
-    me: (): Answer => json(meData("u1", "Rahma", CONSULTANT)),
+    me: (): Answer => json(meData("u1", "Rahma", permissions)),
     read: null as null | (() => Answer),
     write: null as null | (() => Answer),
   };
@@ -226,6 +231,53 @@ describe("Profil Saya", () => {
   });
 });
 
+describe("menu menurut peran", () => {
+  const menus = async () => {
+    const nav = await screen.findByRole("navigation", { name: "Menu utama" });
+    return within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((label) => label === "Konsultan" || label === "Profil");
+  };
+
+  it.each([
+    ["konsultan saja", CONSULTANT, ["Profil"], true],
+    ["pengelola saja", MANAGER, ["Konsultan"], false],
+    ["pengelola sekaligus konsultan", [...MANAGER, ...CONSULTANT], ["Konsultan", "Profil"], true],
+    ["QA sekaligus konsultan", ["consultants.read", ...CONSULTANT], ["Konsultan", "Profil"], true],
+    ["member atau akun tanpa izin", [], [], false],
+  ])("%s", async (_, permissions, expected, own) => {
+    start("/app", profile, permissions);
+    expect(await menus()).toEqual(expected);
+    if (own) expect(await toggle()).toBeTruthy();
+    else expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("pengelola sekaligus konsultan mengubah profilnya sendiri", async () => {
+    start("/app/profil", profile, [...MANAGER, ...CONSULTANT]);
+    await openForm();
+    await retype("Nama panggilan", "Ama");
+    await save();
+    expect(await screen.findByText("Profil disimpan.")).toBeTruthy();
+    expect(writes()).toEqual([{ url: "", body: { version: 4, nickname: "Ama" }, actor: "u1" }]);
+  });
+
+  it("peran gabungan tanpa profil tetap mendapat penjelasan yang sama", async () => {
+    start("/app/profil", null, [...MANAGER, ...CONSULTANT]);
+    expect(await screen.findByText("Anda belum punya profil konsultan")).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it.each([
+    ["pengelola saja", MANAGER],
+    ["member atau akun tanpa izin", []],
+  ])("%s tidak bisa membuka alamat Profil Saya", async (_, permissions) => {
+    start("/app/profil", profile, permissions);
+    expect(await screen.findByRole("heading", { name: "Tidak punya akses" })).toBeTruthy();
+    expect(requests("GET")).toHaveLength(1);
+  });
+});
+
 describe("sakelar Bersedia", () => {
   it("langsung menyimpan dengan versi terbaru dan menjelaskan akibatnya", async () => {
     start("/app");
@@ -251,14 +303,10 @@ describe("sakelar Bersedia", () => {
     expect(writes()).toHaveLength(1);
   });
 
-  it("tidak tampil dan tidak meminta data untuk pengelola", async () => {
-    openApp("/app", {
-      "GET /api/v1/me": () =>
-        json(meData("u1", "Citra", ["consultants.read", "consultants.manage"])),
-    });
+  it("tidak meminta data untuk pengelola yang bukan konsultan", async () => {
+    start("/app", null, MANAGER);
     await screen.findByRole("link", { name: "Konsultan" });
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Profil" })).toBeNull();
     expect(requests("GET")).toHaveLength(1);
   });
 });

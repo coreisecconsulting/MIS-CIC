@@ -119,6 +119,9 @@ export class D1SessionRepository implements SessionRepository {
         userId: first.user_id,
         name: first.full_name,
         permissions: mergePermissions(grants),
+        ownPermissions: [
+          ...new Set(grants.flatMap(([key, scope]) => (scope === "own" ? [key] : []))),
+        ],
       },
       lastSeenAt: first.last_seen_at,
       expiresAt: first.expires_at,

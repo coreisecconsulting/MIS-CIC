@@ -21,6 +21,16 @@
 
 **Keputusan T3 (pemilik proyek, 23 Desember 2026):** `/me` boleh mengirim cakupan setiap izin milik pengguna itu sendiri, dikerjakan di T5. **Sudah dibuat di T5:** `/me` mengirim `scopes`, menu Konsultan hanya untuk cakupan `all`, dan menu Profil hanya untuk `consultants.manage` cakupan `own`. Server tetap memeriksa semuanya sendiri.
 
+**Peran gabungan (disetujui pemilik proyek 23 Desember 2026):** orang yang berperan pengelola sekaligus Konsultan mendapat Database Konsultan **dan** Profil Saya. Otorisasi tetap memakai cakupan terluas; `/me` juga mengirim `ownPermissions`, izin yang diberikan salah satu perannya dengan cakupan `own`, hanya untuk menampilkan menu.
+
+| Akun | Database Konsultan | Profil Saya |
+|---|---|---|
+| Konsultan | – | ya |
+| Pengelola (Super Admin, Operasional) | ya | – |
+| Pengelola sekaligus Konsultan | ya, sesuai peran pengelolanya | ya |
+| QA, Marketing, atau Manajemen sekaligus Konsultan | lihat saja | ya |
+| Member | – | – |
+
 **Profil sendiri (T5):** pemilik ditentukan dari sesi, tidak pernah dari input. Konsultan mengubah panggilan, domisili, aktivitas, WA, link rapat, dan ketersediaannya; tidak pernah menerima catatan internal. Cakupan `all` tidak membuka profil orang lain lewat alamat ini.
 
 `is_hidden_on_landing = false` bukan persetujuan publikasi. Publikasi profil konsultan tetap nonaktif sampai Q-04 diputuskan.

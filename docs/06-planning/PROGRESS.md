@@ -11,14 +11,14 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
-| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 digabung (PR #36). T4 digabung (PR #40). T5 selesai di branch `feature/consultant-own-profile` sebagai draft. T6 (fondasi ekspor) dikerjakan Codex. T7 belum dimulai |
+| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 digabung (PR #36). T4 digabung (PR #40). T5 digabung (PR #41); peran gabungan di branch `feature/consultant-combined-roles`. T6 (fondasi ekspor) dikerjakan Codex. T7 belum dimulai |
 | 4 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
 
 ### 23 Desember 2026 — T5 profil sendiri dan ketersediaan
 
-> **Penahan deploy:** tinjauan PR #40 menjawab **NO-GO**. Pengikatan pengguna di server sudah benar, tetapi isian di layar bisa bertahan setelah penolakan bila pengguna semula cepat masuk lagi. Perbaikan bersama dikerjakan Codex. PR T5 tetap draft sampai perbaikan itu ditinjau dan digabung.
+> **Penahan deploy:** tinjauan PR #40 menjawab **NO-GO**. Pengikatan pengguna di server sudah benar, tetapi isian di layar bisa bertahan setelah penolakan bila pengguna semula cepat masuk lagi. Perbaikan bersama dikerjakan Codex. PR #41 sudah digabung sebelum perbaikan itu selesai, jadi penahan ini berlaku untuk seluruh `development`.
 
 - Dibuat dari `development` (`29eaf43`), yang sudah memuat PR #40. Tanpa migration, izin, peran, atau dependency baru.
 - Halaman **Profil Saya** (`/app/profil`) dan sakelar **Bersedia** di header, untuk peran Konsultan. Data sendiri dibaca sekali untuk keduanya.
@@ -26,7 +26,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - `/me` mengirim cakupan izin (disetujui pemilik proyek). Menu Konsultan tidak lagi tampil untuk peran Konsultan.
 - Formulir T5 membuang isiannya sendiri saat ditolak. Pemulihan bersama di `features/consultants/api.ts` sengaja tidak diubah.
 - Ditunda: foto (Phase 5), rekap imbalan (Phase 10), dan apa pun tentang publikasi landing (Q-04).
-- **Diketahui:** pengelola yang juga punya profil konsultan tidak melihat menu Profil dan sakelar, karena cakupan terluasnya `all`. Ia bisa mengubah profilnya lewat Database Konsultan.
+- **Peran gabungan (keputusan pemilik proyek):** pengelola yang juga Konsultan mendapat Database Konsultan dan Profil Saya. `/me` mengirim `ownPermissions` untuk menampilkannya; otorisasi server tidak berubah. Diuji untuk konsultan saja, pengelola saja, gabungan, dan member.
 
 ### 23 Desember 2026 — T4 ubah, arsip, dan pulihkan konsultan
 

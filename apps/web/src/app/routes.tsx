@@ -52,7 +52,7 @@ export const routes: RouteObject[] = [
         children: [{ path: "kategori", element: <OptionsPage /> }],
       },
       {
-        element: <RequirePermission permission="consultants.manage" />,
+        element: <RequirePermission permission="consultants.manage" scope="own" />,
         children: [{ path: "profil", element: <OwnProfilePage /> }],
       },
       {
