@@ -6,7 +6,13 @@ import { ValidationError } from "../../../kernel/app-error";
 import { auditLog } from "../../../platform/database/audit-log";
 import { D1UnitOfWork } from "../../../platform/database/d1-unit-of-work";
 import { contains, isUniqueViolation } from "../../../platform/database/sql-helpers";
-import type { NewOption, OptionChange, OptionRepository } from "../application/ports";
+import type {
+  NewOption,
+  OptionChange,
+  OptionPair,
+  OptionRepository,
+  Swap,
+} from "../application/ports";
 import { masterOptions } from "./master-data.schema";
 
 /** Hanya kolom yang dikirim ke layar. Jangan memakai `select()` tanpa daftar kolom. */
@@ -53,6 +59,85 @@ export class D1OptionRepository implements OptionRepository {
       .where(eq(masterOptions.id, id))
       .get();
     return row ?? null;
+  }
+
+  // Satu snapshot, termasuk tetangga di halaman lain. Indeks (set_key, sort_order, id).
+  async findPair(id: string, direction: "up" | "down"): Promise<OptionPair | null> {
+    const up = direction === "up";
+    const order = up ? "DESC" : "ASC";
+    const row = await this.db
+      .prepare(`
+      SELECT o.id, o.set_key AS setKey, o.code, o.label, o.is_active AS active,
+             o.version, o.sort_order AS sortOrder,
+             n.id AS neighborId, n.version AS neighborVersion, n.sort_order AS neighborOrder
+      FROM master_options o
+      LEFT JOIN master_options n ON n.id = (
+        SELECT m.id FROM master_options m WHERE m.set_key = o.set_key
+        AND (m.sort_order, m.id) ${up ? "<" : ">"} (o.sort_order, o.id)
+        ORDER BY m.sort_order ${order}, m.id ${order} LIMIT 1
+      )
+      WHERE o.id = ? LIMIT 1`)
+      .bind(id)
+      .first<{
+        id: string;
+        setKey: Option["set"];
+        code: string;
+        label: string;
+        active: number;
+        version: number;
+        sortOrder: number;
+        neighborId: string | null;
+        neighborVersion: number | null;
+        neighborOrder: number | null;
+      }>();
+    if (!row) return null;
+    return {
+      current: {
+        id: row.id,
+        set: row.setKey,
+        code: row.code,
+        label: row.label,
+        isActive: !!row.active,
+        version: row.version,
+      },
+      sortOrder: row.sortOrder,
+      neighbor:
+        row.neighborId === null || row.neighborVersion === null || row.neighborOrder === null
+          ? null
+          : {
+              id: row.neighborId,
+              version: row.neighborVersion,
+              sortOrder: row.neighborOrder,
+            },
+    };
+  }
+
+  async swap({ current, neighbor, updatedAt }: Swap, actor: Actor): Promise<void> {
+    const move = (row: Swap["current"], sortOrder: number) =>
+      this.#orm
+        .update(masterOptions)
+        .set({ sortOrder, updatedAt, version: row.version + 1 })
+        .where(
+          and(
+            eq(masterOptions.id, row.id),
+            eq(masterOptions.version, row.version),
+            eq(masterOptions.sortOrder, row.sortOrder),
+          ),
+        );
+    await new D1UnitOfWork(this.db)
+      .addVersioned(move(current, neighbor.sortOrder))
+      .addVersioned(move(neighbor, current.sortOrder))
+      .add(
+        auditLog(this.db, {
+          actor,
+          action: "master-option.reordered",
+          entityType: "master-option",
+          entityId: current.id,
+          metadata: { neighborId: neighbor.id, from: current.sortOrder, to: neighbor.sortOrder },
+          at: updatedAt,
+        }),
+      )
+      .commit();
   }
 
   async insert({ id, set, code, label, createdAt }: NewOption, actor: Actor): Promise<void> {

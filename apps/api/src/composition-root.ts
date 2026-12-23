@@ -16,6 +16,7 @@ import type { IdentityServices } from "./modules/identity/presentation/identity.
 import { readSessionToken } from "./modules/identity/presentation/session-cookie";
 import { createCreateOption } from "./modules/master-data/application/create-option";
 import { createListOptions } from "./modules/master-data/application/list-options";
+import { createMoveOption } from "./modules/master-data/application/move-option";
 import { createListCities, createListProvinces } from "./modules/master-data/application/regions";
 import { createUpdateOption } from "./modules/master-data/application/update-option";
 import { D1OptionRepository } from "./modules/master-data/infrastructure/d1-option-repository";
@@ -77,6 +78,7 @@ export function masterDataServices(env: Env): MasterDataServices {
   return {
     listOptions: createListOptions({ options }),
     createOption: createCreateOption({ options, newId: uuidV7, now }),
+    moveOption: createMoveOption({ options, now }),
     updateOption: createUpdateOption({ options, now }),
   };
 }

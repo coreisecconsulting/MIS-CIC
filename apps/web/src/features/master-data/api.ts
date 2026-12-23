@@ -1,5 +1,6 @@
 import {
   type CreateOption,
+  type MoveOption,
   optionPageSchema,
   optionResponseSchema,
   type UpdateOption,
@@ -32,6 +33,15 @@ export function useUpdateOption() {
     mutationFn: ({ id, ...input }: UpdateOption & { id: string }) =>
       apiSend("PATCH", `/admin/options/${id}`, input, optionResponseSchema),
     // Juga saat gagal, supaya versi terbaru langsung terlihat.
+    onSettled: () => client.invalidateQueries({ queryKey: OPTIONS }),
+  });
+}
+
+export function useMoveOption() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: MoveOption & { id: string }) =>
+      apiSend("POST", `/admin/options/${id}/move`, input, optionResponseSchema),
     onSettled: () => client.invalidateQueries({ queryKey: OPTIONS }),
   });
 }
