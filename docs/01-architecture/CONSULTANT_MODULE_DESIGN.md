@@ -150,6 +150,10 @@ Excel ditunda. CSV diolah di browser; Worker hanya memeriksa ulang dan menyimpan
 
 **Impor**
 - Kolom template: email, nama lengkap, WA, panggilan, jenis kelamin, kode kota, kode asal kelas, kode angkatan, tanggal bergabung, kode expertise, kode bidang keahlian, kode provinsi wilayah tugas, aktivitas. Daftar kode dipisah titik koma. Kolom ini lebih banyak dari prototipe (5 kolom) karena kolom wajib profil harus terisi (Q-35, disetujui).
+- **Fondasi T7 (pembacaan dan pemeriksaan di browser) sudah dibuat** di `features/consultants/import/`, dengan bentuk baris di `packages/contracts/src/consultant-import.ts`. Belum ada layar, endpoint, atau penulisan. Judul kolomnya: `email`, `nama_lengkap`, `wa`, `panggilan`, `jenis_kelamin`, `kode_kota`, `kode_asal_kelas`, `kode_angkatan`, `tanggal_bergabung`, `kode_expertise`, `kode_bidang_keahlian`, `kode_provinsi_wilayah_tugas`, `aktivitas`. Kolom `kode_konsultan` dari berkas ekspor diabaikan dan disebutkan; kolom lain ditolak.
+  - Pemisah koma, titik koma (Excel Indonesia), atau tab dikenali dari baris judul. Berkas yang bukan UTF-8, terlalu besar, atau berkutip rusak ditolak seluruhnya.
+  - Rumus dan galat spreadsheet ditolak per sel; awalan `'` dari ekspor dilepas. Tanggal hanya `TAHUN-BULAN-HARI`, karena `01/02/2026` bisa berarti dua tanggal.
+  - Batas 1.000 baris dan 2 juta karakter per berkas adalah batas teknis sementara, bukan keputusan bisnis.
 - Browser: parser RFC 4180 kecil tanpa library, schema zod yang sama dengan API, pratinjau dengan alasan per baris. Baris yang salah tidak dikirim.
 - Server: `POST /api/v1/consultants/import` dengan `dryRun`. Setiap permintaan berisi satu potongan baris (ukuran awal 20, konstanta). Server memeriksa ulang semuanya: format, pilihan aktif dan kelompoknya, kode kota dan provinsi C1, email belum dipakai akun mana pun (impor tidak pernah menautkan akun yang ada), WA belum dipakai, dan duplikat di dalam file. Setiap baris yang masuk membuat akun nonaktif beserta profilnya.
 - **Satu potongan = satu batch** (atomik): berhasil semua atau tidak ada yang tersimpan, dan nomor kode hanya terpakai bila berhasil.

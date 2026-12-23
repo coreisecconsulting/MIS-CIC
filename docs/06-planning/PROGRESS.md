@@ -16,6 +16,14 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — T7 fondasi impor CSV (pembacaan dan pemeriksaan)
+
+- Codex kehabisan kuota; Claude menjadi satu-satunya pelaksana sampai ada pemberitahuan.
+- Parser CSV tanpa library dan pemeriksaan per baris di browser: judul kolom, kolom wajib, normalisasi, duplikat email dan WA di dalam berkas, rumus, dan kesalahan khas spreadsheet. Hasilnya terstruktur per baris dan kolom, tanpa memuat isi sel.
+- **Belum ada** layar, endpoint, pembuatan akun, atau penulisan ke database. Itu menunggu T6 (PR #47) disetujui dan digabung.
+- Kode pilihan, wilayah, dan email atau WA yang sudah dipakai akun lain belum diperiksa di sini; itu tugas server.
+- Tinjauan T6 (PR #47) menjawab **NO-GO** dengan tiga temuan sedang: perlindungan formula rusak karena galat encoding, tiket audit bisa dipakai ulang, dan audit tidak mencatat filter serta jumlah baris.
+
 ### 23 Desember 2026 — T5 profil sendiri dan ketersediaan
 
 > **Penahan keamanan selesai di `development`.** Tinjauan PR #40 menjawab NO-GO karena isian di layar bisa bertahan setelah penolakan. Codex memperbaikinya di PR #43, dengan tinjauan independen **GO** ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/43#issuecomment-7996778822)). Dua catatan ringannya ada di [TECHNICAL_DEBT](TECHNICAL_DEBT.md). **`main` belum memuat PR #43**, karena PR #42 digabung dari commit sebelumnya. Deploy tetap menunggu syarat di [DEPLOYMENT_CHECKLIST](../04-infrastructure/DEPLOYMENT_CHECKLIST.md).
