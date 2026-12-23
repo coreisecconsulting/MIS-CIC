@@ -3,7 +3,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/query-client";
-import { denied, openApp, type Replies } from "../../../test/render-app";
+import { denied, meData, openApp, type Replies } from "../../../test/render-app";
 
 // Regresi temuan tinjauan keamanan T1 dan T2 (23 Desember 2026).
 
@@ -46,7 +46,7 @@ const privateDetail = {
 };
 
 const json = (data: unknown) => Response.json({ data });
-const me = (permissions: string[], id = "u1") => json({ id, name: "Alya", permissions });
+const me = (permissions: string[], id = "u1") => json(meData(id, "Alya", permissions));
 const inForm = (label: string) => screen.getByLabelText(label, { selector: "dialog *" });
 /** Daftar kosong di belakang panel dan formulir. */
 const emptyList: Replies = {

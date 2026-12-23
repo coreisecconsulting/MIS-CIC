@@ -29,7 +29,8 @@ export default function ConsultantsPage() {
   const [added, setAdded] = useState<Added | null>(null);
   const seesPrivate = can("consultants.private.read");
   // Formulir berisi kontak, jadi butuh izin kolom juga. API memeriksa hal yang sama.
-  const canAdd = can("consultants.manage") && seesPrivate;
+  const canManage = can("consultants.manage", "all");
+  const canAdd = canManage && seesPrivate;
   const detailOf = (target: string) => ({ pathname: `/app/konsultan/${target}`, search });
 
   return (
@@ -68,8 +69,9 @@ export default function ConsultantsPage() {
       )}
       {id && !adding && (
         <ConsultantDetailPanel
-          key={id}
+          key={`${authorization} ${id}`}
           id={id}
+          canManage={canManage}
           notice={added?.id === id ? added.notice : null}
           onClose={() => navigate({ pathname: "/app/konsultan", search })}
         />

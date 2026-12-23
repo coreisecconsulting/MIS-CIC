@@ -5,12 +5,14 @@ import {
   consultantServices,
   identityServices,
   masterDataServices,
+  ownProfileServices,
   regionServices,
   resolveActor,
   systemServices,
 } from "./composition-root";
 import { createAuditRoutes } from "./modules/audit/presentation/audit.routes";
 import { createConsultantRoutes } from "./modules/consultants/presentation/consultants.routes";
+import { createOwnProfileRoutes } from "./modules/consultants/presentation/own-profile.routes";
 import { type AuthServices, createAuthRoutes } from "./modules/identity/presentation/auth.routes";
 import { createIdentityRoutes } from "./modules/identity/presentation/identity.routes";
 import { createMasterDataRoutes } from "./modules/master-data/presentation/master-data.routes";
@@ -48,6 +50,7 @@ export function createApp(options: Options = {}): Hono<HttpEnv> {
   app.route("/api/v1/admin", createAuditRoutes(auditServices));
   app.route("/api/v1/regions", createRegionRoutes(regionServices));
   app.route("/api/v1/consultants", createConsultantRoutes(consultantServices));
+  app.route("/api/v1/me/consultant-profile", createOwnProfileRoutes(ownProfileServices));
 
   return app;
 }

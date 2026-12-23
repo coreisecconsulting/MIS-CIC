@@ -12,6 +12,9 @@ export const actionLabels: Record<AuditAction, string> = {
   "master-option.reordered": "Urutan pilihan diubah",
   "consultant.created": "Profil konsultan dibuat",
   "consultant.linked": "Profil konsultan ditautkan ke akun",
+  "consultant.updated": "Profil konsultan diubah",
+  "consultant.archived": "Profil konsultan diarsipkan",
+  "consultant.restored": "Profil konsultan dipulihkan",
 };
 
 const targetLabels: Record<string, string> = {

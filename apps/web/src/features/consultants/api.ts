@@ -5,12 +5,14 @@ import {
   consultantFilterOptionsResponseSchema,
   consultantFormOptionsResponseSchema,
   consultantPageSchema,
+  consultantVersionResponseSchema,
   createdConsultantResponseSchema,
+  EXPECTED_ACTOR_HEADER,
   type LinkConsultant,
   linkableUserListSchema,
   type MeResponse,
-  meResponseSchema,
   provinceListResponseSchema,
+  type UpdateConsultant,
 } from "@cic/contracts";
 import {
   type QueryClient,
@@ -22,18 +24,19 @@ import {
 import { useCallback, useSyncExternalStore } from "react";
 import { ApiError, apiGet, apiSend } from "@/lib/api-client";
 
-const CONSULTANTS = ["consultants"];
+export const CONSULTANTS = ["consultants"];
 const LIST = [...CONSULTANTS, "list"];
+const DETAIL = [...CONSULTANTS, "detail"];
 const LINKABLE = [...CONSULTANTS, "linkable-users"];
 
 /**
  * Data pribadi: selalu diperiksa ulang ke server saat dibuka, dan tidak disimpan setelah ditutup.
  * `sensitive` membuatnya dibuang saat pengguna atau izin berubah (app/query-client.ts).
  */
-const PRIVATE_DATA = { staleTime: 0, gcTime: 0, meta: { sensitive: true } } as const;
+export const PRIVATE_DATA = { staleTime: 0, gcTime: 0, meta: { sensitive: true } } as const;
 
 const authorizationKeyOf = (me: MeResponse["data"]) =>
-  JSON.stringify([me.id, [...me.permissions].sort()]);
+  JSON.stringify([me.id, Object.entries(me.scopes).sort()]);
 
 /**
  * Pengguna dan izinnya. Dipakai di kunci cache dan sebagai `key` formulir, supaya data dan isian
@@ -43,6 +46,12 @@ const authorizationKeyOf = (me: MeResponse["data"]) =>
  * itu juga, dan menjadi null begitu cache dikosongkan saat keluar.
  */
 export function useAuthorizationKey(): string | null {
+  return useMeCache(currentAuthorization);
+}
+
+const useActorId = () => useMeCache(currentActorId);
+
+function useMeCache(read: (client: QueryClient) => string | null): string | null {
   const client = useQueryClient();
   const subscribe = useCallback(
     (notify: () => void) =>
@@ -52,8 +61,11 @@ export function useAuthorizationKey(): string | null {
       }),
     [client],
   );
-  return useSyncExternalStore(subscribe, () => currentAuthorization(client));
+  return useSyncExternalStore(subscribe, () => read(client));
 }
+
+const currentActorId = (client: QueryClient) =>
+  client.getQueryData<MeResponse>(["me"])?.data.id ?? null;
 
 function currentAuthorization(client: QueryClient): string | null {
   const me = client.getQueryData<MeResponse>(["me"]);
@@ -61,11 +73,11 @@ function currentAuthorization(client: QueryClient): string | null {
 }
 
 /** 404 termasuk, karena data di luar cakupan dijawab sama dengan data yang tidak ada. */
-const isAccessError = (error: unknown) =>
+export const isAccessError = (error: unknown) =>
   error instanceof ApiError && [401, 403, 404].includes(error.status);
 
 /** Membaca data pribadi, dan membuang data lamanya dari cache bila server menolak akses. */
-function usePrivateRead() {
+export function usePrivateRead() {
   const client = useQueryClient();
   return async <T>(queryKey: QueryKey, read: () => Promise<T>): Promise<T> => {
     try {
@@ -117,7 +129,7 @@ export function useConsultant(id: string) {
   const read = usePrivateRead();
   return useQuery({
     ...PRIVATE_DATA,
-    queryKey: [...CONSULTANTS, "detail", authorization, id],
+    queryKey: [...DETAIL, authorization, id],
     queryFn: ({ queryKey, signal }) =>
       read(queryKey, () =>
         apiGet(`/consultants/${encodeURIComponent(id)}`, consultantDetailResponseSchema, {
@@ -182,46 +194,90 @@ export function useCities(province: string) {
   });
 }
 
+/** Kelompok kejadian yang sama untuk semua penulisan. */
+type WriteOptions<Input, Result> = {
+  send: (input: Input, headers: Record<string, string>) => Promise<Result>;
+  onSuccess?: () => Promise<unknown>;
+  onSettled?: (error: Error | null) => void;
+};
+
 /**
- * Payload dengan `userId` menautkan akun yang dipilih; selain itu membuat akun baru.
+ * Semua penulisan data konsultan lewat sini.
  *
  * Cookie sesi dipakai bersama semua tab, jadi akun bisa berganti di tab lain tanpa diketahui tab
- * ini. Karena itu `/me` diperiksa sekali tepat sebelum menyimpan, dan isian milik akun sebelumnya
- * tidak dikirim atas nama akun yang baru.
+ * ini. Setiap penulisan menyebut pengguna yang membuka layarnya, dan server menolaknya (409
+ * `CONFLICT`) bila yang masuk orang lain. `/me` lalu dimuat ulang, sehingga isian dan cache milik
+ * pengguna sebelumnya dibuang.
  */
-export function useAddConsultant() {
+export function useConsultantWrite<Input, Result>(options: WriteOptions<Input, Result>) {
   const client = useQueryClient();
   const authorization = useAuthorizationKey();
+  const actorId = useActorId();
   const mutation = useMutation({
-    mutationFn: async (input: CreateConsultant | LinkConsultant) => {
-      const me = await apiGet("/me", meResponseSchema);
-      if (authorizationKeyOf(me.data) !== authorization) {
-        // Mengosongkan formulir dan membuang cache pribadi, seperti perubahan akun lainnya.
-        client.setQueryData(["me"], me);
-        throw new ApiError("Akun atau izin Anda berubah. Isi formulir lagi.", 409, "AUTH_CHANGED");
-      }
-      return apiSend(
-        "POST",
-        "userId" in input ? "/consultants/link" : "/consultants",
-        input,
-        createdConsultantResponseSchema,
-      );
+    mutationFn: (input: Input) => options.send(input, { [EXPECTED_ACTOR_HEADER]: actorId ?? "" }),
+    onSuccess: () => options.onSuccess?.(),
+    onError: async (error) => {
+      const me = { queryKey: ["me"], exact: true };
+      if (isAccessError(error)) void client.invalidateQueries(me);
+      // Ditunggu, supaya layar milik pengguna lama sudah dibuang sebelum hasilnya ditangani.
+      if (error instanceof ApiError && error.code === "CONFLICT")
+        await client.invalidateQueries(me);
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: LIST }),
-    onError: (error) => {
-      if (isAccessError(error)) void client.invalidateQueries({ queryKey: ["me"], exact: true });
-    },
-    // Juga saat gagal, supaya versi akun terbaru langsung terlihat. Setelah ditolak, daftar lama
-    // dikosongkan dulu dan baru terisi oleh jawaban baru.
     // Tidak ditunggu, supaya pesannya tidak tertahan oleh pemuatan daftar.
-    onSettled: (_data, error) => {
-      if (isAccessError(error)) void client.resetQueries({ queryKey: LINKABLE });
-      else void client.invalidateQueries({ queryKey: LINKABLE });
-    },
+    onSettled: (_data, error) => options.onSettled?.(error),
   });
   return {
     ...mutation,
     /** False bila pengguna atau izin sudah berganti atau keluar: jawabannya bukan untuk layar ini. */
     isCurrent: () => authorization !== null && currentAuthorization(client) === authorization,
   };
+}
+
+/** Payload dengan `userId` menautkan akun yang dipilih; selain itu membuat akun baru. */
+export function useAddConsultant() {
+  const client = useQueryClient();
+  return useConsultantWrite({
+    send: (input: CreateConsultant | LinkConsultant, headers) =>
+      apiSend(
+        "POST",
+        "userId" in input ? "/consultants/link" : "/consultants",
+        input,
+        createdConsultantResponseSchema,
+        headers,
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: LIST }),
+    // Juga saat gagal, supaya versi akun terbaru langsung terlihat. Setelah ditolak, daftar lama
+    // dikosongkan dulu dan baru terisi oleh jawaban baru.
+    onSettled: (error) => {
+      if (isAccessError(error)) void client.resetQueries({ queryKey: LINKABLE });
+      else void client.invalidateQueries({ queryKey: LINKABLE });
+    },
+  });
+}
+
+export type ConsultantChange =
+  { kind: "update"; input: UpdateConsultant } | { kind: "archive" | "restore"; version: number };
+
+/** Mengubah, mengarsipkan, atau memulihkan satu profil. */
+export function useChangeConsultant(id: string) {
+  const client = useQueryClient();
+  const path = `/consultants/${encodeURIComponent(id)}`;
+  return useConsultantWrite({
+    send: (change: ConsultantChange, headers) =>
+      change.kind === "update"
+        ? apiSend("PATCH", path, change.input, consultantVersionResponseSchema, headers)
+        : apiSend(
+            "POST",
+            `${path}/${change.kind}`,
+            { version: change.version },
+            consultantVersionResponseSchema,
+            headers,
+          ),
+    // Rincian ditunggu, supaya tindakan berikutnya sudah memakai versi terbaru.
+    onSuccess: () => client.invalidateQueries({ queryKey: DETAIL }),
+    onSettled: (error) => {
+      void client.invalidateQueries({ queryKey: LIST });
+      if (error) void client.invalidateQueries({ queryKey: DETAIL });
+    },
+  });
 }

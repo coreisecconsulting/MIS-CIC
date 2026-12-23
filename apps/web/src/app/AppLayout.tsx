@@ -1,13 +1,17 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Outlet } from "react-router";
 import { Brand } from "@/components/atoms/Brand";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { AccountMenu } from "@/components/organisms/AccountMenu";
 import { DashboardLayout } from "@/components/templates/DashboardLayout";
 import { ApiError } from "@/lib/api-client";
-import { useLogout, useMe } from "@/session/session";
+import { useCan, useLogout, useMe } from "@/session/session";
 import { MainNav } from "./MainNav";
 import { useNavigation } from "./navigation";
+
+const AvailabilitySwitch = lazy(
+  () => import("../features/consultants/own-profile/AvailabilitySwitch"),
+);
 
 /**
  * Proses keluar dipegang komponen kecil ini, bukan `AppLayout`. Bila dipegang `AppLayout`,
@@ -30,6 +34,7 @@ function Account({ name }: { name: string }) {
 export function AppLayout() {
   const me = useMe();
   const items = useNavigation();
+  const can = useCan();
 
   if (me.isPending) {
     return (
@@ -54,7 +59,16 @@ export function AppLayout() {
       brand={<Brand />}
       compactBrand={<Brand variant="mark" />}
       navigation={<MainNav items={items} />}
-      account={<Account name={me.data.name} />}
+      account={
+        <div className="flex items-center gap-2.5">
+          {can("consultants.manage", "own") && (
+            <Suspense fallback={null}>
+              <AvailabilitySwitch />
+            </Suspense>
+          )}
+          <Account name={me.data.name} />
+        </div>
+      }
     >
       <Suspense fallback={<p role="status">Memuat halaman…</p>}>
         <Outlet />

@@ -1,9 +1,10 @@
+import { EXPECTED_ACTOR_HEADER } from "@cic/contracts";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/query-client";
-import { denied, openApp } from "../../../test/render-app";
+import { denied, meData, openApp } from "../../../test/render-app";
 
 // Regresi tinjauan ulang keamanan PR #34 (NO-GO pada b0fe479, 23 Desember 2026).
 
@@ -13,7 +14,7 @@ const farhan = { id: "u9", name: "Farhan", email: EMAIL, status: "active", versi
 
 type Answer = Response | Promise<Response>;
 const json = (data: unknown) => Response.json({ data });
-const me = (id: string, permissions = MANAGER) => json({ id, name: `Pengguna ${id}`, permissions });
+const me = (id: string, permissions = MANAGER) => json(meData(id, `Pengguna ${id}`, permissions));
 const page = () => Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 } });
 const created = () => Response.json({ data: { id: "c1", code: "CIC-K-0001" } }, { status: 201 });
 const later = () => {
@@ -23,6 +24,11 @@ const later = () => {
   });
   return { promise, answer: (response: Response) => act(async () => answer(response)) };
 };
+
+/** Pengguna yang disebut penulisan terakhir, seperti yang diperiksa server. */
+const expectedActor = () =>
+  new Headers(vi.mocked(fetch).mock.calls.at(-1)?.[1]?.headers).get(EXPECTED_ACTOR_HEADER);
+const otherUser = () => denied(409, "CONFLICT", "Akun yang masuk sudah berganti.");
 
 /** `server` bisa diganti di tengah test, seperti sesi atau izin yang berubah di tempat lain. */
 async function openLinking() {
@@ -101,7 +107,8 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
   it("pengguna lain dengan izin sama: formulir kosong dan akun harus dipilih lagi", async () => {
     const { client, server } = await openLinking();
     await pick();
-    await fillProfile();
+    await userEvent.click(screen.getByLabelText("Nama panggilan"));
+    await userEvent.paste("Farhan P");
     server.me = () => me("b");
     await refresh(client, "me");
 
@@ -130,17 +137,23 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
     expect(screen.queryByRole("dialog") !== null).toBe(open);
   });
 
-  it("pengguna berganti di tab lain: simpan tidak terkirim atas nama pengguna baru", async () => {
-    const { client, server } = await openLinking();
+  it("pengguna berganti di tab lain: server bisa menolak, lalu formulir dikosongkan", async () => {
+    const { client, router, server } = await openLinking();
     await pick();
     await fillProfile();
     // Tab ini belum tahu: tidak ada yang memuat ulang /me sebelum tombol Simpan ditekan.
     server.me = () => me("b");
+    let actor: string | null = null;
+    server.link = () => {
+      actor = expectedActor();
+      return actor === "b" ? created() : otherUser();
+    };
     await save();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-    expect(links()).toHaveLength(0);
+    expect(await screen.findByText(/formulir dikosongkan/)).toBeTruthy();
+    // Penulisan menyebut pengguna yang mengisi formulir, bukan yang sekarang masuk.
+    expect(actor).toBe("a");
+    expect(router.state.location.pathname).toBe("/app/konsultan");
     expectNoAccount(client);
-    expect(screen.getByText(/formulir dikosongkan/)).toBeTruthy();
   });
 
   it("jawaban simpan yang terlambat tidak mengubah layar pengguna baru", async () => {
@@ -275,17 +288,14 @@ describe("MEDIUM: daftar akun tidak bertahan setelah akses ditolak", () => {
   });
 });
 
-it("alur penautan yang berhak tetap berjalan, dengan satu pemeriksaan /me saat menyimpan", async () => {
+it("alur penautan yang berhak tetap berjalan, dan menyebut pengguna yang mengisinya", async () => {
   const { router } = await openLinking();
   await pick();
   expect(screen.getByText(CHOSEN).textContent).toContain(EMAIL);
   await fillProfile();
-  const meCalls = () =>
-    vi.mocked(fetch).mock.calls.filter(([url]) => String(url) === "/api/v1/me").length;
-  const before = meCalls();
   await save();
   await waitFor(() => expect(router.state.location.pathname).toBe("/app/konsultan/c1"));
   expect(links()).toHaveLength(1);
   expect(JSON.parse(String(links()[0]?.[1]?.body))).toMatchObject({ userId: "u9", userVersion: 3 });
-  expect(meCalls()).toBeGreaterThan(before);
+  expect(new Headers(links()[0]?.[1]?.headers).get(EXPECTED_ACTOR_HEADER)).toBe("a");
 });

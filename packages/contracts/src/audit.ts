@@ -16,6 +16,9 @@ export const auditActionSchema = z.enum([
   "master-option.reordered",
   "consultant.created",
   "consultant.linked",
+  "consultant.updated",
+  "consultant.archived",
+  "consultant.restored",
 ]);
 export type AuditAction = z.infer<typeof auditActionSchema>;
 

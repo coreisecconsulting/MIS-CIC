@@ -67,6 +67,7 @@ export const consultantVersionSchema = z.strictObject({ version });
 export const consultantAvailabilitySchema = consultantVersionSchema.extend({
   isAvailable: z.boolean(),
 });
+export type ConsultantAvailability = z.infer<typeof consultantAvailabilitySchema>;
 
 const changes = (value: { version: number }) =>
   Object.entries(value).some(([key, entry]) => key !== "version" && entry !== undefined);
@@ -146,8 +147,26 @@ export const privateConsultantSchema = ownConsultantSchema.extend({
 export const consultantDetailSchema = z.union([detail, privateConsultantSchema]);
 export type ConsultantDetail = z.infer<typeof consultantDetailSchema>;
 export type OwnConsultant = z.infer<typeof ownConsultantSchema>;
+/** Null bila akun ini belum punya profil konsultan. Tidak pernah memuat catatan internal. */
+export const ownConsultantResponseSchema = z.strictObject({ data: ownConsultantSchema.nullable() });
 export type PrivateConsultant = z.infer<typeof privateConsultantSchema>;
 export const consultantDetailResponseSchema = z.strictObject({ data: consultantDetailSchema });
+
+/**
+ * Header wajib pada setiap penulisan data konsultan: ID pengguna yang membuka layarnya. Server
+ * menolak dengan 409 `CONFLICT` bila berbeda dari pengguna yang sedang masuk.
+ */
+export const EXPECTED_ACTOR_HEADER = "X-Expected-Actor";
+
+/** Jawaban setelah diubah, diarsipkan, atau dipulihkan. */
+export const consultantVersionResultSchema = consultantSummarySchema.pick({
+  id: true,
+  version: true,
+});
+export type ConsultantVersion = z.infer<typeof consultantVersionResultSchema>;
+export const consultantVersionResponseSchema = z.strictObject({
+  data: consultantVersionResultSchema,
+});
 
 /** Jawaban setelah dibuat atau ditautkan. Rinciannya dibaca terpisah, sesuai izin kolom pembaca. */
 export const createdConsultantSchema = consultantSummarySchema.pick({ id: true, code: true });

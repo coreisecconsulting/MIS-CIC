@@ -9,8 +9,19 @@ import { ToastProvider } from "@/components/molecules/Toast";
 /** Jawaban palsu per `METHOD /alamat`, tanpa bagian setelah tanda tanya. */
 export type Replies = Record<string, () => Response | Promise<Response>>;
 
+/** Izin ditulis `nama` untuk cakupan all, atau `nama:own`. */
+export const meData = (id: string, name: string, grants: readonly string[]) => {
+  const scopes = Object.fromEntries(
+    grants.map((grant) => {
+      const [permission = "", scope = "all"] = grant.split(":");
+      return [permission, scope];
+    }),
+  );
+  return { id, name, permissions: Object.keys(scopes), scopes };
+};
+
 export const signedIn = (...permissions: string[]): Replies => ({
-  "GET /api/v1/me": () => Response.json({ data: { id: "u1", name: "Alya", permissions } }),
+  "GET /api/v1/me": () => Response.json({ data: meData("u1", "Alya", permissions) }),
 });
 
 /** `client` diisi bila test perlu memeriksa atau memuat ulang cache. */

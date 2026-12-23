@@ -1,10 +1,11 @@
-import type { Permission } from "@cic/contracts";
+import type { Permission, Scope } from "@cic/contracts";
 import {
   Activity,
   History,
   House,
   ListChecks,
   type LucideIcon,
+  UserRound,
   Users,
   UsersRound,
 } from "lucide-react";
@@ -16,12 +17,20 @@ export type NavigationItem = {
   icon: LucideIcon;
   /** Menu hanya tampil untuk yang punya izin ini. Pasang izin yang sama di routes.tsx. */
   permission?: Permission;
+  /** Bila diisi, cakupan izinnya harus tepat ini. */
+  scope?: Scope;
 };
 
 /** Menu ditambahkan bersama fiturnya, supaya tidak ada menu yang mengarah ke halaman kosong. */
 export const navigation: NavigationItem[] = [
   { to: "/app", label: "Beranda", icon: House },
-  { to: "/app/konsultan", label: "Konsultan", icon: UsersRound, permission: "consultants.read" },
+  {
+    to: "/app/konsultan",
+    label: "Konsultan",
+    icon: UsersRound,
+    permission: "consultants.read",
+    scope: "all",
+  },
   { to: "/app/pengguna", label: "Pengguna", icon: Users, permission: "users.manage" },
   {
     to: "/app/kategori",
@@ -36,6 +45,13 @@ export const navigation: NavigationItem[] = [
     permission: "audit-logs.read",
   },
   { to: "/app/status", label: "Status", icon: Activity },
+  {
+    to: "/app/profil",
+    label: "Profil",
+    icon: UserRound,
+    permission: "consultants.manage",
+    scope: "own",
+  },
 ];
 
 /**
@@ -44,7 +60,7 @@ export const navigation: NavigationItem[] = [
  */
 export function useNavigation(): NavigationItem[] {
   const can = useCan();
-  return navigation.filter(({ permission }) => !permission || can(permission));
+  return navigation.filter(({ permission, scope }) => !permission || can(permission, scope));
 }
 
 /** Bilah bawah di HP memuat empat menu. Bila lebih, sisanya dibuka lewat tombol Lainnya. */

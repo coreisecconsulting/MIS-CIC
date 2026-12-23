@@ -14,10 +14,14 @@
 | Tindakan | Izin yang wajib |
 |---|---|
 | Membuat konsultan dengan akun baru | `consultants.manage` scope all **dan** `consultants.private.read` scope all, karena isinya memuat kontak |
+| Mengubah WA, link rapat, catatan, atau pilihan landing (T4) | `consultants.manage` scope all **dan** `consultants.private.read` scope all; kolom lain cukup `consultants.manage` scope all |
+| Mengarsipkan dan memulihkan (T4) | `consultants.manage` scope all |
 | Pilihan formulir (`GET /consultants/form-options`) | `consultants.manage` scope all; hanya pilihan aktif empat kelompok yang dipakai formulir |
 | Pilihan filter daftar (`GET /consultants/filter-options`) | `consultants.read` scope all; hanya `id`, kelompok, dan nama dari asal kelas dan expertise yang aktif |
 
-**Keputusan T3 (pemilik proyek, 23 Desember 2026):** `/me` boleh mengirim cakupan setiap izin milik pengguna itu sendiri, dikerjakan di T5. Sampai saat itu, menu Konsultan yang juga tampil untuk peran Konsultan diterima sementara; server tetap menolak daftarnya (403).
+**Keputusan T3 (pemilik proyek, 23 Desember 2026):** `/me` boleh mengirim cakupan setiap izin milik pengguna itu sendiri, dikerjakan di T5. **Sudah dibuat di T5:** `/me` mengirim `scopes`, menu Konsultan hanya untuk cakupan `all`, dan menu Profil hanya untuk `consultants.manage` cakupan `own`. Server tetap memeriksa semuanya sendiri.
+
+**Profil sendiri (T5):** pemilik ditentukan dari sesi, tidak pernah dari input. Konsultan mengubah panggilan, domisili, aktivitas, WA, link rapat, dan ketersediaannya; tidak pernah menerima catatan internal. Cakupan `all` tidak membuka profil orang lain lewat alamat ini.
 
 `is_hidden_on_landing = false` bukan persetujuan publikasi. Publikasi profil konsultan tetap nonaktif sampai Q-04 diputuskan.
 

@@ -1,4 +1,3 @@
-import type { OptionSet } from "@cic/contracts";
 import { drizzle } from "drizzle-orm/d1";
 import type { Actor } from "../../../kernel/actor";
 import { BusinessRuleError, ValidationError } from "../../../kernel/app-error";
@@ -21,29 +20,9 @@ import type {
 import type { AccountCandidate, Consultant } from "../domain/consultant";
 import type { ConsultantReferences, ConsultantSelection } from "../domain/selection";
 import { consultantOptions, consultantServiceAreas } from "./consultants.schema";
+import { OPTIONS_STILL_VALID, wantedOptions } from "./option-guard";
 
 const SEQUENCE = "consultant";
-
-/**
- * Benar bila setiap pilihan masih aktif dan di kelompok yang benar **saat batch berjalan**. Tanpa
- * ini, pilihan yang dinonaktifkan di antara validasi dan penyimpanan tetap ikut tersimpan. Kota
- * dan provinsi tidak perlu: isinya hanya berubah lewat migration dan dijaga foreign key.
- */
-const OPTIONS_STILL_VALID = `NOT EXISTS (
-  SELECT 1 FROM json_each(?) AS wanted
-  LEFT JOIN master_options o ON o.id = json_extract(wanted.value, '$.id')
-    AND o.set_key = json_extract(wanted.value, '$.set') AND o.is_active = 1
-  WHERE o.id IS NULL)`;
-
-function wantedOptions(draft: ConsultantDraft): string {
-  const inSet = (set: OptionSet, ids: readonly string[]) => ids.map((id) => ({ id, set }));
-  return JSON.stringify([
-    ...inSet("class_origin", [draft.classOriginOptionId]),
-    ...inSet("batch", [draft.cohortOptionId]),
-    ...inSet("expertise", draft.expertiseIds),
-    ...inSet("business_sector", draft.businessSectorIds),
-  ]);
-}
 
 /** Pernyataan insert banyak baris dipecah supaya parameter per pernyataan tetap di bawah 100. */
 const ROWS_PER_INSERT = 40;

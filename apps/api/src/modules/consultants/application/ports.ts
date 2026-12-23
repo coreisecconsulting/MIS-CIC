@@ -5,9 +5,11 @@ import type {
   ConsultantListQuery,
   ConsultantSummary,
   LinkableUser,
+  OwnConsultant,
   Page,
 } from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
+import type { EditableField } from "../domain/changes";
 import type { AccountCandidate, Consultant } from "../domain/consultant";
 import type { ConsultantReferences, ConsultantSelection } from "../domain/selection";
 
@@ -32,6 +34,8 @@ export interface ConsultantListReader {
 /** Baca untuk layar. Hak atas kolom pribadi diputuskan use case; tanpa hak, kolomnya tidak dibaca. */
 export interface ConsultantScreenReader {
   findDetail(id: string, access: { includePrivate: boolean }): Promise<ConsultantDetail | null>;
+  /** Profil milik akun ini, dengan kontaknya tetapi tanpa kolom khusus pengelola. */
+  findOwn(userId: string): Promise<OwnConsultant | null>;
   /** Akun internal tanpa profil, paling banyak 20 baris. */
   listLinkableUsers(q: string, access: { includeEmail: boolean }): Promise<LinkableUser[]>;
   listFormOptions(): Promise<ConsultantFormOption[]>;
@@ -57,6 +61,25 @@ export type AccountChoice =
       account: { id: string; name: string; email: string; phoneE164: string | null };
     }
   | { kind: "existing"; userId: string; userVersion: number };
+
+export type ConsultantUpdate = {
+  current: Consultant;
+  next: Consultant;
+  /** Kolom profil yang berubah, untuk audit. */
+  fields: readonly EditableField[];
+  /** Disimpan di akun lewat identity. */
+  contact: { name?: string; phoneE164?: string };
+};
+
+/** Setiap metode atomik, dan gagal dengan StaleVersionError bila profilnya sudah berubah. */
+export interface ConsultantEditor {
+  update(update: ConsultantUpdate, actor: Actor, at: number): Promise<void>;
+  setArchived(
+    target: { id: string; version: number; archived: boolean },
+    actor: Actor,
+    at: number,
+  ): Promise<void>;
+}
 
 export interface ConsultantWriter {
   /**
