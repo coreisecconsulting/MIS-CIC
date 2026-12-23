@@ -13,7 +13,7 @@ Endpoint memakai awalan `/api/v1`. Fase mengikuti [IMPLEMENTATION_ROADMAP](../06
 | FR-AUD-01 | audit | audit_logs | `/admin/audit-logs` | 2 | TC-AUDIT |
 | FR-CON-01, 04 | consultants | consultants, consultant_options | `/consultants` | 3 | TC-CRUD, TC-AUTHZ |
 | FR-CON-02 | consultants | import_jobs | `/consultants/imports`, `/consultants/export` | 3 | TC-IMPORT |
-| FR-CON-03 | consultants | consultants | `/me/availability-status` | 3, 11 | TC-JOB |
+| FR-CON-03 | consultants | consultants | `/me/consultant-profile/availability` | 3, 11 | TC-JOB |
 | FR-CON-05 | master-data | saved_filters | `/me/saved-filters` | 11 | TC-CRUD |
 | FR-CON-06 | projects | tidak ada tabel baru | `/projects/candidates` | opsional | - |
 | FR-MEM-01 | clients | members, consent_records | `/public/members` | 4 | TC-AUTH, TC-DUP |
@@ -68,7 +68,7 @@ Menghubungkan layar di [PROTOTYPE_ANALYSIS](../07-prototype/PROTOTYPE_ANALYSIS.m
 | C-04 Detail konsultan | FR-CON-01, 03 | consultants | `GET /consultants/{id}`*, `PATCH /consultants/{id}`* | consultants | Database Konsultan; field WA dan email | 3 |
 | C-05 Impor, ekspor | FR-CON-02 | consultants | `/consultants/imports`, `/consultants/export` | import_jobs, audit_logs | Ekspor data konsultan | 3 |
 | C-06 Galeri foto | FR-CON-04 | consultants | `GET /consultants/photos`* | consultants, files | Database Konsultan | 11 |
-| K-02 Sakelar Bersedia | FR-CON-03 | consultants | `/me/availability-status` | consultants | Profil konsultan (pemilik) | 3 |
+| K-02 Sakelar Bersedia | FR-CON-03 | consultants | `/me/consultant-profile/availability` | consultants | Profil konsultan (pemilik) | 3 |
 | K-07 Profil, foto | FR-CON-04 | consultants | `GET /me/consultant-profile`*, `PUT /me/photo`* | consultants, files | Profil konsultan (pemilik) | 3 |
 | C-07, K-03 Verifikasi | FR-ASG-01, 03, FR-QA-01 | assignments | `/assignments`, `/assignments/{id}/transitions`, `/submissions/{id}/review` | assignments, assessment_submissions, qa_reviews | Progres Verifikasi; Persetujuan QA | 7 |
 | C-08 Penugasan baru | FR-ASG-01 | assignments | `POST /projects/{code}/assignments`* | assignments, assignment_members | Progres Verifikasi | 7 |

@@ -67,6 +67,7 @@ export const consultantVersionSchema = z.strictObject({ version });
 export const consultantAvailabilitySchema = consultantVersionSchema.extend({
   isAvailable: z.boolean(),
 });
+export type ConsultantAvailability = z.infer<typeof consultantAvailabilitySchema>;
 
 const changes = (value: { version: number }) =>
   Object.entries(value).some(([key, entry]) => key !== "version" && entry !== undefined);
@@ -146,6 +147,8 @@ export const privateConsultantSchema = ownConsultantSchema.extend({
 export const consultantDetailSchema = z.union([detail, privateConsultantSchema]);
 export type ConsultantDetail = z.infer<typeof consultantDetailSchema>;
 export type OwnConsultant = z.infer<typeof ownConsultantSchema>;
+/** Null bila akun ini belum punya profil konsultan. Tidak pernah memuat catatan internal. */
+export const ownConsultantResponseSchema = z.strictObject({ data: ownConsultantSchema.nullable() });
 export type PrivateConsultant = z.infer<typeof privateConsultantSchema>;
 export const consultantDetailResponseSchema = z.strictObject({ data: consultantDetailSchema });
 

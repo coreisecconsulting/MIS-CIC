@@ -106,7 +106,7 @@ Resource di luar scope dijawab **404**, agar orang tidak bisa menebak data mana 
 | Data pribadi tertinggal di memori browser | Lihat "Data pribadi di browser" di bawah |
 | Pilihan tersembunyi ikut terkirim | Akun yang akan ditautkan dilepas saat pencarian, cara pembuatan, atau versinya berubah, dan namanya tampil di dekat tombol Simpan. Server tetap memeriksa versi akun |
 
-**Data pribadi di browser.** Berlaku untuk query TanStack yang berisi data pribadi, saat ini daftar dan rincian konsultan serta daftar akun yang bisa ditautkan:
+**Data pribadi di browser.** Berlaku untuk query TanStack yang berisi data pribadi, saat ini profil sendiri, daftar dan rincian konsultan, serta daftar akun yang bisa ditautkan:
 
 - Kunci cache memuat ID pengguna dan izinnya, `staleTime` dan `gcTime` 0, serta `meta: { sensitive: true }`. Data diperiksa ulang setiap dibuka dan saat jendela kembali difokus, dan tidak disimpan setelah ditutup. Tidak ada polling.
 - Saat `/me` menunjukkan pengguna atau izin lain, atau sesi berakhir, semua query `sensitive` dibuang dan permintaan yang berjalan dibatalkan (`apps/web/src/app/query-client.ts`).
@@ -114,7 +114,8 @@ Resource di luar scope dijawab **404**, agar orang tidak bisa menebak data mana 
 - Daftar akun yang bisa ditautkan hanya tampil dari jawaban terakhir yang berhasil. Bila pemuatan ulang gagal, daftar dan pilihannya dilepas; setelah akses pulih, akun dipilih lagi dari jawaban baru. Hasil pencarian sebelumnya tidak dipertahankan selagi memuat.
 - Formulir konsultan terikat pada pengguna dan izinnya (`useAuthorizationKey`). Bila salah satunya berganti, walau izinnya sama persis, atau pengguna keluar, seluruh isian dan akun terpilih dibuang, dan jawaban yang terlambat diabaikan.
 - Akun bisa berganti di tab lain tanpa diketahui tab ini. Karena itu setiap penulisan data konsultan menyebut pengguna yang membuka layarnya di header `X-Expected-Actor`. Server membandingkannya dengan aktor dari request yang sama sebelum menyimpan, dan menolak dengan 409 `CONFLICT` bila berbeda atau tidak ada. Tidak ada jeda antara pemeriksaan dan penyimpanan. Header ini bukan pengganti login atau izin.
-- Batasnya: panel yang sedang terbuka tetap menampilkan data sampai ada permintaan berikutnya (fokus jendela, muat ulang, atau tindakan lain). `/me` mengirim nama izin tanpa cakupan, jadi perubahan cakupan saja baru diketahui dari jawaban server.
+- Di Profil Saya (T5), isian dibuang begitu penolakan `CONFLICT` diterima, sebelum `/me` dimuat ulang, dan tidak pernah dikirim ulang sendiri. Formulir hanya terbuka lagi lewat tombol, setelah pengguna yang masuk diperiksa ulang.
+- Batasnya: panel yang sedang terbuka tetap menampilkan data sampai ada permintaan berikutnya (fokus jendela, muat ulang, atau tindakan lain). Sejak T5 `/me` mengirim cakupan izin, jadi perubahan cakupan ikut membuang data lama.
 | Data bocor lewat log | Log tidak memuat body, email, nomor WA, atau token |
 
 **Rate limiting.** Binding Rate Limiting Workers menghitung per lokasi Cloudflare dan hasilnya perkiraan. Itu cukup untuk menahan penyalahgunaan, tetapi bukan batas keras. Ketersediaannya pada Free Plan **unverified**; halaman resminya tidak menyebut plan. Cadangannya adalah satu aturan rate limiting di tingkat domain atau penghitung di D1. Kunci yang dipakai adalah ID pengguna; IP hanya untuk endpoint publik.

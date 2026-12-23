@@ -42,7 +42,14 @@ export function createIdentityRoutes(services: (env: Env) => IdentityServices): 
   return new Hono<HttpEnv>()
     .get("/me", (c) => {
       const { userId, name, permissions } = c.get("actor");
-      const body: MeResponse = { data: { id: userId, name, permissions: [...permissions.keys()] } };
+      const body: MeResponse = {
+        data: {
+          id: userId,
+          name,
+          permissions: [...permissions.keys()],
+          scopes: Object.fromEntries(permissions),
+        },
+      };
       return c.json(body);
     })
     .get("/me/sessions", validate("query", sessionQuerySchema), async (c) =>

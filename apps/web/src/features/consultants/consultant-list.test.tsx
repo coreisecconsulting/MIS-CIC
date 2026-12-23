@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/query-client";
-import { denied, openApp, type Replies, signedIn } from "../../../test/render-app";
+import { denied, meData, openApp, type Replies, signedIn } from "../../../test/render-app";
 
 const READER = ["consultants.read"];
 const MANAGER = [...READER, "consultants.manage", "consultants.private.read"];
@@ -163,7 +163,7 @@ describe("daftar tidak tertinggal setelah hak akses berubah", () => {
     let me = { id: "u1", permissions: MANAGER };
     let hold = false;
     const { client } = open("/app/konsultan?q=rahasia.test", MANAGER, {
-      "GET /api/v1/me": () => Response.json({ data: { name: "Alya", ...me } }),
+      "GET /api/v1/me": () => Response.json({ data: meData(me.id, "Alya", me.permissions) }),
       "GET /api/v1/consultants": () =>
         hold
           ? new Promise<Response>(() => {})

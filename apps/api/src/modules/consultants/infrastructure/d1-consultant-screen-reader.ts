@@ -3,6 +3,7 @@ import type {
   ConsultantFormOption,
   LinkableUser,
   OptionSet,
+  OwnConsultant,
 } from "@cic/contracts";
 import type { ConsultantScreenReader } from "../application/ports";
 
@@ -12,14 +13,28 @@ const LINKABLE_LIMIT = 20;
 export class D1ConsultantScreenReader implements ConsultantScreenReader {
   constructor(private readonly db: D1Database) {}
 
-  /** Profil, pilihan, dan wilayah tugas dalam satu batch. */
   async findDetail(
     id: string,
     { includePrivate }: { includePrivate: boolean },
   ): Promise<ConsultantDetail | null> {
-    const privateColumns = includePrivate
-      ? `, u.email, u.phone_e164, c.personal_meeting_url, c.internal_notes, c.is_hidden_on_landing`
-      : "";
+    const found = await this.#find("id", id, includePrivate ? CONTACT + INTERNAL : "");
+    if (!found || !includePrivate) return found?.detail ?? null;
+    return {
+      ...found.detail,
+      ...contactOf(found.row),
+      internalNotes: found.row.internal_notes,
+      isHiddenOnLanding: found.row.is_hidden_on_landing === 1,
+    };
+  }
+
+  async findOwn(userId: string): Promise<OwnConsultant | null> {
+    const found = await this.#find("user_id", userId, CONTACT);
+    return found && { ...found.detail, ...contactOf(found.row) };
+  }
+
+  /** Profil, pilihan, dan wilayah tugas dalam satu batch. Hanya `columns` yang ikut dibaca. */
+  async #find(key: "id" | "user_id", value: string, columns: string) {
+    const target = `(SELECT id FROM consultants WHERE ${key} = ?)`;
     const [profile, options, areas] = await this.db.batch<Record<string, unknown>>([
       this.db
         .prepare(
@@ -28,30 +43,30 @@ export class D1ConsultantScreenReader implements ConsultantScreenReader {
              c.class_origin_option_id, origin.label AS class_origin_label,
              c.cohort_option_id, cohort.label AS cohort_label,
              c.current_activity, c.joined_on, c.is_available, c.archived_at,
-             c.version${privateColumns}
+             c.version${columns}
            FROM consultants c
            JOIN users u ON u.id = c.user_id
            JOIN cities ci ON ci.code = c.city_code
            JOIN provinces p ON p.code = ci.province_code
            JOIN master_options origin ON origin.id = c.class_origin_option_id
            JOIN master_options cohort ON cohort.id = c.cohort_option_id
-           WHERE c.id = ? LIMIT 1`,
+           WHERE c.${key} = ? LIMIT 1`,
         )
-        .bind(id),
+        .bind(value),
       this.db
         .prepare(
           `SELECT o.id, o.set_key, o.label FROM consultant_options co
            JOIN master_options o ON o.id = co.option_id
-           WHERE co.consultant_id = ? ORDER BY o.sort_order, o.id LIMIT 100`,
+           WHERE co.consultant_id = ${target} ORDER BY o.sort_order, o.id LIMIT 100`,
         )
-        .bind(id),
+        .bind(value),
       this.db
         .prepare(
           `SELECT p.code, p.name FROM consultant_service_areas a
            JOIN provinces p ON p.code = a.province_code
-           WHERE a.consultant_id = ? ORDER BY p.sort_order, p.code LIMIT 60`,
+           WHERE a.consultant_id = ${target} ORDER BY p.sort_order, p.code LIMIT 60`,
         )
-        .bind(id),
+        .bind(value),
     ]);
     const row = profile?.results[0] as DetailRow | undefined;
     if (!row) return null;
@@ -85,15 +100,7 @@ export class D1ConsultantScreenReader implements ConsultantScreenReader {
       archivedAt: row.archived_at === null ? null : new Date(row.archived_at).toISOString(),
       version: row.version,
     };
-    if (!includePrivate) return detail;
-    return {
-      ...detail,
-      email: row.email,
-      phoneE164: row.phone_e164,
-      personalMeetingUrl: row.personal_meeting_url,
-      internalNotes: row.internal_notes,
-      isHiddenOnLanding: row.is_hidden_on_landing === 1,
-    };
+    return { row, detail };
   }
 
   /** Tanpa hak atas email, pencarian juga tidak mencocokkan email. Index: ix_users_realm_name. */
@@ -129,9 +136,19 @@ export class D1ConsultantScreenReader implements ConsultantScreenReader {
   }
 }
 
+/** Kolom kontak, dan kolom khusus pengelola yang tidak pernah dibaca untuk pemilik profil. */
+const CONTACT = ", u.email, u.phone_e164, c.personal_meeting_url";
+const INTERNAL = ", c.internal_notes, c.is_hidden_on_landing";
+
+const contactOf = (row: DetailRow) => ({
+  email: row.email,
+  phoneE164: row.phone_e164,
+  personalMeetingUrl: row.personal_meeting_url,
+});
+
 type OptionRow = { id: string; set_key: string; label: string };
 
-/** Kolom pribadi hanya ada di hasil bila `includePrivate`. */
+/** Kolom kontak dan pengelola hanya ada bila diminta lewat `columns`. */
 type DetailRow = {
   id: string;
   code: string;

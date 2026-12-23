@@ -66,6 +66,7 @@ describe("login Google", () => {
       id: "ana",
       name: "Nama ana",
       permissions: expect.arrayContaining(["users.manage", "master-data.manage"]),
+      scopes: expect.objectContaining({ "users.manage": "all", "consultants.manage": "all" }),
     });
   });
 

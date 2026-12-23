@@ -1,11 +1,17 @@
-import type { Permission } from "@cic/contracts";
+import type { Permission, Scope } from "@cic/contracts";
 import { Outlet } from "react-router";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { useCan } from "./session";
 
-export function RequirePermission({ permission }: { permission: Permission }) {
+export function RequirePermission({
+  permission,
+  scope,
+}: {
+  permission: Permission;
+  scope?: Scope;
+}) {
   const can = useCan();
-  if (can(permission)) return <Outlet />;
+  if (can(permission, scope)) return <Outlet />;
   return (
     <PageHeader
       title="Tidak punya akses"

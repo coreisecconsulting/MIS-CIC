@@ -1,17 +1,12 @@
 import type { ConsultantVersion, UpdateConsultant } from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
 import { NotFoundError, StaleVersionError } from "../../../kernel/app-error";
-import { applyChanges, changesSelection } from "../domain/changes";
-import { assertArchivable, assertEditable, assertRestorable } from "../domain/consultant";
-import { validateSelection } from "../domain/selection";
+import { assertArchivable, assertRestorable } from "../domain/consultant";
 import { assertManagesAll, assertWritesPrivate } from "./access";
-import type { ConsultantEditor, ConsultantRepository } from "./ports";
+import { applyUpdate, type UpdateDependencies } from "./apply-update";
+import type { ConsultantRepository } from "./ports";
 
-type Dependencies = {
-  consultants: Pick<ConsultantRepository, "findById" | "loadReferences">;
-  editor: ConsultantEditor;
-  now: () => number;
-};
+type Dependencies = UpdateDependencies & { consultants: Pick<ConsultantRepository, "findById"> };
 
 const PRIVATE_FIELDS = [
   "phoneE164",
@@ -29,41 +24,14 @@ async function loadCurrent({ consultants }: Dependencies, id: string, version: n
 }
 
 export function createUpdateConsultant(deps: Dependencies) {
-  return async (actor: Actor, id: string, input: UpdateConsultant): Promise<ConsultantVersion> => {
+  return async (
+    actor: Actor,
+    id: string,
+    { version, ...change }: UpdateConsultant,
+  ): Promise<ConsultantVersion> => {
     assertManagesAll(actor);
-    if (PRIVATE_FIELDS.some((field) => input[field] !== undefined)) assertWritesPrivate(actor);
-    const { version, name, phoneE164, ...profile } = input;
-    const current = await loadCurrent(deps, id, version);
-    assertEditable(current);
-
-    // Teks kosong disimpan sebagai null, sama seperti saat profil dibuat.
-    const text = (value: string | null | undefined) =>
-      value === undefined ? value : value || null;
-    const { next, fields } = applyChanges(current, {
-      ...profile,
-      currentActivity: text(profile.currentActivity),
-      personalMeetingUrl: text(profile.personalMeetingUrl),
-      internalNotes: text(profile.internalNotes),
-    });
-    const contact = {
-      ...(name === undefined ? {} : { name }),
-      ...(phoneE164 === undefined ? {} : { phoneE164 }),
-    };
-    if (fields.length === 0 && Object.keys(contact).length === 0) return { id, version };
-
-    const validate = async () => {
-      if (changesSelection(fields))
-        validateSelection(next, await deps.consultants.loadReferences(next), current);
-    };
-    await validate();
-    try {
-      await deps.editor.update({ current, next, fields, contact }, actor, deps.now());
-    } catch (error) {
-      // Pilihan bisa dinonaktifkan sesudah divalidasi; jawab di isian yang tepat bila itu sebabnya.
-      if (error instanceof StaleVersionError) await validate();
-      throw error;
-    }
-    return { id, version: version + 1 };
+    if (PRIVATE_FIELDS.some((field) => change[field] !== undefined)) assertWritesPrivate(actor);
+    return applyUpdate(deps, await loadCurrent(deps, id, version), change, actor);
   };
 }
 

@@ -17,7 +17,7 @@ export class ApiError extends Error {
 type Schema<T> = { parse(value: unknown): T };
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
@@ -69,7 +69,7 @@ export async function apiGet<T>(
 
 /** Mengirim perubahan dan membaca hasilnya. */
 export async function apiSend<T>(
-  method: "POST" | "PATCH",
+  method: "POST" | "PUT" | "PATCH",
   path: string,
   body: unknown,
   schema: Schema<T>,

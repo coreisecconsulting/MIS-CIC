@@ -4,7 +4,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/query-client";
-import { denied, openApp } from "../../../test/render-app";
+import { denied, meData, openApp } from "../../../test/render-app";
 
 // Regresi tinjauan ulang keamanan PR #34 (NO-GO pada b0fe479, 23 Desember 2026).
 
@@ -14,7 +14,7 @@ const farhan = { id: "u9", name: "Farhan", email: EMAIL, status: "active", versi
 
 type Answer = Response | Promise<Response>;
 const json = (data: unknown) => Response.json({ data });
-const me = (id: string, permissions = MANAGER) => json({ id, name: `Pengguna ${id}`, permissions });
+const me = (id: string, permissions = MANAGER) => json(meData(id, `Pengguna ${id}`, permissions));
 const page = () => Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 } });
 const created = () => Response.json({ data: { id: "c1", code: "CIC-K-0001" } }, { status: 201 });
 const later = () => {

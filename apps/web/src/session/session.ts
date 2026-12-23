@@ -1,4 +1,4 @@
-import { meResponseSchema, type Permission } from "@cic/contracts";
+import { meResponseSchema, type Permission, type Scope } from "@cic/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, authPost } from "@/lib/api-client";
 
@@ -16,10 +16,13 @@ export function useMe() {
 
 /**
  * Hanya untuk menyembunyikan menu dan tombol. Pengaman sebenarnya adalah `requires()` di API.
+ * Dengan `scope`, cakupannya harus tepat sama: `all` untuk layar pengelola, `own` untuk milik sendiri.
  */
-export function useCan(): (permission: Permission) => boolean {
+export function useCan(): (permission: Permission, scope?: Scope) => boolean {
   const { data } = useMe();
-  return (permission) => data?.permissions.includes(permission) ?? false;
+  return (permission, scope) =>
+    data?.permissions.includes(permission) === true &&
+    (scope === undefined || data.scopes[permission] === scope);
 }
 
 export function useLogout() {
