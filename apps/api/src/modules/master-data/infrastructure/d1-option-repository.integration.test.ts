@@ -111,3 +111,55 @@ describe("D1OptionRepository", () => {
     expect(results.map((row) => row.detail).join()).toContain("ix_master_options_order");
   });
 });
+
+describe("pertukaran urutan", () => {
+  it("membatalkan kedua perubahan dan audit saat versi tetangga berubah", async () => {
+    await add("SDM");
+    await add("Legal");
+    const pair = await options.findPair("id-SDM", "down");
+    if (!pair?.neighbor) throw Error("Tetangga tidak ditemukan");
+    await options.update(
+      { id: "id-Legal", label: "Legal", isActive: false, expectedVersion: 1, updatedAt: 2 },
+      actor,
+    );
+    await expect(
+      options.swap(
+        {
+          current: { id: "id-SDM", version: 1, sortOrder: pair.sortOrder },
+          neighbor: pair.neighbor,
+          updatedAt: 3,
+        },
+        actor,
+      ),
+    ).rejects.toBeInstanceOf(StaleVersionError);
+    expect((await list()).labels).toEqual(["SDM", "Legal"]);
+    expect(await options.findById("id-SDM")).toMatchObject({ version: 1 });
+    expect(
+      await env.DB.prepare(
+        "SELECT COUNT(*) FROM audit_logs WHERE action = 'master-option.reordered'",
+      ).first("COUNT(*)"),
+    ).toBe(0);
+  });
+  it("menukar pilihan melintasi halaman tanpa mengubah kelompok lain", async () => {
+    for (let i = 1; i <= 11; i++) await add(`Nama${i}`);
+    await add("Lain", "batch");
+    const pair = await options.findPair("id-Nama11", "up");
+    if (!pair?.neighbor) throw Error("Tetangga tidak ditemukan");
+    await options.swap(
+      {
+        current: { id: pair.current.id, version: 1, sortOrder: pair.sortOrder },
+        neighbor: pair.neighbor,
+        updatedAt: 3,
+      },
+      actor,
+    );
+    expect((await list({ page: 2, pageSize: 10 })).labels).toEqual(["Nama10"]);
+    expect((await options.findPair("id-Lain", "up"))?.neighbor).toBeNull();
+    expect(await options.findById("id-Lain")).toMatchObject({ version: 1 });
+    expect(
+      await env.DB.prepare(
+        "SELECT actor_user_id,entity_id FROM audit_logs WHERE action = 'master-option.reordered' LIMIT 1",
+      ).first(),
+    ).toEqual({ actor_user_id: "admin", entity_id: "id-Nama11" });
+  });
+});

@@ -115,3 +115,63 @@ describe("Kategori & Pilihan", () => {
     expect(sentBody("POST")).toEqual({ set: "batch", label: "Angkatan 9" });
   });
 });
+
+describe("urutan pilihan", () => {
+  const second = { ...option, id: "o2", label: "Legal", code: "legal", version: 3 };
+  const path = "POST /api/v1/admin/options/o1/move";
+  it("mengirim kedua versi dan memuat ulang urutan dari server", async () => {
+    let moved = false;
+    open({
+      [LIST]: () =>
+        Response.json({
+          data: moved ? [second, option] : [option, second],
+          meta: { page: 1, pageSize: 25, total: 2 },
+        }),
+      [path]: () => {
+        moved = true;
+        return Response.json({ data: { ...option, version: 2 } });
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Turunkan SDM" }));
+    expect(await screen.findByText("Urutan pilihan disimpan.")).toBeTruthy();
+    expect(sentBody("POST")).toEqual({
+      direction: "down",
+      version: 1,
+      neighbor: { id: "o2", version: 3 },
+    });
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Turunkan SDM" }).disabled).toBe(
+      true,
+    );
+  });
+  it.each(["?q=sdm", "?status=active"])(
+    "mengunci urutan saat daftar disaring %s",
+    async (search) => {
+      open({}, `/app/kategori${search}`);
+      expect(
+        (await screen.findByRole<HTMLButtonElement>("button", { name: "Turunkan SDM" })).disabled,
+      ).toBe(true);
+      expect(screen.getByText(/Kosongkan pencarian/)).toBeTruthy();
+    },
+  );
+  it("menampilkan konflik dan mengambil versi terbaru di batas halaman", async () => {
+    let stale = false;
+    open(
+      {
+        [LIST]: () =>
+          Response.json({
+            data: [{ ...option, label: stale ? "Baru" : "SDM" }],
+            meta: { page: 2, pageSize: 10, total: 11 },
+          }),
+        [path]: () => {
+          stale = true;
+          return denied(409, "STALE_VERSION", "Urutan sudah berubah.");
+        },
+      },
+      "/app/kategori?page=2&pageSize=10",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Naikkan SDM" }));
+    expect(await screen.findByText("Urutan sudah berubah.")).toBeTruthy();
+    expect(await screen.findByText("Baru")).toBeTruthy();
+    expect(sentBody("POST")).toEqual({ direction: "up", version: 1 });
+  });
+});

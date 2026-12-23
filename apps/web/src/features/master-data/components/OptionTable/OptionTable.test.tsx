@@ -19,10 +19,13 @@ const query = {
 
 describe("OptionTable", () => {
   it("memberi keterangan tabel sesuai kelompok dan tombol sesuai status", async () => {
+    const onMove = vi.fn();
     const onEdit = vi.fn();
     const onToggle = vi.fn();
     render(
       <OptionTable
+        moveDisabled={false}
+        onMove={onMove}
         setLabel="Expertise"
         query={query}
         onEdit={onEdit}
@@ -36,6 +39,14 @@ describe("OptionTable", () => {
     expect(onEdit).toHaveBeenCalledWith(options[0]);
     await userEvent.click(screen.getByRole("button", { name: "Nonaktifkan SDM" }));
     await userEvent.click(screen.getByRole("button", { name: "Aktifkan Legal" }));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Naikkan SDM" }).disabled).toBe(
+      true,
+    );
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Turunkan Legal" }).disabled).toBe(
+      true,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Naikkan Legal" }));
+    expect(onMove).toHaveBeenCalledWith(options[1], "up", options[0]);
     expect(onToggle.mock.calls).toEqual([[options[0]], [options[1]]]);
   });
 });
