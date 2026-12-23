@@ -24,7 +24,7 @@ export function LandingHeader({
           aria-label="CORe ISEC Consulting, ke atas halaman"
           className="flex min-h-11 items-center"
         >
-          <Brand size="sm" />
+          <Brand collapse />
         </a>
         <nav aria-label="Menu halaman depan" className="flex flex-wrap items-center gap-1.5">
           {sections.map((section) => (

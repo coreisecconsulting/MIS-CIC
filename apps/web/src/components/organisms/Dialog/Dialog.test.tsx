@@ -54,6 +54,67 @@ describe("Dialog", () => {
     expect(document.activeElement).toBe(screen.getByRole("main"));
   });
 
+  it("memindahkan fokus ke isi utama bila tombol pembuka menjadi nonaktif", () => {
+    const { rerender } = render(
+      <main>
+        <Button>Simpan</Button>
+      </main>,
+    );
+    screen.getByRole("button", { name: "Simpan" }).focus();
+    rerender(
+      <main>
+        <Button>Simpan</Button>
+        <Dialog title="Simpan perubahan?" onClose={() => {}}>
+          <input aria-label="Catatan" />
+        </Dialog>
+      </main>,
+    );
+    screen.getByLabelText("Catatan").focus();
+    // Tombol pembuka masih ada, tetapi dinonaktifkan selama proses berjalan.
+    rerender(
+      <main>
+        <Button disabled>Simpan</Button>
+      </main>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("memindahkan fokus ke isi utama bila tombol pembuka tersembunyi", () => {
+    const { rerender } = render(
+      <main>
+        <Button>Lainnya</Button>
+      </main>,
+    );
+    screen.getByRole("button", { name: "Lainnya" }).focus();
+    rerender(
+      <main>
+        <Button>Lainnya</Button>
+        <Dialog title="Menu lainnya" onClose={() => {}}>
+          <a href="#x">Keuangan</a>
+        </Dialog>
+      </main>,
+    );
+    screen.getByRole("link", { name: "Keuangan" }).focus();
+    rerender(
+      <main>
+        <Button hidden>Lainnya</Button>
+      </main>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+  });
+
+  it("memberi lembar bawah di HP jarak area aman di bawahnya", () => {
+    render(
+      <Dialog title="Menu lainnya" onClose={() => {}}>
+        <p>Isi</p>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog").className).toContain(
+      "max-desktop:pb-[calc(--spacing(5)+env(safe-area-inset-bottom))]",
+    );
+  });
+
   it("menonaktifkan tombol konfirmasi saat sibuk", () => {
     render(
       <ConfirmDialog

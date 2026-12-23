@@ -116,7 +116,7 @@ Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang mema
 | `app/AppLayout.tsx` | Keadaan memuat dan gagal `/me`, kerangka kisi, tautan "Langsung ke isi", header, dan `main` | `ErrorNotice` |
 | `app/MainNav.tsx` | Satu daftar menu: menu samping di desktop, bilah bawah di HP, serta tombol dan bottom sheet **Lainnya** | `Dialog` |
 | `app/AccountMenu.tsx` | Tombol akun dan isinya (nama, Keluar); memanggil `useLogout` yang sudah ada | `Avatar` |
-| `app/Brand.tsx` (sejak 2B.4B: atom `Brand`, bagian 9) | Merek berbentuk teks, versi lengkap dan singkat | - |
+| `app/Brand.tsx` (sejak 2B.4B: atom `Brand`, bagian 9) | Merek berbentuk teks, versi lengkap dan singkat; sejak 2B.5A varian `full` (logo dan nama) dan `mark` (logo saja) | - |
 | `app/navigation.ts` | Daftar menu (satu-satunya) dan `useNavigation()`, satu-satunya tempat menu disaring dengan `useCan` | - |
 
 - **Aturan 500 baris** adalah penanda untuk meninjau ulang berkas, bukan syarat sebelum sebuah berkas boleh dipisah. Pemisahan diputuskan oleh tanggung jawab tunggal, kohesi, keterikatan, kemudahan perawatan, dan kemudahan pengujian, bukan oleh jumlah baris (klarifikasi pemilik proyek, 22 Desember 2026).
@@ -188,7 +188,7 @@ Acuan visual terbaru: landing page yang diekstrak pemilik proyek dari prototipe 
 
 | Bagian prototipe | Komponen | Halaman biasa | Mode pratinjau |
 |---|---|---|---|
-| Bilah atas `.lnav`: logo dan merek, link bagian, Masuk, Gabung member | `LandingHeader`, `Brand` ukuran `sm`, `ButtonLink` | Link Profil dan Kontak, Masuk | Link Profil, Dampak, Konsultan, Kontak, Masuk, Gabung member (ke `#kontak`) |
+| Bilah atas `.lnav`: logo dan merek, link bagian, Masuk, Gabung member | `LandingHeader`, `Brand` dengan `collapse` (sebelum 2B.5A: ukuran `sm`), `ButtonLink` | Link Profil dan Kontak, Masuk | Link Profil, Dampak, Konsultan, Kontak, Masuk, Gabung member (ke `#kontak`) |
 | Hero `.hero`: label, judul, lead, dua tombol, logo dalam lingkaran, dua kartu angka `.fc` | `HeroSection`, `StatCard`, `Chip` | Tanpa kartu angka; tombol kedua "Kenali layanan kami" ke `#profil` | Kartu angka contoh; "Lihat konsultan" ke `#konsultan` |
 | Profil `#lp-profil`: tentang, alur 5 langkah, 3 layanan | `ProfileSection` | Sama dengan prototipe | Sama |
 | Dampak `#lp-dampak`: 4 angka dan catatan | `ImpactSection` | Tidak tampil (Phase 9) | Angka contoh, catatan "Angka contoh untuk demo" |
@@ -233,7 +233,7 @@ Disediakan pemilik proyek dan disetujui sebagai aset publik aplikasi (23 Desembe
 | `public/images/logo/logo-mark-128.webp` | 128 px, 14,6 kB | Bilah atas (38 px) |
 | `public/images/logo/logo-mark-512.webp` | 512 px, 23,2 kB | Lingkaran hero (52% lingkaran, paling besar sekitar 230 px) |
 
-Logo bersifat hiasan (`alt=""`): nama dibacakan dari link merek. Footer prototipe tidak memakai logo. Logo di sidebar dashboard dan halaman masuk sudah disetujui sebagai lanjutan 2B.5, memakai `Brand` yang sama.
+Logo bersifat hiasan (`alt=""`): nama dibacakan dari link merek. Footer prototipe tidak memakai logo. Logo di sidebar dashboard dan halaman masuk dikerjakan di 2B.5A (bagian 10), memakai `Brand` yang sama.
 
 ### Butir persetujuan (pemilik proyek)
 
@@ -277,3 +277,16 @@ Chrome headless, DPR 1, zoom 100%, font selesai dimuat, posisi gulir di atas, pe
 | 320 | 6,27% | 0,77% | 0,04% | 1,21% | 9,67% | 8,03% | 8,94% |
 
 Sebab sisa perbedaan: nama dan kontak contoh (isi), garis tombol V-05, tombol 44 px di HP (V-08, footer dan filter lebih tinggi), dan teks "(contoh)" pada daftar kontak yang membuat baris lebih banyak.
+
+## 10. Phase 2B.5A — merek dashboard dan kualitas UI (23 Desember 2026, menunggu tinjauan)
+
+| Bagian prototipe | Komponen | Catatan |
+|---|---|---|
+| `.brand` di menu samping (logo 38 px, nama 17 px, CONSULTING 10 px) | `Brand` varian `full` lewat slot `brand` di `DashboardLayout` | Sama dengan merek landing; menu bergeser naik 9 px karena tinggi merek baru |
+| `.mbrand` di header HP (logo 32 px) | `Brand` varian `mark` lewat slot `compactBrand` | Logo membawa nama "CORe ISEC Consulting" karena tidak ada teks di sampingnya |
+| Halaman masuk (prototipe memakai panel, tanpa logo) | `Brand` varian `full` di atas judul | Mengganti teks "CORe ISEC" |
+| Lembar bawah `.side` (jarak bawah + area aman) | `Dialog` | Jarak bawah ditambah `env(safe-area-inset-bottom)` di HP |
+| Tombol Lainnya di bilah bawah | `MainNav` | Keterangan "Halaman saat ini: …" untuk pembaca layar bila halaman aktif ada di dalam Lainnya; tampilan tidak berubah |
+
+Tidak ada komponen baru; `Brand` dipakai ulang dengan varian. Rincian temuan aksesibilitas ada di UI_FOUNDATION_PLAN bagian 2B.5.
+

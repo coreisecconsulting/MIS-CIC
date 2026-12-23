@@ -299,17 +299,32 @@ Rincian komponen di [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md) bagian 8.
 
 Seluruhnya dirangkum dengan `pnpm check`, yang wajib lulus sebelum push.
 
-**Cakupan 2B.5 yang sudah dicatat (dari 2B.4B, belum dikerjakan):**
+**2B.5 dibagi empat (keputusan pemilik proyek, 23 Desember 2026):**
 
-- logo resmi di sidebar dashboard dan halaman masuk, memakai komponen `Brand` yang sama;
-- evaluasi dan pemasangan Playwright untuk uji E2E sesuai cakupan bagian 7;
-- fixture tetap untuk uji tampilan (waktu tetap, data sintetis stabil);
-- verifikasi navigasi Lainnya di HP dan navigasi papan ketik di HP;
-- pengembalian fokus dialog sesudah proses asinkron;
-- verifikasi kontras kotak centang bawaan browser;
-- tinjauan aksesibilitas;
-- regresi tampilan akhir;
-- kesiapan demo lokal akhir.
+| Sub-fase | Isi | Status |
+|---|---|---|
+| 2B.5A | Logo resmi di dashboard dan halaman masuk; verifikasi menu Lainnya, fokus dialog, kotak centang, aksesibilitas, dan responsif; perbaikan cacat yang ditemukan | Selesai di branch `feature/ui-quality-branding`, menunggu tinjauan |
+| 2B.5B | Dasar uji E2E Playwright (bagian 7) | Ditunda (keputusan pemilik proyek 23 Desember 2026) |
+| 2B.5C | Uji tampilan otomatis yang deterministik: jam tetap, data sintetis stabil, fixture izin sintetis untuk Lainnya | Ditunda |
+| 2B.5D | Pemeriksaan minimal kesiapan rilis | Disederhanakan; belum dimulai |
+
+Sesudah 2B.5A, prioritasnya persiapan Cloudflare Workers, Static Assets, D1, Google OAuth, dan deploy development pertama; lalu sisa Phase 2 dan Phase 3. Test otomatis ditambah bertahap bersama fitur. Semua test, batas arsitektur, pemeriksaan keamanan, Git hooks, dan gerbang CI yang ada tetap berlaku.
+
+**Hasil 2B.5A:**
+
+- **Merek:** `Brand` (atom yang sama dengan landing) punya varian `full` (logo 38 px dengan nama, prototipe `.brand`) dan `mark` (logo 32 px saja, prototipe `.mbrand`); `collapse` menyembunyikan nama di 860 px ke bawah untuk landing. `full` dipakai menu samping dashboard dan halaman masuk, `mark` di header dashboard HP. Merek teks lama (`md`, `compact`) dihapus karena tidak dipakai lagi. Logo memakai berkas WebP 128 px yang sama dengan landing, persegi, tidak diregangkan.
+- **Cacat yang diperbaiki:**
+  1. `Dialog`: bila tombol pembuka masih ada tetapi dinonaktifkan atau tersembunyi, fokus jatuh ke `body`. Sekarang hasil `focus()` diperiksa, lalu fokus pindah ke isi utama.
+  2. `Dialog` sebagai lembar bawah di HP tidak menyisakan area aman bawah (garis beranda iPhone); baris terakhir menu Lainnya berada di area itu. Jarak bawah sekarang 20 px ditambah area aman.
+  3. Tombol Lainnya menandai menu aktif di dalamnya hanya secara visual. Sekarang tombol itu punya keterangan "Halaman saat ini: …" (`aria-describedby`, teks tersembunyi di luar tombol) hanya bila halaman aktif ada di dalam Lainnya. Nama tombol tetap "Lainnya"; `aria-current` tetap hanya pada link aktif di dalam lembar.
+  4. `CheckboxGroup`: pesan galat ("Pilih minimal satu peran.") tidak terhubung ke kotak centang, jadi pembaca layar tidak membacakannya saat fokus pindah ke kotak pertama. Sekarang setiap kotak memakai `aria-describedby` dan `aria-invalid`.
+- **Diverifikasi tanpa perubahan:** fokus kembali ke pembuka sesudah Esc, Batal, dan simpan yang berhasil; tombol yang berganti label sesudah Nonaktifkan tetap menerima fokus; baris yang hilang dari daftar terfilter membuat fokus pindah ke isi utama; menu akun; menu Lainnya (tiga, empat, lima, enam, dan delapan menu sintetis; menu aktif di dalam Lainnya; Enter, Tab, Esc; label panjang); tanpa gulir mendatar dan tanpa target kecil di 9 lebar layar.
+- **Kotak centang (Chrome, latar putih):** tepi kosong #767676 4,54:1; isi tercentang #0B3F9A 9,58:1 dengan centang putih; cincin fokus #0A78E8 2 px 4,32:1; target sentuh baris 44 px; Spasi mencentang. Kotak nonaktif 1,53:1 (dikecualikan WCAG 1.4.11; belum ada di aplikasi).
+- **Halaman uji lokal:** menu Lainnya diuji di browser lewat halaman uji dengan menu sintetis di `.local-ui-harness/` di akar worktree. Folder itu diabaikan Git dan berada di luar `apps/` dan `packages/`, jadi tidak ikut build, test, Biome, atau depcruise, dan tidak memakai peran atau izin. Jumlah modul depcruise lokal dapat lebih satu dari CI bila config lokal pratinjau landing (`apps/web/.landing-preview/`, 2B.4B) ada; aturannya sama.
+- **Batas verifikasi:** diperiksa di Chrome headless lokal dengan papan ketik tersimulasi, pohon aksesibilitas Chrome, dan pengukuran piksel. Belum mencakup kepatuhan WCAG penuh, pembaca layar sungguhan (NVDA, VoiceOver, TalkBack), perangkat HP sungguhan, Safari, Firefox, atau zoom browser 200–400%. Area aman diuji dengan emulasi Chrome. Ini bukan klaim kepatuhan WCAG penuh.
+- **Keterbatasan yang diketahui:** di 320 px dengan lima kolom bilah bawah, label menu panjang dipotong dengan elipsis (sesuai rancangan 2B.3; menu sekarang pendek); nama yang dibacakan tetap utuh karena teksnya lengkap di DOM. Bilah bawah tidak dirancang ulang di fase ini. Tab dari link terakhir lembar Lainnya berpindah ke kontrol browser sebelum kembali ke awal (perilaku `<dialog>` bawaan).
+
+**Batasan awal Playwright (disetujui sebagai devDependency, pemasangannya ditunda):** Chromium lebih dulu, WebKit sesudah Chromium stabil, Firefox ditunda; viewport 1280 px dan 375 px; browser dan artefak sementara di drive D; satu worker untuk eksekusi lokal; database uji terpisah; fixture sintetis yang deterministik; tanpa kredensial atau database production; integrasi CI dievaluasi terpisah; baseline uji tampilan menjadi cakupan 2B.5C.
 
 **Syarat uji tampilan otomatis (dari 2B.3A):** pakai waktu yang tetap dan data sintetis yang stabil. Di 2B.3A, perbandingan sidik tampilan halaman Pengguna berbeda hanya karena jam "Login terakhir" berubah setiap kali masuk. Uji tampilan harus membekukan jam (atau memakai data dengan waktu tetap) dan memakai fixture yang sama setiap kali dijalankan, supaya perbedaan yang muncul selalu berarti perubahan tampilan.
 

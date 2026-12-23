@@ -1,5 +1,5 @@
 import { Ellipsis } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { matchPath, NavLink, useLocation } from "react-router";
 import { Dialog } from "@/components/organisms/Dialog";
 import { BAR_ITEMS, type NavigationItem } from "./navigation";
@@ -37,7 +37,9 @@ export function MainNav({ items }: { items: NavigationItem[] }) {
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const extra = items.length > BAR_ITEMS ? items.slice(BAR_ITEMS) : [];
-  const extraActive = extra.some(({ to }) => matchPath({ path: to, end: isEnd(to) }, pathname));
+  const activeExtra = extra.find(({ to }) => matchPath({ path: to, end: isEnd(to) }, pathname));
+  const extraActive = Boolean(activeExtra);
+  const moreHintId = useId();
 
   return (
     <nav aria-label="Menu utama">
@@ -55,12 +57,21 @@ export function MainNav({ items }: { items: NavigationItem[] }) {
               type="button"
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
+              // Tanda menu aktif di dalam Lainnya hanya terlihat (latar dan huruf tebal); keterangan
+              // ini menyampaikannya ke pembaca layar. aria-current tetap milik link di dalam lembar.
+              aria-describedby={activeExtra ? moreHintId : undefined}
               className={`w-full cursor-pointer ${itemClass({ isActive: extraActive })}`}
               onClick={() => setMoreOpen(true)}
             >
               <Ellipsis aria-hidden="true" className="size-5.5 shrink-0" />
               <span className="max-w-full truncate">Lainnya</span>
             </button>
+            {/* Di luar tombol supaya nama tombol tetap "Lainnya". */}
+            {activeExtra && (
+              <span id={moreHintId} className="sr-only">
+                {`Halaman saat ini: ${activeExtra.label}`}
+              </span>
+            )}
           </li>
         )}
       </ul>
