@@ -22,7 +22,14 @@ describe("kerangka aplikasi", () => {
     expect(screen.getByRole("link", { name: "Langsung ke isi" }).getAttribute("href")).toBe(
       "#konten",
     );
+    // Menu samping: logo hiasan dengan nama; header HP: logo saja yang membawa nama merek.
     expect(screen.getAllByText("CORe ISEC").length).toBeGreaterThan(0);
+    const mark = within(banner as HTMLElement).getByRole("img", { name: "CORe ISEC Consulting" });
+    expect(mark.closest(".desktop\\:hidden")).toBeTruthy();
+    const sidebarLogo = screen
+      .getAllByRole("presentation")
+      .find((image) => image.getAttribute("src") === "/images/logo/logo-mark-128.webp");
+    expect(sidebarLogo?.closest(".max-desktop\\:hidden")).toBeTruthy();
   });
 
   it("menampilkan menu sesuai izin, berurutan, tanpa tombol Lainnya bila empat menu atau kurang", async () => {
@@ -215,6 +222,49 @@ describe("navigasi HP", () => {
     expect(more.className).not.toContain("font-semibold");
   });
 
+  it("tanpa tombol Lainnya untuk tiga menu, dan satu menu di Lainnya untuk lima menu", async () => {
+    const { unmount } = render(
+      <RouterProvider
+        router={createMemoryRouter([{ path: "*", element: <MainNav items={many.slice(0, 3)} /> }], {
+          initialEntries: ["/app"],
+        })}
+      />,
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "Lainnya" })).toBeNull();
+    unmount();
+    const user = userEvent.setup();
+    openNav("/app", many.slice(0, 5));
+    await user.click(screen.getByRole("button", { name: "Lainnya" }));
+    const sheet = screen.getByRole("dialog", { name: "Menu lainnya" });
+    expect(
+      within(sheet)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Keuangan"]);
+  });
+
+  it("isi Lainnya bisa dipakai dengan papan ketik, dan label panjang tidak memotong menu", async () => {
+    const user = userEvent.setup();
+    const router = openNav("/app");
+    const more = screen.getByRole("button", { name: "Lainnya" });
+    more.focus();
+    await user.keyboard("{Enter}");
+    const sheet = screen.getByRole("dialog", { name: "Menu lainnya" });
+    const [first, second] = within(sheet).getAllByRole("link");
+    first?.focus();
+    await user.tab();
+    expect(document.activeElement).toBe(second);
+    expect(second?.className).toContain("break-words");
+    await user.keyboard("{Enter}");
+    expect(router.state.location.pathname).toBe("/app/m5");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(more);
+    // Di bilah bawah, label dipotong dengan elipsis supaya kolom menu tidak melebar.
+    const barLabel = within(screen.getByRole("navigation")).getByText("Beranda");
+    expect(barLabel.className).toContain("max-desktop:truncate");
+  });
+
   it("menandai menu aktif di dalam Lainnya", async () => {
     const user = userEvent.setup();
     openNav("/app/m5");
@@ -222,5 +272,35 @@ describe("navigasi HP", () => {
     const sheet = screen.getByRole("dialog", { name: "Menu lainnya" });
     const current = within(sheet).getByRole("link", { name: "Pemberitahuan sangat panjang" });
     expect(current.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("memberi tahu pembaca layar bila halaman aktif ada di dalam Lainnya, tanpa aria-current di tombolnya", () => {
+    const { unmount } = render(
+      <RouterProvider
+        router={createMemoryRouter([{ path: "*", element: <MainNav items={many} /> }], {
+          initialEntries: ["/app/m5"],
+        })}
+      />,
+    );
+    const more = screen.getByRole("button", {
+      name: "Lainnya",
+      description: "Halaman saat ini: Pemberitahuan sangat panjang",
+    });
+    expect(more.getAttribute("aria-current")).toBeNull();
+    unmount();
+    // Halaman aktif ada di bilah bawah: tombol Lainnya tanpa keterangan.
+    openNav("/app/m1");
+    const plain = screen.getByRole("button", { name: "Lainnya" });
+    expect(plain.getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByText(/Halaman saat ini/)).toBeNull();
+  });
+
+  it("label panjang di bilah bawah tetap terbaca utuh walau dipotong dengan elipsis", () => {
+    openNav("/app", [
+      ...many.slice(0, 2),
+      { to: "/app/m9", label: "Pemberitahuan sangat panjang", icon: House },
+    ]);
+    const link = screen.getByRole("link", { name: "Pemberitahuan sangat panjang" });
+    expect(within(link).getByText("Pemberitahuan sangat panjang").className).toContain("truncate");
   });
 });

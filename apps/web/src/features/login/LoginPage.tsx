@@ -1,6 +1,7 @@
 import { type LoginFailure, loginFailureSchema, loginOptionsSchema } from "@cic/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
+import { Brand } from "@/components/atoms/Brand";
 import { Button } from "@/components/atoms/Button";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { authGet, authPost } from "@/lib/api-client";
@@ -32,8 +33,8 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-5 py-10">
       <div>
-        <p className="font-semibold text-brand">CORe ISEC</p>
-        <h1 className="mt-1 text-2xl font-semibold">Masuk ke dashboard</h1>
+        <Brand />
+        <h1 className="mt-5 text-2xl font-semibold">Masuk ke dashboard</h1>
       </div>
       {failure.success && (
         <p role="alert" className="rounded-lg border border-danger/40 bg-surface p-4 text-danger">

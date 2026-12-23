@@ -58,4 +58,22 @@ describe("Isian form", () => {
     await userEvent.keyboard(" ");
     expect(box.checked).toBe(true);
   });
+
+  it("menghubungkan pesan galat ke setiap kotak centang", () => {
+    const choices = [
+      { value: "sdm", label: "SDM" },
+      { value: "pajak", label: "Pajak" },
+    ];
+    const { rerender } = render(<CheckboxGroup label="Peran" choices={choices} />);
+    expect(screen.getByLabelText("SDM").getAttribute("aria-describedby")).toBeNull();
+    expect(screen.getByLabelText("SDM").getAttribute("aria-invalid")).toBe("false");
+    rerender(<CheckboxGroup label="Peran" choices={choices} error="Pilih minimal satu peran." />);
+    for (const name of ["SDM", "Pajak"]) {
+      const box = screen.getByRole("checkbox", { name });
+      expect(box.getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByRole("checkbox", { name, description: "Pilih minimal satu peran." })).toBe(
+        box,
+      );
+    }
+  });
 });

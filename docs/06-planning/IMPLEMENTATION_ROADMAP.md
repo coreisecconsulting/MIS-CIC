@@ -27,6 +27,7 @@ flowchart LR
 | Landing dan portal sebelum keuangan | Dibutuhkan agar klien bisa masuk; keuangan bisa dicatat manual sementara |
 | Production readiness menjadi Phase R sebelum fase lanjutan | MVP bisa dipakai lebih cepat; pemeriksaan keamanan tetap ada di setiap fase |
 | Phase 2A dan 2B ditambahkan sebelum Phase 3 (22 Desember 2026) | Prototipe HTML menjadi acuan UI; fondasi tampilan dibuat sekali sebelum layar fitur |
+| Prioritas sesudah 2B.5A (23 Desember 2026, keputusan pemilik proyek): 2B.5B (Playwright) dan 2B.5C (uji tampilan otomatis) ditunda; 2B.5D disederhanakan menjadi pemeriksaan minimal kesiapan rilis; lalu persiapan Cloudflare Workers, Static Assets, D1, Google OAuth, dan deploy development pertama; sesudah deploy berhasil, sisa Phase 2 dan Phase 3 | Aplikasi perlu berjalan di lingkungan development lebih dulu. Test otomatis ditambah bertahap bersama fitur sesuai kebutuhan dan risiko. Playwright tetap pilihan alat uji, belum dipasang. Semua test, batas arsitektur, pemeriksaan keamanan, Git hooks, dan gerbang CI yang ada tetap berlaku |
 
 ## 3. Batas rilis
 
@@ -92,12 +93,12 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Aspek | Isi |
 |---|---|
 | Objective | Aplikasi tampil dengan identitas visual prototipe dan punya dasar tampilan untuk semua fitur. |
-| Scope | 2B.1 token desain, 2B.2 komponen bersama, 2B.3 tata letak aplikasi, 2B.3A susunan komponen Atomic Design (perubahan struktur saja), 2B.4A penyelarasan halaman Pengguna serta Kategori & Pilihan dan penataan komponen fitur, 2B.4B penyelarasan landing page publik dengan prototipe HTML (bagian statis; Dampak, Konsultan dengan peta provinsi, kontak, dan pendaftaran hanya tampil dengan data contoh di mode pratinjau, data sungguhan dan fiturnya tetap di Phase 9; implementasi selesai dan tampilan disetujui), 2B.5 verifikasi kualitas dan Playwright. Rincian di [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md). |
+| Scope | 2B.1 token desain, 2B.2 komponen bersama, 2B.3 tata letak aplikasi, 2B.3A susunan komponen Atomic Design (perubahan struktur saja), 2B.4A penyelarasan halaman Pengguna serta Kategori & Pilihan dan penataan komponen fitur, 2B.4B penyelarasan landing page publik dengan prototipe HTML (bagian statis; Dampak, Konsultan dengan peta provinsi, kontak, dan pendaftaran hanya tampil dengan data contoh di mode pratinjau, data sungguhan dan fiturnya tetap di Phase 9; implementasi selesai dan tampilan disetujui), 2B.5 verifikasi kualitas: 2B.5A merek dashboard dan perbaikan aksesibilitas; 2B.5B dasar E2E Playwright dan 2B.5C uji tampilan deterministik ditunda; 2B.5D pemeriksaan minimal kesiapan rilis. Rincian di [UI_FOUNDATION_PLAN](../07-prototype/UI_FOUNDATION_PLAN.md). |
 | Prerequisites | Phase 2A digabung. |
 | Dependencies (fase) | 2A |
 | Deliverables | Token di `global.css`, komponen bersama, `AppLayout` baru, dua halaman acuan, uji tampilan Playwright. |
 | Acceptance criteria | Halaman acuan sesuai prototipe di 375 px dan 1280 px; kontras sesuai WCAG 2.2 AA; tidak ada perubahan peran, permission, kontrak API, atau skema database; fungsi yang ada tetap berjalan. |
-| Testing | `pnpm check`, regresi fungsi manual, uji responsif dan aksesibilitas, Playwright di 2B.5. |
+| Testing | `pnpm check`, regresi fungsi manual, uji responsif dan aksesibilitas, Playwright di 2B.5B dan 2B.5C (ditunda; test ditambah bertahap bersama fitur). |
 | Risks | Tampilan halaman yang ada berubah; ukuran CSS bertambah. |
 | Kompleksitas | M |
 | Definition of Done | Setiap sub-fase lewat Pull Request sendiri, disetujui pemilik proyek, dan PROGRESS diperbarui |

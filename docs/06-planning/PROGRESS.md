@@ -10,10 +10,24 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
-| 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5 belum dimulai |
+| 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 23 Desember 2026 — Phase 2B.5A merek dashboard dan kualitas UI
+
+- Branch `feature/ui-quality-branding` dari `origin/development` (`e3c6fa3`, sesudah PR #16; landing juga sudah di `main` lewat PR #17). Pemeriksaan awal: 94 test API dan 111 test web lulus, tidak ada yang dilewati.
+- **Dibuat:** logo resmi di menu samping dashboard, header dashboard HP, dan halaman masuk, memakai `Brand` yang sama dengan landing (varian `full` dan `mark`). Landing page tidak berubah (identik piksel demi piksel di 9 lebar layar).
+- **Diperbaiki:** fokus `Dialog` saat tombol pembuka nonaktif atau tersembunyi; area aman bawah pada lembar bawah di HP; pesan galat kotak centang yang tidak dibacakan pembaca layar; tombol Lainnya yang menandai halaman aktif di dalamnya hanya secara visual. Masing-masing dengan test regresi.
+- **Diverifikasi** (Chrome headless lokal, build produksi, D1 lokal dengan akun contoh; data contoh yang diubah selama pemeriksaan dikembalikan): Dialog (Esc, Batal, simpan berhasil, baris hilang sesudah mutasi), menu akun, menu Lainnya dengan menu sintetis di halaman uji lokal yang tidak di-commit, kotak centang, login dan keluar, hak akses Konsultan, cari, filter, ukuran halaman, dan pindah halaman. 1920, 1440, 1280, 1024, 861, 860, 768, 375, dan 320 px: tanpa gulir mendatar, tanpa target kecil, satu `h1` per halaman.
+- **Jaringan:** sama dengan sebelum perubahan; setiap tindakan satu permintaan, tanpa polling, keluar tanpa `/me` tambahan, tanpa domain luar.
+- **Ukuran build:** CSS 36,20 → 36,31 kB; `app` 245,60 → 245,70 kB; `DataTable` 46,85 → 46,93 kB; potongan bersama 223,38 → 223,25 kB; halaman masuk 2,26 → 2,21 kB; landing tetap 8,96 kB.
+- **Regresi dashboard:** perbedaan piksel Beranda, Kategori & Pilihan, dan Status hanya di area merek; Pengguna juga berbeda karena jam "Login terakhir".
+- **Tidak berubah:** API, kontrak, database, login, peran, izin, dependency, konfigurasi Cloudflare, dan GitHub Actions.
+- **Test:** 94 test API dan 119 test web lulus, tidak ada yang dilewati.
+- **Batas verifikasi:** belum mencakup kepatuhan WCAG penuh, pembaca layar sungguhan, perangkat HP sungguhan, Safari, Firefox, atau zoom 200–400%. Label panjang di bilah bawah 320 px tetap dipotong elipsis (keterbatasan yang diketahui).
+- **Perubahan prioritas (keputusan pemilik proyek):** 2B.5B (Playwright) dan 2B.5C (uji tampilan otomatis) ditunda; 2B.5D disederhanakan menjadi pemeriksaan minimal kesiapan rilis. Berikutnya persiapan Cloudflare Workers, Static Assets, D1, Google OAuth, dan deploy development pertama, lalu sisa Phase 2 dan Phase 3. Test ditambah bertahap bersama fitur. Pekerjaan berikutnya menunggu persetujuan. Rincian di UI_FOUNDATION_PLAN bagian 2B.5.
 
 ### 23 Desember 2026 — Phase 2B.4B landing page publik
 
