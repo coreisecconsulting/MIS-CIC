@@ -70,9 +70,8 @@ jobs:
     timeout-minutes: 10
     environment: development
     concurrency: deploy-development
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    # Kredensial Cloudflare hanya diberikan ke dua langkah yang memakainya, bukan ke seluruh job,
+    # supaya action pihak ketiga, instalasi paket, dan build tidak bisa membacanya.
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -83,7 +82,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter @cic/api exec wrangler d1 migrations apply DB --env development --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: pnpm --filter @cic/api exec wrangler deploy --env development --var "APP_VERSION:${GITHUB_SHA::7}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: pnpm smoke "$APP_URL"
         env:
           APP_URL: ${{ vars.DEVELOPMENT_URL }}
