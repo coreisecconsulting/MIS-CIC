@@ -11,10 +11,16 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
-| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 selesai di branch `feature/consultant-list`, menunggu tinjauan. T4–T7 belum dimulai |
+| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 digabung (PR #36). T4–T7 belum dimulai |
 | 4 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 23 Desember 2026 — Persiapan deploy development
+
+- [DEPLOYMENT_CHECKLIST](../04-infrastructure/DEPLOYMENT_CHECKLIST.md): langkah untuk pemilik akun, pemilik proyek, dan Claude, beserta pemulihan dan hasil pemeriksaan sejak 2B.5D.
+- **Deploy tetap DITAHAN** sampai tinjauan ulang keamanan independen PR #34 menjawab GO. Belum ada resource, secret, atau variable yang dibuat.
+- T3 adalah fitur terakhir hari ini. T4 belum dimulai.
 
 ### 23 Desember 2026 — T3 daftar konsultan
 
@@ -23,8 +29,8 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - `GET /consultants` dengan pencarian, filter provinsi, asal kelas, expertise, ketersediaan, dan arsip, lima urutan, serta halaman 10, 25, dan 50. Bawaan: aktif dan bersedia. Tanpa migration, izin, atau dependency baru.
 - Kontak dan catatan tidak pernah ada di daftar. Email dan WA hanya dicocokkan untuk pemegang `consultants.private.read`, jadi baris dan jumlahnya tidak membocorkannya kepada QA dan Marketing. Catatan internal tidak pernah dicari.
 - Menu **Konsultan** dan halaman `/app/konsultan`, dengan filter di alamat URL. Link sementara di Beranda dihapus. Perlindungan cache PR #34 juga berlaku untuk daftar.
-- **Perlu ditinjau:** `GET /consultants/filter-options` belum ada di desain. QA dan Marketing membutuhkannya untuk filter.
-- **Diketahui:** menu Konsultan juga tampil untuk peran Konsultan, lalu halamannya menolak dengan pesan. `/me` hanya mengirim nama izin tanpa cakupan, sehingga layar tidak bisa membedakan `own` dari `all`. Usulan: kirim cakupannya di `/me`, dikerjakan bersama T5 dengan izin pemilik proyek karena menyentuh area login.
+- **Disetujui pemilik proyek:** `GET /consultants/filter-options`, hanya data acuan aktif yang minimal.
+- **Diketahui:** menu Konsultan juga tampil untuk peran Konsultan, lalu halamannya menolak dengan pesan. `/me` hanya mengirim nama izin tanpa cakupan, sehingga layar tidak bisa membedakan `own` dari `all`. **Keputusan pemilik proyek:** cakupan ditambahkan di `/me` pada T5, dan keadaan ini diterima sementara.
 
 ### 23 Desember 2026 — Perbaikan keamanan konsultan (tinjauan T1 dan T2)
 
