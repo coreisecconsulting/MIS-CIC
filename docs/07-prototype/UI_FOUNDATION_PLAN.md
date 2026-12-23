@@ -252,6 +252,34 @@ Bukti: tangkapan layar sebelum dan sesudah di 375 px dan 1280 px, untuk akun Sup
 
 Rincian komponen di [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md) bagian 8.
 
+### 2B.4B — Landing page publik (23 Desember 2026, branch `feature/ui-public-landing`, menunggu tinjauan)
+
+- **Acuan visual:** landing page yang diekstrak dari prototipe HTML (privat, di luar repository). Ukuran, jarak, warna, breakpoint landing (820 px dan 860 px), dan susunan mengikuti hasil pengukuran di browser.
+- **Isi halaman biasa:** bilah atas dengan logo, hero dengan logo di lingkaran, Profil, Kontak, dan footer. Kartu angka, Dampak, Konsultan, daftar kontak, dan Gabung member hanya tampil di mode pratinjau dengan data contoh, sampai data sungguhan dan fiturnya ada (Phase 9, Q-04) dan isinya disetujui.
+- **Tetap statis:** entri `index.html` dan `entries/landing.tsx` yang ada, tanpa API, sesi, atau router; CSP tidak diubah.
+- Pemetaan, komponen, logo, persetujuan, perbedaan yang disengaja, ukuran, dan hasil perbandingan piksel ada di [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md) bagian 9.
+
+**Menjalankan demo lokal (halaman biasa):**
+
+1. `pnpm install`, lalu `pnpm dev` dari akar repository (web di port 5173, API di 8787). Database lokal dan akun contoh dibuat otomatis bila belum ada; data yang sudah ada tidak dihapus.
+2. Landing page: `http://localhost:5173/`. Halaman masuk: `http://localhost:5173/app/masuk`, lalu pilih akun contoh (Alya (Super Admin), atau Farhan (Konsultan) untuk hak terbatas).
+3. Hentikan dengan Ctrl+C. `pnpm dev` juga membangun versi produksi web saat mulai, dan Worker melayaninya di `http://localhost:8787/`.
+
+**Menjalankan mode pratinjau lokal (semua bagian prototipe, data contoh):**
+
+1. Terminal pertama, dari akar repository: `pnpm --filter @cic/api dev` (API di 8787; hanya perlu untuk membuka dashboard dari halaman itu).
+2. Terminal kedua: `pnpm --filter @cic/web exec vite --mode demo`, lalu buka `http://localhost:5173/`. Halaman diberi penanda "Pratinjau demo".
+3. Peta Konsultan memakai berkas berlisensi di `src/features/landing/assets/` (lihat di bawah).
+
+**Pratinjau statis terpisah untuk demo publik (tunnel seperti Ngrok), hanya lokal:** dev server (`pnpm dev`, port 5173) tidak dipakai untuk tunnel karena melayani dashboard, proxy `/api` dan `/auth`, serta berkas sumber. Sebagai gantinya:
+
+1. Salin contoh [vite.config.example.mjs](landing-preview/vite.config.example.mjs) ke `apps/web/.landing-preview/vite.config.mjs`, isi folder keluaran (di luar repository) dan nama host tunnel, lalu buat `apps/web/.landing-preview/.gitignore` berisi `*`. Config lokal (folder diabaikan Git, berisi nama host tunnel; **tidak di-commit**) membangun hanya entri landing dalam mode `demo` ke folder di luar repository, tanpa source map, tanpa proxy, dan hanya menyalin font, logo, dan favicon. Peta berlisensi ikut sebagai aset hasil build.
+2. Bangun: `pnpm --filter @cic/web exec vite build --config .landing-preview/vite.config.mjs --mode demo`.
+3. Layani: `pnpm --filter @cic/web exec vite preview --config .landing-preview/vite.config.mjs --mode demo` (port 4173, hanya `localhost` dan satu nama host tunnel; header keamanan sama dengan produksi ditambah `noindex` dan `no-store`). Alamat lain dijawab 404.
+4. Tunnel dijalankan pemilik proyek sendiri ke port 4173. Hentikan dengan Ctrl+C.
+
+**Peta Indonesia:** pemilik proyek memilih geoBoundaries IDN ADM1. Rilis yang tersedia berlisensi ODbL 1.0 (OpenStreetMap; komersial dan redistribusi boleh, wajib atribusi dan share-alike untuk berkas petanya) dan berisi 34 provinsi batas 2017. Berkas SVG yang dihasilkan dipakai di kedua mode pratinjau dan tidak ikut build produksi. Rincian: [INDONESIA_MAP](indonesia-map/INDONESIA_MAP.md).
+
 ### 2B.5 — Verifikasi kualitas
 
 2B.5 punya dua bagian. **Pertama**, pemeriksaan di tabel berikut dijalankan di **setiap** Pull Request 2B.1 sampai 2B.4. **Kedua**, Pull Request tersendiri (`feature/ui-e2e`) yang memasang Playwright dan membuat uji tampilan otomatis untuk hasil 2B.4 (bagian 7).
@@ -270,6 +298,18 @@ Rincian komponen di [COMPONENT_INVENTORY](COMPONENT_INVENTORY.md) bagian 8.
 | Tabel di HP | Semua kolom dan tindakan baris tetap ada saat tabel menumpuk | 2B.2 dan 2B.4 |
 
 Seluruhnya dirangkum dengan `pnpm check`, yang wajib lulus sebelum push.
+
+**Cakupan 2B.5 yang sudah dicatat (dari 2B.4B, belum dikerjakan):**
+
+- logo resmi di sidebar dashboard dan halaman masuk, memakai komponen `Brand` yang sama;
+- evaluasi dan pemasangan Playwright untuk uji E2E sesuai cakupan bagian 7;
+- fixture tetap untuk uji tampilan (waktu tetap, data sintetis stabil);
+- verifikasi navigasi Lainnya di HP dan navigasi papan ketik di HP;
+- pengembalian fokus dialog sesudah proses asinkron;
+- verifikasi kontras kotak centang bawaan browser;
+- tinjauan aksesibilitas;
+- regresi tampilan akhir;
+- kesiapan demo lokal akhir.
 
 **Syarat uji tampilan otomatis (dari 2B.3A):** pakai waktu yang tetap dan data sintetis yang stabil. Di 2B.3A, perbandingan sidik tampilan halaman Pengguna berbeda hanya karena jam "Login terakhir" berubah setiap kali masuk. Uji tampilan harus membekukan jam (atau memakai data dengan waktu tetap) dan memakai fixture yang sama setiap kali dijalankan, supaya perbedaan yang muncul selalu berarti perubahan tampilan.
 

@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { Navigate, Outlet } from "react-router";
+import { Brand } from "@/components/atoms/Brand";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { AccountMenu } from "@/components/organisms/AccountMenu";
 import { DashboardLayout } from "@/components/templates/DashboardLayout";
 import { ApiError } from "@/lib/api-client";
 import { useLogout, useMe } from "@/session/session";
-import { Brand } from "./Brand";
 import { MainNav } from "./MainNav";
 import { useNavigation } from "./navigation";
 
