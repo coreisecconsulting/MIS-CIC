@@ -16,7 +16,8 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 
 ## A. Syarat sebelum mulai
 
-- [ ] 🟩 **Tinjauan ulang keamanan independen PR #34 menjawab GO**, dan hasilnya dicatat di GitHub. *Per 23 Desember 2026 hasilnya NO-GO; PR #38 juga dijawab NO-GO. Perbaikan terakhirnya ikut di PR T4 dan menunggu tinjauan.*
+- [x] 🟩 **Tinjauan ulang keamanan independen menjawab GO**, dan hasilnya dicatat di GitHub. *Rangkaian temuan dari PR #34, #38, dan #40 ditutup PR #43 dengan [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/43#issuecomment-7996778822) pada 23 Desember 2026.*
+- [ ] 🟦 **Integrasi Cloudflare Workers Builds dimatikan** untuk Worker `mis-cic`, supaya GitHub Actions menjadi satu-satunya jalan deploy. Integrasi itu berjalan di setiap Pull Request dan saat ini gagal.
 - [ ] 🟩 Pemilik proyek menyetujui deploy development secara tertulis.
 - [ ] 🟩 Pemilik proyek memastikan repository memang sengaja **publik**. Saat ini siapa pun bisa membaca kode dan dokumennya.
 - [ ] 🟦 Punya komputer dan sudah siap dengan akun yang akan dipakai seterusnya. Sebaiknya email lembaga.
