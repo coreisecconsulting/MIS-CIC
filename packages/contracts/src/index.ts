@@ -1,6 +1,7 @@
 import "./zod-config";
 
 export * from "./auth";
+export * from "./consultants";
 export * from "./errors";
 export * from "./health";
 export * from "./list";
