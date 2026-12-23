@@ -130,6 +130,9 @@ export function auditDetails(
         add("Ketersediaan", metadata.isAvailable ? "Bersedia" : "Tidak bersedia");
       break;
     }
+    case "consultant.imported":
+      if (typeof metadata.created === "number") add("Profil dibuat", String(metadata.created));
+      break;
     case "consultant.exported":
       if (typeof metadata.includesContacts === "boolean")
         add("Email dan WA", metadata.includesContacts ? "Ikut" : "Tidak ikut");

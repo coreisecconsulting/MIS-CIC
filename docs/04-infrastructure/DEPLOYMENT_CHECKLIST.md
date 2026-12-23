@@ -167,7 +167,8 @@ Menggantikan baris GitHub di Bagian G. "Terkonfirmasi" berarti dibaca langsung d
 | `database_id` di `wrangler.jsonc` | **Terkonfirmasi belum diisi** | Masih `BELUM_DIBUAT` |
 | Database D1 `core-isec-dev` | Tidak bisa diperiksa | |
 | Client Google OAuth | Tidak bisa diperiksa | Secret-nya baru bisa dipasang setelah Worker ada (D3) |
-| Keamanan ekspor konsultan (T6) | **Menahan deploy** | Tiga temuan tinjauan PR #47 diperbaiki di `fix/consultant-export-security`; menunggu tinjauan independen |
+| Keamanan ekspor konsultan (T6) | **Menahan deploy** | Tiga temuan tinjauan PR #47 diperbaiki di PR #50 yang sudah digabung; menunggu tinjauan independen |
+| Impor konsultan (T7) | **Menahan deploy** | Tulis massal; menunggu tinjauan independen. Ukur CPU dan jumlah query satu potongan di development |
 
 **Nama Worker:** aplikasi memakai `core-isec-dashboard-dev` sesuai `wrangler.jsonc` dan rancangan pemisahan lingkungan. `mis-cic` tidak diganti menjadi aplikasi, karena namanya tidak menunjukkan lingkungannya.
 

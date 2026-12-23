@@ -14,6 +14,7 @@ import {
 } from "./modules/consultants/application/edit-consultant";
 import { createExportConsultants } from "./modules/consultants/application/export-consultants";
 import { newExportKey } from "./modules/consultants/application/export-context";
+import { createImportConsultants } from "./modules/consultants/application/import-consultants";
 import {
   createListConsultants,
   createListFilterOptions,
@@ -30,10 +31,12 @@ import {
 } from "./modules/consultants/application/read-consultant";
 import { D1ConsultantEditor } from "./modules/consultants/infrastructure/d1-consultant-editor";
 import { D1ConsultantExportReader } from "./modules/consultants/infrastructure/d1-consultant-export-reader";
+import { D1ConsultantImportStore } from "./modules/consultants/infrastructure/d1-consultant-import-store";
 import { D1ConsultantListReader } from "./modules/consultants/infrastructure/d1-consultant-list-reader";
 import { D1ConsultantRepository } from "./modules/consultants/infrastructure/d1-consultant-repository";
 import { D1ConsultantScreenReader } from "./modules/consultants/infrastructure/d1-consultant-screen-reader";
 import type { ConsultantServices } from "./modules/consultants/presentation/consultants.routes";
+import type { ConsultantImportServices } from "./modules/consultants/presentation/import.routes";
 import type { OwnProfileServices } from "./modules/consultants/presentation/own-profile.routes";
 import { createDeviceServices } from "./modules/identity/application/devices";
 import {
@@ -136,6 +139,11 @@ export function regionServices(env: Env): RegionServices {
 
 export function auditServices(env: Env): AuditServices {
   return { listAuditLogs: createListAuditLogs({ logs: new D1AuditLogReader(env.DB) }) };
+}
+
+export function consultantImportServices(env: Env): ConsultantImportServices {
+  const store = new D1ConsultantImportStore(env.DB, new D1ConsultantRepository(env.DB));
+  return { importConsultants: createImportConsultants({ store, newId: uuidV7, now }) };
 }
 
 export function ownProfileServices(env: Env): OwnProfileServices {

@@ -1,4 +1,5 @@
 /** Yang boleh dipakai modul lain dari identity. Tabel identity hanya ditulis lewat fungsi ini. */
+export { normalizeEmail } from "./domain/email";
 export {
   type AccountForLinking,
   accountConflictFields,
