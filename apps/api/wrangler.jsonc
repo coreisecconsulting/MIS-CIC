@@ -36,7 +36,7 @@
           "binding": "DB",
           "database_name": "core-isec-dev",
           // Diisi setelah database dibuat. Lihat DEPLOYMENT_STRATEGY bagian 7.
-          "database_id": "BELUM_DIBUAT",
+          "database_id": "eab4423b-d3a7-4733-9b42-32cec2c36525",
           "migrations_dir": "../../database/migrations"
         }
       ]
