@@ -13,6 +13,7 @@ import {
   createUpdateConsultant,
 } from "./modules/consultants/application/edit-consultant";
 import { createExportConsultants } from "./modules/consultants/application/export-consultants";
+import { newExportKey } from "./modules/consultants/application/export-context";
 import {
   createListConsultants,
   createListFilterOptions,
@@ -160,7 +161,12 @@ export function consultantServices(env: Env): ConsultantServices {
     createConsultant: createCreateConsultant(writing),
     linkConsultant: createLinkConsultant(writing),
     listConsultants: createListConsultants(list),
-    exportConsultants: createExportConsultants(new D1ConsultantExportReader(env.DB), now),
+    exportConsultants: createExportConsultants({
+      reader: new D1ConsultantExportReader(env.DB),
+      newId: uuidV7,
+      newKey: newExportKey,
+      now,
+    }),
     listFilterOptions: createListFilterOptions(list),
     getConsultant: createGetConsultant({ reader }),
     listLinkableUsers: createListLinkableUsers({ reader }),

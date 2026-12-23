@@ -20,6 +20,7 @@ export const auditActionSchema = z.enum([
   "consultant.archived",
   "consultant.restored",
   "consultant.exported",
+  "consultant.export-finished",
 ]);
 export type AuditAction = z.infer<typeof auditActionSchema>;
 

@@ -101,7 +101,7 @@ Resource di luar scope dijawab **404**, agar orang tidak bisa menebak data mana 
 | Pencurian sesi | HttpOnly, hash di database, daftar perangkat, HSTS |
 | Penyalahgunaan endpoint publik | Turnstile, rate limit, dan token idempotensi |
 | Enumerasi email | Pesan penolakan hanya muncul setelah login Google berhasil, jadi hanya pemilik email yang melihatnya |
-| Formula injection di ekspor | Sel yang diawali `=`, `+`, `-`, atau `@` diberi awalan kutip |
+| Formula injection di ekspor | Sel yang diawali `=`, `+`, `-`, `@`, bentuk lebar penuhnya, atau karakter kontrol diberi awalan apostrof |
 | Data bocor lewat cache | API privat memakai `Cache-Control: no-store`; Cache API hanya untuk endpoint publik |
 | Data pribadi tertinggal di memori browser | Lihat "Data pribadi di browser" di bawah |
 | Pilihan tersembunyi ikut terkirim | Akun yang akan ditautkan dilepas saat pencarian, cara pembuatan, atau versinya berubah, dan namanya tampil di dekat tombol Simpan. Server tetap memeriksa versi akun |
@@ -162,6 +162,8 @@ Kunci diganti setiap 12 bulan, atau segera setelah ada orang yang keluar atau du
 ## 10. Audit
 
 Dicatat: login berhasil dan gagal, perubahan peran, pembukaan data klien oleh konsultan, delegasi dan pencabutan, impor dan ekspor, perubahan tahap, keputusan QA, semua perubahan keuangan, serta perubahan setelan. Yang disimpan adalah nama kolom yang berubah. Nilai lama dan baru hanya disimpan untuk kolom yang tidak sensitif dan untuk nominal keuangan. Tidak ada endpoint untuk mengubah atau menghapus audit.
+
+**Ekspor konsultan.** Setiap ekspor tercatat sebelum datanya dikirim, dan catatan itu hanya berlaku untuk pengguna, sesi, filter, urutan, dan hak kontak yang sama selama 15 menit. Token sesi dan kunci ekspor hanya masuk ke sidik satu arah dan tidak pernah disimpan. Isi pencarian tidak dicatat. Arti setiap catatan ada di [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 11.
 
 ## 11. UU PDP (UU 27/2022)
 
