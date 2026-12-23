@@ -9,6 +9,15 @@
 
 **Izin konsultan (disetujui pemilik proyek 23 Desember 2026, di kode sejak migration 0006; dipakai endpoint sejak T2):** `consultants.read` (Super Admin, Manajemen, Operasional, QA, Marketing: all; Konsultan: own), `consultants.manage` (Super Admin, Operasional: all; Konsultan: own), `consultants.export` (Super Admin, Manajemen, Operasional). Member tidak punya akses. Kontak dan catatan internal lintas profil hanya untuk Super Admin, Manajemen, dan Operasional (Q-34); ditegakkan lewat izin kolom `consultants.private.read` (disetujui, scope all, hanya Super Admin, Manajemen, Operasional), yang tidak pernah diturunkan dari izin kelola atau ekspor. Konsultan melihat kontaknya sendiri tanpa izin ini dan tidak pernah melihat catatan internal; catatan internal tidak ikut ekspor CSV. Izin per kolom ada di [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 10; `consultants.read` saja tidak membuka kontak dan catatan internal.
 
+**Keputusan T2 (disetujui pemilik proyek 23 Desember 2026), ditegakkan di server:**
+
+| Tindakan | Izin yang wajib |
+|---|---|
+| Membuat konsultan dengan akun baru | `consultants.manage` scope all **dan** `consultants.private.read` scope all, karena isinya memuat kontak |
+| Pilihan formulir (`GET /consultants/form-options`) | `consultants.manage` scope all; hanya pilihan aktif empat kelompok yang dipakai formulir |
+
+`is_hidden_on_landing = false` bukan persetujuan publikasi. Publikasi profil konsultan tetap nonaktif sampai Q-04 diputuskan.
+
 **Route yang cukup login (tanpa izin khusus).** Daftarnya dijaga `ANY_SIGNED_IN` di `apps/api/test/access.integration.test.ts`; setiap tambahan butuh persetujuan pemilik proyek.
 
 | Route | Alasan | Disetujui |

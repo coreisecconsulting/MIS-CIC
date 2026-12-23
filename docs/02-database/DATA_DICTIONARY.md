@@ -239,7 +239,7 @@ Profil konsultan. Nama, email, dan WA ada di users.
 | availability_confirmed_at | INTEGER | tidak | - | - | Konfirmasi ketersediaan terakhir |
 | availability_prompted_at | INTEGER | ya | - | - | Waktu diminta konfirmasi ulang |
 | photo_file_id | TEXT | ya | - | FK files | Foto profil aktif. Belum ada di migration 0006; ditambahkan di Phase 5 |
-| is_hidden_on_landing | INTEGER | tidak | `0` | - | Disembunyikan Tim Pusat |
+| is_hidden_on_landing | INTEGER | tidak | `0` | - | Disembunyikan Tim Pusat. `0` bukan persetujuan publikasi (Q-04) |
 | personal_meeting_url | TEXT | ya | - | - | Link Zoom milik konsultan (cadangan) |
 | internal_notes | TEXT | ya | - | - | Catatan internal; hanya Tim Pusat |
 | custom_fields_json | TEXT | tidak | `'{}'` | - | Nilai kolom tambahan. Belum ada di migration 0006; ditambahkan bersama fitur kolom tambahan |
