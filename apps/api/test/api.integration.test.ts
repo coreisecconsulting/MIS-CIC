@@ -37,6 +37,19 @@ describe("response standar", () => {
     expect(headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it.each(["/api/v1/health", "/api/v1/me", "/auth/tidak-ada"])(
+    "%s bertanda noindex hanya di development",
+    async (path) => {
+      const robots = async (environment: string) =>
+        (
+          await createApp().request(path, {}, { ...env, APP_ENV: environment } as unknown as Env)
+        ).headers.get("X-Robots-Tag");
+      expect(await robots("development")).toBe("noindex");
+      expect(await robots("production")).toBeNull();
+      expect(await robots("local")).toBeNull();
+    },
+  );
+
   it("menjawab 401 sebelum login, lalu 404 dalam bentuk error standar", async () => {
     expect((await request("/api/v1/tidak-ada")).status).toBe(401);
     const response = await request(

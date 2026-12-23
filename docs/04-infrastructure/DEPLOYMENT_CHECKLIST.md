@@ -26,7 +26,7 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 | 6 | Batasi Environment `development`, betulkan `DEVELOPMENT_URL`, pindahkan `DEPLOY_DEVELOPMENT` | 🟦 | B4 |
 | 7 | Siapkan login Google dan simpan kedua nilainya di pengelola kata sandi | 🟦 | B5 |
 | 8 | ✅ PR berisi Database ID disiapkan sebagai draf. **Penggabungannya memicu deploy bila sakelarnya menyala** | 🟨 | C |
-| 9 | Putuskan soal mesin pencari (A), beri aba-aba tertulis, nyalakan deploy, lalu gabungkan PR Database ID | 🟩 🟦 sesudah 3, 5, 6, 7 | D |
+| 9 | Gabungkan perubahan noindex, beri aba-aba tertulis, nyalakan deploy, lalu gabungkan PR Database ID | 🟩 🟦 sesudah 3, 5, 6, 7 | D |
 | 10 | Pasang secret Google dan buat Super Admin pertama | 🟦 | D3–D5 |
 | 11 | Jalankan [rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) | semua | E |
 
@@ -39,7 +39,7 @@ Langkah 3 sampai 7 tidak saling menunggu. Akun GitHub yang dipakai Claude bukan 
 - [ ] 🟦 **Integrasi Cloudflare Workers Builds dimatikan** untuk Worker `mis-cic`, supaya GitHub Actions menjadi satu-satunya jalan deploy. Integrasi itu berjalan di setiap Pull Request dan saat ini gagal.
 - [x] 🟩 Pemilik proyek menyetujui deploy development secara tertulis. *24 Desember 2026, untuk uji internal dengan data fiktif. `DEPLOY_DEVELOPMENT` tetap `false` sampai ada aba-aba terpisah.*
 - [x] 🟩 Repository memang sengaja **publik**, disetujui pemilik proyek 24 Desember 2026. Siapa pun bisa membaca kode, dokumen, dan catatan celah keamanan yang sudah diperbaiki.
-- [ ] 🟩 Pemilik proyek tahu bahwa halaman depan development bisa dibuka siapa pun dan bisa muncul di mesin pencari. Dashboard sudah bertanda jangan diindeks, halaman depan belum. **Keputusan masih ditunggu.** Bila tidak diinginkan, minta Claude menyiapkan perubahan kecil lebih dulu.
+- [x] 🟩 Development tidak boleh muncul di mesin pencari, diputuskan pemilik proyek 24 Desember 2026. Diatur dengan `noindex` di semua jawaban dan diperiksa uji otomatis sesudah deploy. *Bukan pembatas akses: halaman depannya tetap bisa dibuka siapa pun yang tahu alamatnya.* Perubahannya harus digabung **sebelum** deploy pertama.
 - [ ] 🟦 Punya komputer dan sudah siap dengan akun yang akan dipakai seterusnya. Sebaiknya email lembaga.
 
 ## B. Persiapan akun

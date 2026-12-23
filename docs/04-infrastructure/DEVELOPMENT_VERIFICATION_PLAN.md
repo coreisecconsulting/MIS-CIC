@@ -12,8 +12,8 @@ Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). 
 
 | # | Langkah | Lulus bila |
 |---|---|---|
-| 1.1 | 🟨 Baca log GitHub Actions | Migration `0001`–`0006` berhasil, dan 7 pemeriksaan otomatis lulus |
-| 1.2 | 🟨 Jalankan `pnpm smoke <alamat>` lagi 10 menit kemudian | 7 lulus |
+| 1.1 | 🟨 Baca log GitHub Actions | Migration `0001`–`0006` berhasil, dan 8 pemeriksaan otomatis lulus, termasuk `X-Robots-Tag: noindex` |
+| 1.2 | 🟨 Jalankan `pnpm smoke <alamat>` lagi 10 menit kemudian | 8 lulus |
 | 1.3 | 🟦 Di **D1 → core-isec-dev → Console**: `SELECT (SELECT COUNT(*) FROM provinces) AS provinsi, (SELECT COUNT(*) FROM cities) AS kota` | 38 dan 514 |
 | 1.4 | 🟩 Buka halaman depan dan halaman masuk di laptop dan HP | Rapi; hanya ada **Masuk dengan Google**, tanpa daftar "Akun contoh" |
 
@@ -77,7 +77,7 @@ Bagian 4 seluruhnya memakai sekitar 10.000 baris tulis, 10% kuota harian.
 |---|---|---|
 | 6.1 | 🟦 Sebelum deploy pertama, pastikan database kosong | Belum ada tabel |
 | 6.2 | 🟦 Sesudah Bagian 4, buka **D1 → core-isec-dev → Time Travel** dan catat titik waktunya | Titik pemulihan tersedia. Jangan memulihkan tanpa persetujuan |
-| 6.3 | 🟦 Saat ada versi kedua, kembalikan ke versi pertama lewat **Deployments → Rollback**, lalu kembali ke versi terbaru dengan cara yang sama | 7 pemeriksaan otomatis lulus sesudah keduanya |
+| 6.3 | 🟦 Saat ada versi kedua, kembalikan ke versi pertama lewat **Deployments → Rollback**, lalu kembali ke versi terbaru dengan cara yang sama | 8 pemeriksaan otomatis lulus sesudah keduanya |
 
 **Langkah 6.2** memakai perintah `time-travel info` di [DEPLOYMENT_STRATEGY](DEPLOYMENT_STRATEGY.md#memulihkan-d1), bukan dashboard. Perintah itu hanya membaca. Rollback aplikasi tidak mengembalikan isi database.
 
