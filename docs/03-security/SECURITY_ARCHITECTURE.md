@@ -103,6 +103,15 @@ Resource di luar scope dijawab **404**, agar orang tidak bisa menebak data mana 
 | Enumerasi email | Pesan penolakan hanya muncul setelah login Google berhasil, jadi hanya pemilik email yang melihatnya |
 | Formula injection di ekspor | Sel yang diawali `=`, `+`, `-`, atau `@` diberi awalan kutip |
 | Data bocor lewat cache | API privat memakai `Cache-Control: no-store`; Cache API hanya untuk endpoint publik |
+| Data pribadi tertinggal di memori browser | Lihat "Data pribadi di browser" di bawah |
+| Pilihan tersembunyi ikut terkirim | Akun yang akan ditautkan dilepas saat pencarian, cara pembuatan, atau versinya berubah, dan namanya tampil di dekat tombol Simpan. Server tetap memeriksa versi akun |
+
+**Data pribadi di browser.** Berlaku untuk query TanStack yang berisi data pribadi, saat ini rincian konsultan dan daftar akun yang bisa ditautkan:
+
+- Kunci cache memuat ID pengguna dan izinnya, `staleTime` dan `gcTime` 0, serta `meta: { sensitive: true }`. Data diperiksa ulang setiap dibuka dan saat jendela kembali difokus, dan tidak disimpan setelah ditutup. Tidak ada polling.
+- Saat `/me` menunjukkan pengguna atau izin lain, atau sesi berakhir, semua query `sensitive` dibuang dan permintaan yang berjalan dibatalkan (`apps/web/src/app/query-client.ts`).
+- Jawaban 401, 403, atau 404 menghapus data lama dari cache dan memuat ulang `/me`. Kegagalan lain menyembunyikan data lama, karena hak aksesnya tidak bisa dipastikan.
+- Batasnya: panel yang sedang terbuka tetap menampilkan data sampai ada permintaan berikutnya (fokus jendela, muat ulang, atau tindakan lain). `/me` mengirim nama izin tanpa cakupan, jadi perubahan cakupan saja baru diketahui dari jawaban server.
 | Data bocor lewat log | Log tidak memuat body, email, nomor WA, atau token |
 
 **Rate limiting.** Binding Rate Limiting Workers menghitung per lokasi Cloudflare dan hasilnya perkiraan. Itu cukup untuk menahan penyalahgunaan, tetapi bukan batas keras. Ketersediaannya pada Free Plan **unverified**; halaman resminya tidak menyebut plan. Cadangannya adalah satu aturan rate limiting di tingkat domain atau penghitung di D1. Kunci yang dipakai adalah ID pengguna; IP hanya untuk endpoint publik.

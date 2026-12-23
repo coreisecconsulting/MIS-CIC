@@ -40,7 +40,7 @@ export default function ConsultantsPage() {
         title="Daftar konsultan belum tersedia"
         description="Pencarian, filter, dan tabel konsultan menyusul di tahap berikutnya."
       />
-      {adding && (
+      {adding && canAdd && (
         <ConsultantForm
           onClose={() => setAdding(false)}
           onAdded={(result) => {

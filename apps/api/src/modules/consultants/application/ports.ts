@@ -59,7 +59,8 @@ export type AccountChoice =
 export interface ConsultantWriter {
   /**
    * Akun (baru atau tautan), peran Konsultan, nomor kode, profil, pilihan, wilayah tugas, dan
-   * audit dalam satu batch: semuanya tersimpan atau tidak ada yang tersimpan.
+   * audit dalam satu batch: semuanya tersimpan atau tidak ada yang tersimpan. Gagal dengan
+   * StaleVersionError bila akun tautan atau salah satu pilihan berubah sejak diperiksa.
    */
   create(
     draft: ConsultantDraft,

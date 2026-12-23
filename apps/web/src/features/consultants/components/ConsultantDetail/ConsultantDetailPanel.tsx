@@ -31,7 +31,8 @@ export function ConsultantDetailPanel({ id, notice, onClose }: Props) {
           <ErrorNotice error={consultant.error} onRetry={() => consultant.refetch()} />
         )}
       </div>
-      {consultant.data && <Card consultant={consultant.data} />}
+      {/* Bila pemeriksaan ulang gagal, hak aksesnya tidak pasti: data lama tidak ditampilkan. */}
+      {consultant.isSuccess && <Card consultant={consultant.data} />}
     </Dialog>
   );
 }

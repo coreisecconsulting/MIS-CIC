@@ -7,19 +7,19 @@ import { routes } from "@/app/routes";
 import { ToastProvider } from "@/components/molecules/Toast";
 
 /** Jawaban palsu per `METHOD /alamat`, tanpa bagian setelah tanda tanya. */
-export type Replies = Record<string, () => Response>;
+export type Replies = Record<string, () => Response | Promise<Response>>;
 
 export const signedIn = (...permissions: string[]): Replies => ({
   "GET /api/v1/me": () => Response.json({ data: { id: "u1", name: "Alya", permissions } }),
 });
 
-export function openApp(path: string, replies: Replies) {
+/** `client` diisi bila test perlu memeriksa atau memuat ulang cache. */
+export function openApp(path: string, replies: Replies, client = createQueryClient()) {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const reply = replies[`${init?.method ?? "GET"} ${String(input).split("?")[0]}`];
     if (!reply) throw new Error(`Belum ada jawaban palsu untuk ${init?.method} ${input}`);
     return reply();
   });
-  const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(

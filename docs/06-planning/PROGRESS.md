@@ -16,6 +16,16 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — Perbaikan keamanan konsultan (tinjauan T1 dan T2)
+
+Tinjauan independen menjawab NO-GO dengan satu HIGH, satu MEDIUM, dan dua LOW. **T3 dan deploy ditahan** sampai tinjauan ulang selesai. Branch `fix/consultant-security-hardening`, tanpa migration, izin, atau dependency baru.
+
+- **HIGH, akun tersembunyi ikut ditautkan: diperbaiki.** Pilihan akun dilepas saat pencarian atau cara pembuatan diganti, dan saat daftar terbaru tidak lagi memuat akun itu dengan versi yang sama. Akun terpilih ditampilkan di dekat tombol Simpan.
+- **MEDIUM, rincian pribadi tertinggal di cache: diperbaiki.** Rinciannya di [SECURITY_ARCHITECTURE](../03-security/SECURITY_ARCHITECTURE.md) bagian 5.
+- **LOW, pilihan berubah sesudah divalidasi: diperbaiki** dengan penjaga di dalam batch yang sama.
+- **LOW, constraint kode konsultan: didokumentasikan**, dengan usulan migration terpisah di [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 4. Migration `0006` tidak diubah.
+- Test regresi baru dijalankan juga pada kode lama: 19 dari 20 gagal di sana. Satu lagi, tentang keluar, memang sudah aman dan dijaga supaya tetap begitu.
+
 ### 23 Desember 2026 — T2 buat, tautkan, dan rincian konsultan
 
 - API: `POST /consultants`, `POST /consultants/link`, `GET /consultants/linkable-users`, `GET /consultants/form-options`, `GET /consultants/:id` ([API_STANDARDS](../05-development/API_STANDARDS.md) bagian 11). Memakai domain, port, repository, dan fungsi akun dari T1. Tanpa migration, izin, atau dependency baru.

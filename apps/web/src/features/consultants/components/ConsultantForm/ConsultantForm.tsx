@@ -1,4 +1,4 @@
-import type { OptionSet } from "@cic/contracts";
+import type { LinkableUser, OptionSet } from "@cic/contracts";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/atoms/Button";
@@ -39,11 +39,12 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
   const add = useAddConsultant();
   const [problem, setProblem] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
+  const [linked, setLinked] = useState<LinkableUser | null>(null);
   /** Provinsi yang diisikan otomatis ke wilayah tugas, selama belum diubah pengguna. */
   const suggested = useRef("");
   const form = useForm<Values>({ resolver, defaultValues: emptyValues() });
   const { errors } = form.formState;
-  const [account, province, userId] = form.watch(["account", "province", "userId"]);
+  const [account, province] = form.watch(["account", "province"]);
   const cities = useCities(province);
 
   const optionsOf = (set: OptionSet) =>
@@ -68,8 +69,17 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
     }
   }
 
+  /** Satu-satunya tempat mengubah akun terpilih, supaya ID, versi, dan tampilannya selalu sama. */
+  function selectAccount(user: LinkableUser | null) {
+    setLinked(user);
+    form.setValue("userId", user?.id ?? "");
+    form.setValue("userVersion", user?.version ?? 0);
+    if (user) form.clearErrors("userId");
+  }
+
   function changeAccount(value: Values["account"]) {
     form.setValue("account", value);
+    selectAccount(null);
     form.clearErrors();
     setProblem(null);
     setEmailTaken(false);
@@ -94,8 +104,7 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
         error instanceof ApiError &&
         [404, 409, 422].includes(error.status)
       ) {
-        form.setValue("userId", "");
-        form.setValue("userVersion", 0);
+        selectAccount(null);
         const message =
           error.code === "STALE_VERSION" ? "Akun ini baru saja diubah orang lain." : error.message;
         form.setError("userId", { message: `${message} Pilih lagi akunnya, lalu simpan.` });
@@ -147,13 +156,9 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
             />
           ) : (
             <AccountPicker
-              selectedId={userId}
+              selected={linked}
               error={errors.userId?.message}
-              onSelect={(user) => {
-                form.setValue("userId", user.id);
-                form.setValue("userVersion", user.version);
-                form.clearErrors("userId");
-              }}
+              onSelect={selectAccount}
             />
           )}
           <TextField
@@ -286,6 +291,18 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
             error={errors.internalNotes?.message}
             {...form.register("internalNotes")}
           />
+          {account === "link" && (
+            <p role="status" className="rounded-control bg-brand-soft px-3 py-2 break-words">
+              {linked ? (
+                <>
+                  Akan ditautkan ke <strong>{linked.name}</strong>
+                  {linked.email && ` (${linked.email})`}
+                </>
+              ) : (
+                "Belum ada akun yang dipilih untuk ditautkan."
+              )}
+            </p>
+          )}
           {problem && (
             <p role="alert" className="text-danger">
               {problem}
