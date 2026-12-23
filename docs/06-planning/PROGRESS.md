@@ -10,10 +10,28 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 1 — Base Project & Engineering Foundation | Kerangka selesai dan lulus test di lokal. CI dan deploy development belum berjalan |
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
-| 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (penyelarasan Pengguna serta Kategori & Pilihan) selesai di branch `feature/ui-existing-pages`, menunggu tinjauan. 2B.4B (penyelarasan landing page publik dengan prototipe, rinciannya menyusul) dan 2B.5 belum dimulai |
+| 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5 belum dimulai |
 | 3 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 23 Desember 2026 — Phase 2B.4B landing page publik
+
+- Branch `feature/ui-public-landing` dari `origin/development` (`1e3ed7f`, sesudah PR #14). Pemeriksaan awal: 94 test API dan 91 test web lulus, tidak ada yang dilewati.
+- **Dibuat:** landing page mengikuti prototipe: bilah atas, hero, Profil (tentang, alur 5 langkah, 3 layanan), Kontak, dan footer. Semua teks di `features/landing/content.ts`.
+- **Mode pratinjau:** `vite --mode demo` menampilkan semua bagian prototipe (kartu angka, Dampak, Konsultan, daftar kontak, Gabung member) dengan data contoh dari `features/landing/fixtures/preview.ts` dan penanda "Pratinjau demo". Data contoh tidak ikut build produksi.
+- **Logo resmi** (disetujui pemilik proyek): tanda tanpa tulisan, diturunkan ke WebP 128 px dan 512 px, dipakai di bilah atas dan lingkaran hero.
+- **Ditunda:** data sungguhan Dampak dan Konsultan (Phase 9 dan Q-04), kontak resmi, dan pendaftaran member. Peta Indonesia memakai geoBoundaries IDN ADM1 (ODbL 1.0, 34 provinsi batas 2017; pemekaran Papua 2022 digabung ke bentuk induknya), hanya di mode pratinjau.
+- **Demo publik:** pratinjau statis terpisah (hanya landing dan peta berlisensi, tanpa proxy atau source map) dari config lokal yang tidak di-commit (contohnya tanpa nama host ada di `docs/07-prototype/landing-preview/`); dev server tidak dipakai untuk tunnel. Lewat nama host tunnel: dashboard, `/api`, `/auth`, berkas sumber, dan source map dijawab 404; host lain 403.
+- **Persetujuan:** pemilik proyek meninjau landing (lokal dan lewat tunnel) dan memberi persetujuan tampilan akhir, termasuk peta geoBoundaries sementara (34 bentuk untuk 38 kode provinsi).
+- **Ditunda (mengikuti roadmap):** peta 38 bentuk provinsi bila sumber berlisensi tersedia; angka Dampak dan Konsultan dari data sungguhan; publikasi profil konsultan dengan persetujuan konsultan (Q-04); kontak resmi; persetujuan akhir isi bisnis; pendaftaran member; fitur pengajuan konsultasi. Daftar butir persetujuan isi ada di [COMPONENT_INVENTORY](../07-prototype/COMPONENT_INVENTORY.md) bagian 9.
+- **Berikutnya (2B.5, belum dimulai):** lihat UI_FOUNDATION_PLAN bagian 2B.5.
+- **Komponen bersama:** `Brand` pindah ke atom (ukuran `sm` untuk landing); `ButtonLink` dan ukuran landing `base`, `mini`, `lg` di family `Button`; utility `container-landing`, `heading-hero`, dan `heading-section`. Tampilan dashboard tidak berubah (dibandingkan piksel demi piksel).
+- **Revisi kesetiaan visual:** landing dibandingkan dengan ekstraksi prototipe di 14 lebar layar (1920 sampai 320 px). Profil 0,00–0,06% piksel berbeda, hero 0,4–0,9%; sisa perbedaan berasal dari isi contoh dan keputusan aksesibilitas V-01, V-02, V-03, V-05, dan V-08.
+- **Tidak berubah:** API, kontrak, database, login, peran, izin, dependency, CSP, dan konfigurasi deploy.
+- **Browser** (Chrome headless lokal, build produksi; 1920, 1440, 1280, 1024, 861, 860, 821, 820, 819, 768, 375, dan 320 px): tidak ada gulir mendatar dan tidak ada kontrol di bawah ukuran V-08; satu `h1`; semua link menuju bagian yang ada atau `/app/masuk`; halaman dashboard tidak berubah.
+- **Jaringan:** muatan pertama 9 permintaan (termasuk 2 logo), tanpa API, `/auth`, atau domain luar.
+- **Test:** 94 test API dan 111 test web lulus (termasuk test peta), tidak ada yang dilewati.
 
 ### 23 Desember 2026 — Phase 2B.4A penyelarasan halaman Pengguna serta Kategori & Pilihan
 

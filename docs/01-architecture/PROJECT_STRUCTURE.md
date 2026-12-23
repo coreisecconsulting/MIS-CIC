@@ -189,6 +189,6 @@ organisms/DataTable/
 - **Impor di dalam family** memakai jalur relatif: `import { Dialog } from "./Dialog";`. Test di samping komponen juga boleh mengimpor berkas internal family-nya.
 - **Alias `@/`** menunjuk ke `apps/web/src/`. Didefinisikan sama di `tsconfig.json`, `vite.config.ts`, dan `vitest.config.ts`; dependency-cruiser membacanya dari `tsconfig.json`.
 - **Arah impor** (diperiksa `pnpm boundaries`): atom → tidak ada komponen lain; molecule → atom dan molecule; organism → atom, molecule, dan organism; template → semuanya. Komponen bersama tidak mengimpor `app`, `features`, `entries`, atau `session`. Buktinya di `apps/web/src/architecture.test.ts`.
-- **`app/`** tetap memegang routing, menu (`navigation.ts`, `MainNav`), merek (`Brand`), dan `AppLayout`, yang mengisi `DashboardLayout` dengan data sesi.
+- **`app/`** tetap memegang routing, menu (`navigation.ts`, `MainNav`), dan `AppLayout`, yang mengisi `DashboardLayout` dengan data sesi. Merek (`Brand`) menjadi atom sejak 2B.4B karena dipakai landing page juga.
 - Penataan folder di `features/` belum diubah (Phase 2B.4A).
 

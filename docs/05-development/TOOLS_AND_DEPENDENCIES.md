@@ -44,7 +44,7 @@ Status: **Wajib** (Phase 1–2), **Saat dibutuhkan** (dipasang di fase yang mema
 - **Client state management:** tidak ada library. Filter dan halaman disimpan di URL, data server di TanStack Query, sisanya `useState`. Zustand ditunda.
 - **Data table:** komponen `DataTable` sendiri di atas elemen tabel, karena filter, sort, dan pagination terjadi di server. TanStack Table ditunda.
 - **Tanggal:** `Intl.DateTimeFormat` dengan zona Asia/Jakarta. Library tanggal ditunda.
-- **Peta:** SVG statis 38 provinsi, tanpa library peta. Sumber dan lisensi batas provinsi harus dipastikan.
+- **Peta:** SVG statis tanpa library peta, dari geoBoundaries IDN ADM1 (OpenStreetMap, lisensi ODbL 1.0, wajib atribusi). 34 bentuk batas 2017; empat provinsi pemekaran 2022 dijumlahkan ke bentuk induknya. Sumber, versi, dan cara membuat ulang: [INDONESIA_MAP](../07-prototype/indonesia-map/INDONESIA_MAP.md).
 
 ## 4. Excel, CSV, dan PDF
 

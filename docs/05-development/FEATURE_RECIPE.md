@@ -81,6 +81,7 @@ features/users/
     └── UserForm/          # UserForm.tsx, index.ts
 ```
 
+- Landing page (`features/landing`) memakai pola yang sama untuk bagian-bagiannya, dengan semua teks di `content.ts`. Landing tidak boleh mengimpor `app/`, `session/`, klien API, TanStack Query, atau router; test arsitektur memeriksanya. Link yang tampil seperti tombol memakai `ButtonLink`, bukan `<button>` yang memanggil `location`.
 - Halaman mengimpor komponen fiturnya lewat `index.ts` (`./components/UserTable`). Buat folder komponen hanya untuk bagian yang memang punya tanggung jawab sendiri; dua atau tiga isian filter cukup ditulis langsung di halaman.
 - Daftar memakai `useListParams` untuk cari, filter, halaman, dan ukuran halaman, lalu `DataTable` dengan `onPageChange` dan `onPageSizeChange`. Tombol tambah diletakkan di `actions` milik `PageHeader`; tindakan per baris memakai `Button` `variant="secondary" size="sm"` dengan `aria-label` yang menyebut nama barisnya.
 

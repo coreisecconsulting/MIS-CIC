@@ -116,7 +116,7 @@ Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang mema
 | `app/AppLayout.tsx` | Keadaan memuat dan gagal `/me`, kerangka kisi, tautan "Langsung ke isi", header, dan `main` | `ErrorNotice` |
 | `app/MainNav.tsx` | Satu daftar menu: menu samping di desktop, bilah bawah di HP, serta tombol dan bottom sheet **Lainnya** | `Dialog` |
 | `app/AccountMenu.tsx` | Tombol akun dan isinya (nama, Keluar); memanggil `useLogout` yang sudah ada | `Avatar` |
-| `app/Brand.tsx` | Merek berbentuk teks, versi lengkap dan singkat | - |
+| `app/Brand.tsx` (sejak 2B.4B: atom `Brand`, bagian 9) | Merek berbentuk teks, versi lengkap dan singkat | - |
 | `app/navigation.ts` | Daftar menu (satu-satunya) dan `useNavigation()`, satu-satunya tempat menu disaring dengan `useCan` | - |
 
 - **Aturan 500 baris** adalah penanda untuk meninjau ulang berkas, bukan syarat sebelum sebuah berkas boleh dipisah. Pemisahan diputuskan oleh tanggung jawab tunggal, kohesi, keterikatan, kemudahan perawatan, dan kemudahan pengujian, bukan oleh jumlah baris (klarifikasi pemilik proyek, 22 Desember 2026).
@@ -150,7 +150,7 @@ Perubahan struktur saja: tampilan, kelas Tailwind, prop, perilaku, dan permintaa
 | organism | `AccountMenu` | `AccountMenu` (`name`, `onLogout`, `pending`) | `app/AccountMenu.tsx` | `Avatar` |
 | template | `DashboardLayout` | `DashboardLayout` (`brand`, `compactBrand`, `navigation`, `account`, `children`) | markup kerangka `app/AppLayout.tsx` | - |
 
-- **Tetap di `app/`:** `AppLayout` (memuat `/me`, keadaan memuat dan gagal, proses keluar, lalu mengisi `DashboardLayout`), `MainNav`, `Brand`, `navigation.ts`, dan routing.
+- **Tetap di `app/`:** `AppLayout` (memuat `/me`, keadaan memuat dan gagal, proses keluar, lalu mengisi `DashboardLayout`), `MainNav`, `navigation.ts`, dan routing. `Brand` pindah ke atom di 2B.4B karena kini dipakai landing page juga.
 - **Proses keluar** dipegang komponen kecil `Account` di `AppLayout.tsx`, bukan `AppLayout` sendiri. Bila dipegang `AppLayout`, `/me` diminta sekali lagi saat keluar; ini terlihat di perbandingan jaringan dan dikunci oleh test di `app/layout.test.tsx`.
 - **Gaya isian bersama** `controlClass` pindah dari `fields.tsx` ke `styles/control.ts`, sehingga `Select` tidak bergantung pada `Input`.
 - **Test** dipindah ke samping komponennya (31 test yang sama, tanpa perubahan isi). Baru: `Input` (2), `Select` (2), `AccountMenu` (3), `DashboardLayout` (1), aturan impor, ekspor publik, dan alias (4), dan satu test regresi keluar di `app/layout.test.tsx`.
@@ -175,3 +175,105 @@ Halaman memakai komponen bersama yang sudah ada. **Tidak ada komponen bersama ba
 - **Test:** `UserTable` (2), `OptionTable` (1), `DataTable` di luar jangkauan (5, termasuk tidak berpindah saat gagal), inisial (1), halaman Pengguna (3: ukuran halaman, pencarian, ukuran tidak dikenal), Kategori & Pilihan (3: filter dengan ukuran halaman, pindah halaman setelah menonaktifkan dengan mengganti entri riwayat, petunjuk kelompok sesuai kelompok terpilih).
 - **Petunjuk kelompok** di `OptionForm` memakai nama kelompok yang sedang dipilih (dari `set` di URL, lewat daftar nama kelompok yang sama dengan filter Kelompok), bukan teks tetap; isi kiriman dan validasi tidak berubah.
 
+## 9. Phase 2B.4B — landing page publik (23 Desember 2026, tampilan disetujui pemilik proyek)
+
+Acuan visual terbaru: landing page yang diekstrak pemilik proyek dari prototipe HTML (disimpan privat di luar repository, tidak di-commit). Ekstraksi itu sama dengan `landing()` prototipe dalam keadaan semua bagian tampil dan pendaftaran terbuka.
+
+### Dua mode
+
+- **Halaman biasa** (build produksi, `pnpm dev`): hanya isi yang boleh tampil. Tanpa kartu angka hero, Dampak, Konsultan, daftar kontak, dan tombol Gabung member.
+- **Mode pratinjau** (`vite --mode demo`, hanya lokal): semua bagian prototipe dengan data contoh dari `features/landing/fixtures/preview.ts`, dengan penanda "Pratinjau demo" di atas halaman dan catatan "contoh" di setiap bagian berdata. Data contoh dimuat lewat `import()` yang hanya ada bila `import.meta.env.MODE === "demo"`, jadi tidak ikut build produksi (diperiksa: tidak ada teks data contoh di `dist/`). Komponen Dampak dan Konsultan dimuat terpisah dan tidak pernah diminta halaman biasa.
+
+### Pemetaan bagian prototipe
+
+| Bagian prototipe | Komponen | Halaman biasa | Mode pratinjau |
+|---|---|---|---|
+| Bilah atas `.lnav`: logo dan merek, link bagian, Masuk, Gabung member | `LandingHeader`, `Brand` ukuran `sm`, `ButtonLink` | Link Profil dan Kontak, Masuk | Link Profil, Dampak, Konsultan, Kontak, Masuk, Gabung member (ke `#kontak`) |
+| Hero `.hero`: label, judul, lead, dua tombol, logo dalam lingkaran, dua kartu angka `.fc` | `HeroSection`, `StatCard`, `Chip` | Tanpa kartu angka; tombol kedua "Kenali layanan kami" ke `#profil` | Kartu angka contoh; "Lihat konsultan" ke `#konsultan` |
+| Profil `#lp-profil`: tentang, alur 5 langkah, 3 layanan | `ProfileSection` | Sama dengan prototipe | Sama |
+| Dampak `#lp-dampak`: 4 angka dan catatan | `ImpactSection` | Tidak tampil (Phase 9) | Angka contoh, catatan "Angka contoh untuk demo" |
+| Konsultan `#lp-konsultan`: peta, daerah terbanyak, filter expertise, 8 kartu | `ConsultantSection`, `ConsultantMap`, `Avatar` ukuran `xl`, `Button` ukuran `mini`, `Chip` | Tidak tampil (Phase 9, Q-04) | Nama "Konsultan Contoh A–AF"; filter bekerja pada data contoh |
+| Kontak `#lp-kontak`: ajakan, tombol, daftar kontak | `ContactSection`, `ContactDetails` | Keterangan jujur dan "Masuk ke dashboard"; tanpa daftar kontak | Teks prototipe, "Gabung member" ke `/app/masuk`, kontak bertanda "(contoh)" |
+| Footer `.lfoot` | `LandingFooter` | Sama dengan prototipe | Sama |
+
+### Susunan
+
+```text
+features/landing/
+├── LandingPage.tsx        # menyusun bagian; tanpa API, sesi, atau router; prop `preview` opsional
+├── content.ts             # isi halaman biasa (belum disetujui sebagai teks resmi)
+├── landing.types.ts       # bentuk data: LandingPreview, ConsultantDirectory, dll.
+├── fixtures/preview.ts    # data contoh mode pratinjau
+├── landing.test.tsx       # halaman biasa
+├── preview.test.tsx       # mode pratinjau
+└── components/
+    ├── LandingHeader/  HeroSection/ (StatCard)  ProfileSection/  ImpactSection/
+    ├── ConsultantSection/ (ConsultantMap)  ContactSection/ (ContactDetails)  LandingFooter/
+    └── Chip/  PreviewNotice/
+```
+
+Komponen hanya menerima data lewat props; tidak ada data contoh di dalam komponen.
+
+### Komponen bersama
+
+- **Dipakai ulang:** `Button` dan `ButtonLink` (ukuran `base`, `mini`, `lg`), `Avatar` (inisial), `Brand`; utility `grid-cards`; token warna, sudut, dan font yang ada.
+- **`Brand`** pindah dari `app/` ke `components/atoms/Brand/`. Ukuran `md` (bawaan) tetap merek teks dashboard; ukuran `sm` mengikuti prototipe `.brand`: logo 38 px, jarak 10 px, nama 17 px, sub 10 px, dan hanya logo di 860 px ke bawah.
+- **`Avatar` ukuran `xl`:** 64 px dan huruf 21 px, untuk kartu konsultan.
+- **Ukuran landing di `Button` dan `ButtonLink`:** `base` (40 px, jarak sisi 14 px), `mini` (32 px, teks 13 px, sudut 8 px), dan `lg` (50 px, jarak sisi 22 px, sudut 12 px), dengan garis 1 px seperti prototipe dan 44 px di HP (V-08). `md` dan `sm` dashboard tidak berubah.
+- **Utility:** `container-landing` (prototipe `.lin`, 1200 px termasuk jarak sisi `max(5vw, 16px)`), `heading-hero`, dan `heading-section` (tinggi baris 1,5 seperti `h2` prototipe).
+- **Khusus landing (tidak dipindah ke shared):** `Chip` (label `.chip` prototipe; belum ada pemakai lain), `PreviewNotice`, `StatCard`, `ConsultantMap`, `ContactDetails`.
+- **Tidak dipakai:** `Panel`, `StatusBadge`, dan `PageHeader`, karena bentuknya berbeda dengan kotak dan judul landing.
+
+### Logo
+
+Disediakan pemilik proyek dan disetujui sebagai aset publik aplikasi (23 Desember 2026). Dari empat berkas, yang dipakai adalah tanda tanpa tulisan (`logo-without-text.png`, 2048 px, transparan) karena sama dengan logo di prototipe. Berkas asli 5,9 MB terlalu berat, jadi diturunkan tanpa mengubah perbandingan sisi: dipotong ke tepi tanda dengan bingkai yang sama seperti logo prototipe, lalu diperkecil.
+
+| Berkas | Ukuran | Dipakai di |
+|---|---|---|
+| `public/images/logo/logo-mark-128.webp` | 128 px, 14,6 kB | Bilah atas (38 px) |
+| `public/images/logo/logo-mark-512.webp` | 512 px, 23,2 kB | Lingkaran hero (52% lingkaran, paling besar sekitar 230 px) |
+
+Logo bersifat hiasan (`alt=""`): nama dibacakan dari link merek. Footer prototipe tidak memakai logo. Logo di sidebar dashboard dan halaman masuk sudah disetujui sebagai lanjutan 2B.5, memakai `Brand` yang sama.
+
+### Butir persetujuan (pemilik proyek)
+
+| Butir | Status |
+|---|---|
+| Teks halaman (judul, lead "konsultan alumni AKBS", tentang, alur, layanan) | Dari prototipe; belum disetujui sebagai teks resmi |
+| Teks kontak halaman biasa (baru) | Menunggu persetujuan |
+| Kontak resmi (WhatsApp, email, alamat, jam layanan) | Belum ada; mode pratinjau memakai nilai contoh |
+| Angka hero dan Dampak, profil konsultan | Phase 9 dan Q-04 |
+| Tombol Gabung member dan teks "Buat akun member…" | Menunggu fitur pendaftaran; hanya di mode pratinjau |
+| **Peta Indonesia** | geoBoundaries IDN ADM1 (OpenStreetMap, ODbL 1.0), 34 provinsi batas 2017, dengan atribusi di bawah legenda. Hanya di mode pratinjau. Rincian: [INDONESIA_MAP](indonesia-map/INDONESIA_MAP.md) |
+| **Peta 38 bentuk provinsi** | Ditunda sampai ada sumber berlisensi dengan batas 2022; sementara 34 bentuk dengan pemetaan 38 kode (disetujui) |
+
+### Perbedaan yang disengaja dari prototipe
+
+- **Aksesibilitas:** warna link dan tombol ghost (V-02), teks oranye pada label, angka kartu kedua, dan CONSULTING (V-03), garis tombol sekunder (V-05), tombol 44 px di HP (V-08), hover tombol utama `brand-strong` (V-01).
+- **Breakpoint landing mengikuti prototipe:** satu kolom dan link bagian tersembunyi di 820 px ke bawah; bilah atas 60 px dan hanya logo di 860 px ke bawah; Dampak dua kolom di 860 px ke bawah; peta dan daerah terbanyak satu kolom di 960 px ke bawah. V-07 (860 px) tetap berlaku untuk dashboard.
+- **Hover:** prototipe hanya memberi hover pada tombol utama; tombol sekunder dan ghost di sini tetap punya hover dari komponen bersama (disetujui pemilik proyek).
+- **Garis fokus** 3 px `brand-bright` seperti prototipe, hanya di landing; dashboard tetap 2 px.
+- **Prototipe sendiri:** meminta Inter 700 tetapi hanya memuat 400–600 (V-09), jadi teks tebalnya ditampilkan 600. Prototipe memuat font dari Google; aplikasi memakai font sendiri.
+- **Mode pratinjau:** penanda demo, catatan "contoh", nama dan kontak contoh, dan teks peta "Arahkan…" dihapus (ekstraksi prototipe juga mengosongkannya).
+
+### Ukuran dan jaringan (build produksi lokal)
+
+- **JS landing:** 0,82 kB sebelum 2B.4B, kini 8,96 kB (3,10 kB gzip). Dampak (1,04 kB) dan Konsultan (4,65 kB) jadi potongan terpisah yang tidak diminta halaman biasa. Potongan bersama runtime React sekitar 222 kB; `app` 247 kB (sebelumnya 249 kB).
+- **CSS bersama:** 26,84 kB sebelum 2B.4B, kini 36,13 kB (6,06 menjadi 7,75 kB gzip), termasuk blur bilah atas dan kelas bagian pratinjau, karena Tailwind membuat kelas dari semua berkas sumber.
+- **Permintaan:** muatan pertama 9 (dokumen, 2 font, 2 skrip, CSS, 2 logo, favicon). Tidak ada permintaan ke API, `/auth`, atau domain luar, dan tidak ada polling.
+- **Test arsitektur** memastikan `entries/landing.tsx` tidak menjangkau `app/`, `session/`, `lib/api-client`, TanStack Query, atau router.
+
+### Kesetiaan visual (mode pratinjau terhadap ekstraksi prototipe)
+
+Chrome headless, DPR 1, zoom 100%, font selesai dimuat, posisi gulir di atas, penanda demo disingkirkan saat pengambilan gambar. Persentase piksel yang jelas berbeda (selisih lebih dari 24 dari 255), per bagian, dibandingkan dari tepi atas bagian masing-masing:
+
+| Lebar | Bilah atas | Hero | Profil | Dampak | Konsultan | Kontak | Footer |
+|---|---|---|---|---|---|---|---|
+| 1920 | 1,92% | 0,40% | 0,02% | 0,21% | 0,74% | 1,13% | 1,91% |
+| 1440 | 2,56% | 0,52% | 0,03% | 0,28% | 0,94% | 1,51% | 1,91% |
+| 1024 | 3,64% | 0,65% | 0,04% | 0,44% | 1,42% | 2,39% | 5,51% |
+| 820 | 2,45% | 0,66% | 0,00% | 0,50% | 5,10% | 1,03% | 14,49% |
+| 375 | 5,33% | 0,90% | 0,06% | 1,08% | 8,25% | 7,79% | 7,77% |
+| 320 | 6,27% | 0,77% | 0,04% | 1,21% | 9,67% | 8,03% | 8,94% |
+
+Sebab sisa perbedaan: nama dan kontak contoh (isi), garis tombol V-05, tombol 44 px di HP (V-08, footer dan filter lebih tinggi), dan teks "(contoh)" pada daftar kontak yang membuat baris lebih banyak.
