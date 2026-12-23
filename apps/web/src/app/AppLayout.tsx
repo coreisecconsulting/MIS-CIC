@@ -45,7 +45,7 @@ export function AppLayout() {
   return (
     <DashboardLayout
       brand={<Brand />}
-      compactBrand={<Brand compact />}
+      compactBrand={<Brand variant="mark" />}
       navigation={<MainNav items={items} />}
       account={<Account name={me.data.name} />}
     >

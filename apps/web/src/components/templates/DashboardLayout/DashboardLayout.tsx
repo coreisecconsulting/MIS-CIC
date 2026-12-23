@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 type Props = {
   /** Merek lengkap di menu samping desktop. */
   brand: ReactNode;
-  /** Merek singkat di header HP. */
+  /** Merek singkat di header HP (logo saja). */
   compactBrand: ReactNode;
   /** Menu utama: menu samping di desktop, bilah bawah di HP. */
   navigation: ReactNode;

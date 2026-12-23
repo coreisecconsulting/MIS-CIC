@@ -1,39 +1,48 @@
 import { logoMark } from "./logo";
 
+type Props = {
+  /**
+   * `full`: logo 38 px dengan nama (prototipe `.brand`: jarak 10 px, nama 17 px, sub 10 px dengan
+   * jarak huruf 0,08em). Dipakai menu samping dashboard, halaman masuk, dan landing page.
+   * `mark`: logo 32 px saja (prototipe `.mbrand`) untuk header dashboard di HP.
+   */
+  variant?: "full" | "mark";
+  /** Landing page: di 860 px ke bawah hanya logo yang tampil, seperti prototipe. */
+  collapse?: boolean;
+};
+
 /**
- * Merek CORe ISEC.
- * - `md`: merek teks dashboard yang sudah disetujui di 2B.3.
- * - `sm`: prototipe `.brand` untuk landing: logo 38 px, jarak 10 px, nama 17 px, sub 10 px
- *   (jarak huruf 0,08em). Di 860 px ke bawah hanya logo yang tampil, seperti prototipe.
- * Logo bersifat hiasan (`alt=""`); nama yang dibacakan datang dari link pembungkusnya.
+ * Merek CORe ISEC. Logo resmi dipakai apa adanya (persegi, tidak diregangkan). Pada `full`, logo
+ * bersifat hiasan (`alt=""`) karena namanya tertulis; pada `mark`, logo membawa nama merek.
  * Warna "CONSULTING" memakai `accent-ink` sesuai V-03.
  */
-export function Brand({ compact = false, size = "md" }: { compact?: boolean; size?: "md" | "sm" }) {
-  if (size === "sm") {
+export function Brand({ variant = "full", collapse = false }: Props) {
+  if (variant === "mark") {
     return (
-      <span className="flex items-center gap-2.5">
-        <img src={logoMark.small} alt="" width={38} height={38} className="size-9.5 shrink-0" />
-        <span className="block font-sans text-body max-desktop:hidden">
-          <span className="block font-display text-[17px] leading-none font-extrabold tracking-[-0.01em] text-brand">
-            CORe ISEC
-          </span>
-          {!compact && (
-            <span className="font-display text-[10px] font-bold tracking-[0.08em] text-accent-ink">
-              CONSULTING
-            </span>
-          )}
-        </span>
-      </span>
+      <img
+        src={logoMark.small}
+        alt="CORe ISEC Consulting"
+        width={32}
+        height={32}
+        className="block size-8 shrink-0"
+      />
     );
   }
   return (
-    <p className="font-display leading-none">
-      <span className="block text-lg font-extrabold text-brand">CORe ISEC</span>
-      {!compact && (
-        <span className="mt-1 block text-xs font-bold tracking-widest text-accent-ink">
+    <span className="flex items-center gap-2.5">
+      <img src={logoMark.small} alt="" width={38} height={38} className="size-9.5 shrink-0" />
+      <span
+        className={
+          collapse ? "block font-sans text-body max-desktop:hidden" : "block font-sans text-body"
+        }
+      >
+        <span className="block font-display text-[17px] leading-none font-extrabold tracking-[-0.01em] text-brand">
+          CORe ISEC
+        </span>
+        <span className="font-display text-[10px] font-bold tracking-[0.08em] text-accent-ink">
           CONSULTING
         </span>
-      )}
-    </p>
+      </span>
+    </span>
   );
 }
