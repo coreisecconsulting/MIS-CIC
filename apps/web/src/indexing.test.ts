@@ -18,12 +18,14 @@ const hidden = rules.filter(({ headers }) =>
   headers.some((header) => /^x-robots-tag/i.test(header)),
 );
 
-/** Nama Worker development di apps/api/wrangler.jsonc. Bila berganti, uji sesudah deploy gagal. */
+/** Alamat development. Alamat Worker tetap ditutup walau yang dipakai domain sendiri. */
+const DOMAIN = "dev.coreisecconsulting.my.id";
 const HOST = "core-isec-dashboard-dev.coreisec-consulting.workers.dev";
 
 describe("mesin pencari", () => {
   it("seluruh alamat development dan pratinjaunya bertanda noindex", () => {
     expect(hidden).toEqual([
+      { pattern: `https://${DOMAIN}/*`, headers: ["X-Robots-Tag: noindex"] },
       { pattern: `https://${HOST}/*`, headers: ["X-Robots-Tag: noindex"] },
       { pattern: `https://:version-${HOST}/*`, headers: ["X-Robots-Tag: noindex"] },
     ]);

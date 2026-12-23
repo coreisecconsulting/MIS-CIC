@@ -11,6 +11,9 @@
 # Development dan alamat pratinjaunya tidak boleh muncul di mesin pencari. Terikat pada alamatnya,
 # jadi production tidak terpengaruh. robots.txt sengaja tidak memblokir: bila diblokir, mesin
 # pencari tidak pernah membaca noindex ini.
+https://dev.coreisecconsulting.my.id/*
+  X-Robots-Tag: noindex
+
 https://core-isec-dashboard-dev.coreisec-consulting.workers.dev/*
   X-Robots-Tag: noindex
 
