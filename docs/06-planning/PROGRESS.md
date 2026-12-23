@@ -43,6 +43,11 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - Ditunda: foto (Phase 5), rekap imbalan (Phase 10), dan apa pun tentang publikasi landing (Q-04).
 - **Peran gabungan (keputusan pemilik proyek):** pengelola yang juga Konsultan mendapat Database Konsultan dan Profil Saya. `/me` mengirim `ownPermissions` untuk menampilkannya; otorisasi server tidak berubah. Diuji untuk konsultan saja, pengelola saja, gabungan, dan member, serta dicoba di browser.
 
+### 23 Desember 2026 — Perbaikan ekspor putaran kedua (T6)
+
+- Tinjauan PR #50 menjawab NO-GO dengan empat temuan. Diperbaiki di `fix/consultant-export-security-round2`: rumus sesudah titik koma, pencarian yang bisa diganti di tengah ekspor, posisi halaman yang bisa dikarang, dan teks bebas di catatan audit. Rinciannya di [REVIEW_HANDOVER_T6](../03-security/REVIEW_HANDOVER_T6.md).
+- Tanpa migration, izin, atau dependency baru. Menunggu tinjauan dari sesi baru; penahan deploy tetap berlaku.
+
 ### 23 Desember 2026 — Perbaikan keamanan ekspor konsultan (T6)
 
 > **Penahan deploy tetap ada.** PR #47 digabung sebelum tinjauannya tercatat, dan hasilnya NO-GO ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/47#issuecomment-7999003590)). Perbaikan di branch `fix/consultant-export-security` ditulis oleh peninjaunya sendiri, jadi butuh tinjauan independen dari pihak lain.
