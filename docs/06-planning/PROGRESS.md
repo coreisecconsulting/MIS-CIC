@@ -11,10 +11,20 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
-| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 digabung (PR #36). T4–T7 belum dimulai |
+| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 digabung (PR #36). T4 selesai di branch `feature/consultant-edit-archive-restore`, menunggu tinjauan. T6 (fondasi ekspor) dikerjakan Codex secara terpisah. T5 dan T7 belum dimulai |
 | 4 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 23 Desember 2026 — T4 ubah, arsip, dan pulihkan konsultan
+
+> **Penahan deploy:** tinjauan ulang PR #38 menjawab **NO-GO** ([PR #38](https://github.com/coreisecconsulting/MIS-CIC/pull/38)): penulisan belum terikat pada pengguna yang membuka formulirnya. Perbaikannya ada di T4 (di bawah) dan menunggu tinjauan independen.
+
+- `PATCH /consultants/{id}`, `POST /consultants/{id}/archive`, dan `/restore`, semuanya dengan versi dan atomik beserta auditnya. Audit hanya mencatat nama kolom yang berubah. Tanpa migration, izin, atau dependency baru.
+- Pilihan nonaktif yang sudah dipakai boleh tetap. Profil terarsip menolak perubahan dan ketersediaan. Arsip dan pulihkan tidak menyentuh akun masuk.
+- Layar: Ubah, Arsipkan, Pulihkan, dan ketersediaan di panel rincian. Formulir T2 dipakai ulang dan hanya mengirim kolom yang diubah, sehingga nama yang baru diganti di menu Pengguna tidak tertimpa.
+- **Perbaikan keamanan dari tinjauan PR #38:** semua penulisan konsultan, termasuk buat dan tautkan, membawa `X-Expected-Actor` yang diperiksa server di request yang sama. Ini menggantikan pemeriksaan `/me` terpisah.
+- Belum ada: mengubah pilihan landing dari layar (Q-04 dan Phase 9; API-nya sudah mendukung).
 
 ### 23 Desember 2026 — Perbaikan pemilih akun (tinjauan ulang PR #34)
 

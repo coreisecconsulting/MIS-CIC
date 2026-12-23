@@ -23,6 +23,25 @@ const OPTION_SETS: Record<string, string> = {
   class_origin: "Asal kelas",
 };
 
+const CONSULTANT_FIELDS: Record<string, string> = {
+  name: "Nama",
+  phoneE164: "WA",
+  nickname: "Panggilan",
+  gender: "Jenis kelamin",
+  cityCode: "Domisili",
+  classOriginOptionId: "Asal kelas",
+  cohortOptionId: "Angkatan",
+  joinedOn: "Tanggal bergabung",
+  expertiseIds: "Expertise",
+  businessSectorIds: "Bidang keahlian",
+  serviceProvinceCodes: "Wilayah tugas",
+  currentActivity: "Aktivitas",
+  isAvailable: "Ketersediaan",
+  personalMeetingUrl: "Link rapat",
+  internalNotes: "Catatan internal",
+  isHiddenOnLanding: "Landing page",
+};
+
 function readObject(json: string | null): Record<string, unknown> {
   if (!json) return {};
   try {
@@ -69,6 +88,16 @@ export function auditDetails(
         : [];
       if (roles.length > 0) add("Peran", roles.join(", "));
       add("Status", known(USER_STATUS, metadata.status));
+      break;
+    }
+    case "consultant.updated": {
+      // Hanya nama kolom yang berubah; nilainya tidak pernah dicatat.
+      const fields = Array.isArray(metadata.fields)
+        ? metadata.fields.flatMap((field) => known(CONSULTANT_FIELDS, field) ?? [])
+        : [];
+      if (fields.length > 0) add("Diubah", fields.join(", "));
+      if (typeof metadata.isAvailable === "boolean")
+        add("Ketersediaan", metadata.isAvailable ? "Bersedia" : "Tidak bersedia");
       break;
     }
     case "master-option.created":

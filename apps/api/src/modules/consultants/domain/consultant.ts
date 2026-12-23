@@ -36,6 +36,10 @@ export function assertEditable(profile: ArchiveState): void {
     throw new BusinessRuleError("Pulihkan profil sebelum mengubahnya.");
 }
 
+export function assertArchivable(profile: ArchiveState): void {
+  if (!isActiveConsultant(profile)) throw new BusinessRuleError("Profil ini sudah diarsipkan.");
+}
+
 export function assertRestorable(profile: ArchiveState): void {
   if (isActiveConsultant(profile)) throw new BusinessRuleError("Profil ini tidak diarsipkan.");
 }

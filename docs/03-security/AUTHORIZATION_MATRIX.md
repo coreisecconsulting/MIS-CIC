@@ -14,6 +14,8 @@
 | Tindakan | Izin yang wajib |
 |---|---|
 | Membuat konsultan dengan akun baru | `consultants.manage` scope all **dan** `consultants.private.read` scope all, karena isinya memuat kontak |
+| Mengubah WA, link rapat, catatan, atau pilihan landing (T4) | `consultants.manage` scope all **dan** `consultants.private.read` scope all; kolom lain cukup `consultants.manage` scope all |
+| Mengarsipkan dan memulihkan (T4) | `consultants.manage` scope all |
 | Pilihan formulir (`GET /consultants/form-options`) | `consultants.manage` scope all; hanya pilihan aktif empat kelompok yang dipakai formulir |
 | Pilihan filter daftar (`GET /consultants/filter-options`) | `consultants.read` scope all; hanya `id`, kelompok, dan nama dari asal kelas dan expertise yang aktif |
 

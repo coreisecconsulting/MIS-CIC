@@ -8,6 +8,11 @@ import {
   createLinkConsultant,
 } from "./modules/consultants/application/create-consultant";
 import {
+  createArchiveConsultant,
+  createRestoreConsultant,
+  createUpdateConsultant,
+} from "./modules/consultants/application/edit-consultant";
+import {
   createListConsultants,
   createListFilterOptions,
 } from "./modules/consultants/application/list-consultants";
@@ -16,6 +21,7 @@ import {
   createListFormOptions,
   createListLinkableUsers,
 } from "./modules/consultants/application/read-consultant";
+import { D1ConsultantEditor } from "./modules/consultants/infrastructure/d1-consultant-editor";
 import { D1ConsultantListReader } from "./modules/consultants/infrastructure/d1-consultant-list-reader";
 import { D1ConsultantRepository } from "./modules/consultants/infrastructure/d1-consultant-repository";
 import { D1ConsultantScreenReader } from "./modules/consultants/infrastructure/d1-consultant-screen-reader";
@@ -127,8 +133,12 @@ export function consultantServices(env: Env): ConsultantServices {
   const consultants = new D1ConsultantRepository(env.DB);
   const reader = new D1ConsultantScreenReader(env.DB);
   const list = { reader: new D1ConsultantListReader(env.DB) };
+  const editing = { consultants, editor: new D1ConsultantEditor(env.DB), now };
   const writing = { consultants, writer: consultants, newId: uuidV7, now };
   return {
+    updateConsultant: createUpdateConsultant(editing),
+    archiveConsultant: createArchiveConsultant(editing),
+    restoreConsultant: createRestoreConsultant(editing),
     createConsultant: createCreateConsultant(writing),
     linkConsultant: createLinkConsultant(writing),
     listConsultants: createListConsultants(list),

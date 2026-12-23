@@ -1,14 +1,22 @@
 import type { ConsultantDetail, PrivateConsultant } from "@cic/contracts";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Avatar } from "@/components/atoms/Avatar";
 import { StatusBadge, type StatusTone } from "@/components/atoms/Badge";
 import { Button, ButtonLink } from "@/components/atoms/Button";
 import { LoadingSkeleton } from "@/components/atoms/Skeleton";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { Dialog } from "@/components/organisms/Dialog";
-import { useConsultant } from "../../api";
+import { isAccessError, useConsultant } from "../../api";
+import { ConsultantForm } from "../ConsultantForm";
+import { ConsultantActions } from "./ConsultantActions";
 
-type Props = { id: string; notice: string | null; onClose: () => void };
+type Props = {
+  id: string;
+  notice: string | null;
+  /** Tindakan pengelola. API memeriksa hal yang sama. */
+  canManage: boolean;
+  onClose: () => void;
+};
 
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -16,12 +24,29 @@ const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "U
 const hasPrivate = (consultant: ConsultantDetail): consultant is PrivateConsultant =>
   "email" in consultant;
 
-export function ConsultantDetailPanel({ id, notice, onClose }: Props) {
+/**
+ * Pasang dengan `key` dari `useAuthorizationKey` dan ID: formulir ubah dan konfirmasi hidup di sini,
+ * jadi ikut dibuang saat pengguna atau izinnya berganti.
+ */
+export function ConsultantDetailPanel({ id, notice, canManage, onClose }: Props) {
   const consultant = useConsultant(id);
+  const [editing, setEditing] = useState<PrivateConsultant | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  // Gangguan sementara tidak membuang isian; penolakan akses membuangnya.
+  const denied = isAccessError(consultant.error);
+  useEffect(() => {
+    if (denied) setEditing(null);
+  }, [denied]);
+
+  async function reload() {
+    const { data, isSuccess } = await consultant.refetch();
+    setEditing(isSuccess && hasPrivate(data) && !data.archivedAt ? data : null);
+  }
+
   return (
     <Dialog title="Rincian konsultan" placement="side" onClose={onClose}>
       <div className="pr-12">
-        {notice && (
+        {notice && !message && (
           <p role="status" className="mb-4 rounded-control bg-brand-soft px-3 py-2 text-brand">
             {notice}
           </p>
@@ -32,12 +57,39 @@ export function ConsultantDetailPanel({ id, notice, onClose }: Props) {
         )}
       </div>
       {/* Bila pemeriksaan ulang gagal, hak aksesnya tidak pasti: data lama tidak ditampilkan. */}
-      {consultant.isSuccess && <Card consultant={consultant.data} />}
+      {consultant.isSuccess && (
+        <Card consultant={consultant.data}>
+          {canManage && (
+            <ConsultantActions
+              consultant={consultant.data}
+              onEdit={
+                hasPrivate(consultant.data)
+                  ? () => setEditing(consultant.data as PrivateConsultant)
+                  : null
+              }
+              message={message}
+              onMessage={setMessage}
+            />
+          )}
+        </Card>
+      )}
+      {editing && !denied && (
+        <ConsultantForm
+          key={editing.version}
+          editing={editing}
+          onClose={() => setEditing(null)}
+          onReload={reload}
+          onSaved={() => {
+            setEditing(null);
+            setMessage("Perubahan disimpan.");
+          }}
+        />
+      )}
     </Dialog>
   );
 }
 
-function Card({ consultant }: { consultant: ConsultantDetail }) {
+function Card({ consultant, children }: { consultant: ConsultantDetail; children: ReactNode }) {
   const contact = hasPrivate(consultant) ? consultant : null;
   return (
     <>
@@ -112,6 +164,7 @@ function Card({ consultant }: { consultant: ConsultantDetail }) {
           </dl>
         </section>
       )}
+      {children}
     </>
   );
 }
