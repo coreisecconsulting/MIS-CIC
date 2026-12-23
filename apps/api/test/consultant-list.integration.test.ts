@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import {
   type ConsultantListQuery,
+  consultantExportPageSchema,
+  consultantExportQuerySchema,
   consultantFilterOptionsResponseSchema,
   consultantListQuerySchema,
   consultantPageSchema,
@@ -10,6 +12,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import { type Actor, mergePermissions } from "../src/kernel/actor";
+import { exportStatement } from "../src/modules/consultants/infrastructure/d1-consultant-export-reader";
 import {
   D1ConsultantListReader,
   listStatements,
@@ -301,5 +304,170 @@ describe("biaya query", () => {
         .all<{ detail: string }>();
       expect(results.map((row) => row.detail).join("\n")).toContain(index);
     }
+  });
+});
+
+describe("ekspor CSV", () => {
+  function send(
+    body: unknown = {},
+    actor: Actor | null = operations,
+    site = "same-origin",
+    expected = actor?.userId ?? "",
+  ) {
+    return createApp({ resolveActor: async () => actor }).request(
+      "/api/v1/consultants/export",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": site,
+          "X-Expected-Actor": expected,
+        },
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+  }
+
+  async function exportPage(body: unknown = {}, actor = operations) {
+    const response = await send(body, actor);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    return consultantExportPageSchema.parse(await response.json());
+  }
+
+  it.each([
+    ["role-super-admin", 200],
+    ["role-management", 200],
+    ["role-operations", 200],
+    ["role-qa", 403],
+    ["role-marketing", 403],
+    ["role-consultant", 403],
+    ["role-member", 403],
+  ])("%s mendapat status %s", async (role, status) => {
+    expect((await send({}, await actorWith(role))).status).toBe(status);
+  });
+
+  it("menolak sesi kosong, lintas situs, dan cakupan own", async () => {
+    expect((await send({}, null)).status).toBe(401);
+    expect((await send({}, operations, "cross-site")).status).toBe(403);
+    expect((await send({}, operations, "same-origin", "different-user")).status).toBe(409);
+    const own = { ...operations, permissions: new Map(operations.permissions) };
+    own.permissions.set("consultants.export", "own");
+    expect((await send({}, own)).status).toBe(403);
+    expect((await send({ cursor: { code: "CIC-K-0001", auditId: 999 } })).status).toBe(400);
+    expect((await send({ cursor: { code: "salah", auditId: 1 } })).status).toBe(400);
+  });
+
+  it("kontak diproyeksikan terpisah, catatan dan tautan pribadi tidak keluar", async () => {
+    await seed([{ name: "A" }]);
+    const privatePage = await exportPage({ q: "kontak1@rahasia.test" });
+    expect(privatePage.data[0]).toMatchObject({
+      email: "kontak1@rahasia.test",
+      classOriginCode: "o-akbs",
+      expertiseCodes: "e-sdm",
+    });
+    expect(JSON.stringify(privatePage)).not.toContain("catatan-internal");
+    const unprivileged = { ...operations, permissions: new Map(operations.permissions) };
+    unprivileged.permissions.delete("consultants.private.read");
+    const publicPage = await exportPage({}, unprivileged);
+    expect(publicPage.includesContacts).toBe(false);
+    expect(publicPage.data).toHaveLength(1);
+    expect(publicPage.data[0]).not.toHaveProperty("email");
+    expect(publicPage.data[0]).not.toHaveProperty("phoneE164");
+    expect((await exportPage({ q: "kontak1@rahasia.test" }, unprivileged)).data).toEqual([]);
+    expect(
+      exportStatement(consultantExportQuerySchema.parse({ q: "+62812" }), false).sql,
+    ).not.toMatch(/email|phone_e164|internal_notes|personal_meeting_url/);
+  });
+
+  it("memakai gabungan pencarian, provinsi, asal kelas, expertise, ketersediaan, dan arsip", async () => {
+    await seed([
+      { name: "Sama B", archived: true, available: false },
+      { name: "Sama A", archived: true, available: false },
+      { name: "Sama C", archived: true, available: false, city: "3171" },
+      { name: "Sama D", archived: true, available: false, origin: "o-kelas" },
+      { name: "Sama E", archived: true, available: false, skills: ["e-legal"] },
+      { name: "Sama F", archived: true },
+      { name: "Sama G", available: false },
+      { name: "Lain", archived: true, available: false },
+    ]);
+    const { data } = await exportPage({
+      q: "Sama",
+      province: "32",
+      classOrigin: "o-akbs",
+      expertise: "e-sdm",
+      availability: "unavailable",
+      status: "archived",
+      sort: "name:desc",
+    });
+    expect(data.map((row) => row.name)).toEqual(["Sama B", "Sama A"]);
+  });
+
+  it("ekspor kosong berhenti dan mencatat awal tanpa istilah pencarian", async () => {
+    expect(await exportPage({ q: "rahasia.test" })).toMatchObject({ data: [], nextCursor: null });
+    const audit = await env.DB.prepare(
+      "SELECT metadata_json FROM audit_logs WHERE action = 'consultant.exported'",
+    ).all();
+    expect(audit.results).toEqual([{ metadata_json: null }]);
+  });
+
+  it("semua pengurutan daftar memakai kursor 200 baris tanpa duplikasi dan satu audit per ekspor", async () => {
+    await seed(
+      Array.from({ length: 203 }, (_, i) => ({
+        name: i % 3 === 0 ? "sama" : i % 3 === 1 ? "SAMA" : "Lain",
+        createdAt: i % 4,
+        batch: i % 2 ? "b-1" : "b-2",
+        city: i % 2 ? "3201" : "3171",
+        archived: i === 202,
+        available: i !== 201,
+      })),
+    );
+    const sorts = [
+      "name:asc",
+      "name:desc",
+      "cohort:asc",
+      "province:asc",
+      "createdAt:desc",
+    ] as const;
+    for (const sort of sorts) {
+      const first = await exportPage({ sort });
+      expect(first.data).toHaveLength(200);
+      expect(first.nextCursor).not.toBeNull();
+      const second = await exportPage({ sort, cursor: first.nextCursor });
+      expect(second.data).toHaveLength(1);
+      expect(second.nextCursor).toBeNull();
+      const listCodes = [];
+      for (let page = 1; page <= 5; page++) {
+        const { data } = await list({ sort, page: String(page), pageSize: "50" });
+        listCodes.push(...data.map((item) => item.code));
+      }
+      expect([...first.data, ...second.data].map((row) => row.code)).toEqual(listCodes);
+    }
+    const { total } =
+      (await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM audit_logs WHERE action = 'consultant.exported'",
+      ).first<{ total: number }>()) ?? {};
+    expect(total).toBe(sorts.length);
+    const first = await exportPage();
+    await addUser({ id: "actor-lain" });
+    const other = { ...operations, userId: "actor-lain" };
+    expect((await send({ cursor: first.nextCursor }, other)).status).toBe(400);
+
+    const query = consultantExportQuerySchema.parse({ sort: "name:asc" });
+    const { sql, args } = exportStatement(query, true);
+    const plan = await env.DB.prepare(sql)
+      .bind(...args)
+      .all();
+    expect(plan.results).toHaveLength(201);
+    console.info(
+      "T6 local D1 export page",
+      JSON.stringify({
+        rowsRead: plan.meta.rows_read,
+        sqlMs: plan.meta.duration,
+        parameters: args.length,
+        sqlBytes: new TextEncoder().encode(sql).length,
+      }),
+    );
   });
 });

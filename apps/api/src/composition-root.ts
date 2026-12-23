@@ -12,6 +12,7 @@ import {
   createRestoreConsultant,
   createUpdateConsultant,
 } from "./modules/consultants/application/edit-consultant";
+import { createExportConsultants } from "./modules/consultants/application/export-consultants";
 import {
   createListConsultants,
   createListFilterOptions,
@@ -27,6 +28,7 @@ import {
   createListLinkableUsers,
 } from "./modules/consultants/application/read-consultant";
 import { D1ConsultantEditor } from "./modules/consultants/infrastructure/d1-consultant-editor";
+import { D1ConsultantExportReader } from "./modules/consultants/infrastructure/d1-consultant-export-reader";
 import { D1ConsultantListReader } from "./modules/consultants/infrastructure/d1-consultant-list-reader";
 import { D1ConsultantRepository } from "./modules/consultants/infrastructure/d1-consultant-repository";
 import { D1ConsultantScreenReader } from "./modules/consultants/infrastructure/d1-consultant-screen-reader";
@@ -158,6 +160,7 @@ export function consultantServices(env: Env): ConsultantServices {
     createConsultant: createCreateConsultant(writing),
     linkConsultant: createLinkConsultant(writing),
     listConsultants: createListConsultants(list),
+    exportConsultants: createExportConsultants(new D1ConsultantExportReader(env.DB), now),
     listFilterOptions: createListFilterOptions(list),
     getConsultant: createGetConsultant({ reader }),
     listLinkableUsers: createListLinkableUsers({ reader }),
