@@ -18,15 +18,15 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 
 | # | Langkah | Siapa | Rincian |
 |---|---|---|---|
-| 1 | Konfirmasi tertulis: repository memang sengaja **publik**, atau dijadikan privat | 🟩 | A |
-| 2 | Setujui deploy development secara tertulis, termasuk migration `0001`–`0006` ke D1 development | 🟩 | A |
+| 1 | ✅ Repository **publik**, disetujui pemilik proyek 24 Desember 2026 | 🟩 | A |
+| 2 | ✅ Deploy development disetujui 24 Desember 2026, untuk uji internal dengan data fiktif. **Aba-aba menyalakan deploy masih terpisah** (langkah 9) | 🟩 | A |
 | 3 | Putuskan Workers Builds pada `mis-cic` | 🟦 | H |
-| 4 | Buat database `core-isec-dev`, lalu kirim **Database ID**-nya | 🟦 | B2 |
+| 4 | ✅ Database `core-isec-dev` dibuat dan ID-nya diterima 24 Desember 2026 | 🟦 | B2 |
 | 5 | Periksa izin token Cloudflare tanpa membuka isinya | 🟦 | B3 |
 | 6 | Batasi Environment `development`, betulkan `DEVELOPMENT_URL`, pindahkan `DEPLOY_DEVELOPMENT` | 🟦 | B4 |
 | 7 | Siapkan login Google dan simpan kedua nilainya di pengelola kata sandi | 🟦 | B5 |
-| 8 | Siapkan PR berisi Database ID | 🟨 sesudah 4 | C |
-| 9 | Tinjau PR itu, nyalakan deploy, lalu gabungkan | 🟩 🟦 sesudah 1–8 | D |
+| 8 | ✅ PR berisi Database ID disiapkan sebagai draf. **Penggabungannya memicu deploy bila sakelarnya menyala** | 🟨 | C |
+| 9 | Putuskan soal mesin pencari (A), beri aba-aba tertulis, nyalakan deploy, lalu gabungkan PR Database ID | 🟩 🟦 sesudah 3, 5, 6, 7 | D |
 | 10 | Pasang secret Google dan buat Super Admin pertama | 🟦 | D3–D5 |
 | 11 | Jalankan [rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) | semua | E |
 
@@ -37,9 +37,9 @@ Langkah 3 sampai 7 tidak saling menunggu. Akun GitHub yang dipakai Claude bukan 
 - [x] 🟩 **Tinjauan ulang keamanan independen menjawab GO**, dan hasilnya dicatat di GitHub. *Rangkaian temuan dari PR #34, #38, dan #40 ditutup PR #43 dengan [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/43#issuecomment-7996778822) pada 23 Desember 2026.*
 - [x] 🟩 **Ekspor (T6) dan impor (T7) dijawab GO** dan diterima pemilik proyek 24 Desember 2026, untuk rilis development saja: [PR #53](https://github.com/coreisecconsulting/MIS-CIC/pull/53#issuecomment-8006654848), [PR #54](https://github.com/coreisecconsulting/MIS-CIC/pull/54#issuecomment-8006655849). *Selesai sesudah kodenya digabung. Bukan tinjauan eksternal dan bukan persetujuan production.*
 - [ ] 🟦 **Integrasi Cloudflare Workers Builds dimatikan** untuk Worker `mis-cic`, supaya GitHub Actions menjadi satu-satunya jalan deploy. Integrasi itu berjalan di setiap Pull Request dan saat ini gagal.
-- [ ] 🟩 Pemilik proyek menyetujui deploy development secara tertulis.
-- [ ] 🟩 Pemilik proyek memastikan repository memang sengaja **publik**. Saat ini siapa pun bisa membaca kode, dokumen, dan catatan celah keamanan yang sudah diperbaiki. **Belum dikonfirmasi.**
-- [ ] 🟩 Pemilik proyek tahu bahwa halaman depan development bisa dibuka siapa pun dan bisa muncul di mesin pencari. Dashboard sudah bertanda jangan diindeks, halaman depan belum. Bila tidak diinginkan, minta Claude menyiapkan perubahan kecil lebih dulu.
+- [x] 🟩 Pemilik proyek menyetujui deploy development secara tertulis. *24 Desember 2026, untuk uji internal dengan data fiktif. `DEPLOY_DEVELOPMENT` tetap `false` sampai ada aba-aba terpisah.*
+- [x] 🟩 Repository memang sengaja **publik**, disetujui pemilik proyek 24 Desember 2026. Siapa pun bisa membaca kode, dokumen, dan catatan celah keamanan yang sudah diperbaiki.
+- [ ] 🟩 Pemilik proyek tahu bahwa halaman depan development bisa dibuka siapa pun dan bisa muncul di mesin pencari. Dashboard sudah bertanda jangan diindeks, halaman depan belum. **Keputusan masih ditunggu.** Bila tidak diinginkan, minta Claude menyiapkan perubahan kecil lebih dulu.
 - [ ] 🟦 Punya komputer dan sudah siap dengan akun yang akan dipakai seterusnya. Sebaiknya email lembaga.
 
 ## B. Persiapan akun
@@ -177,11 +177,11 @@ Menggantikan baris GitHub di Bagian G. "Terkonfirmasi" berarti dibaca langsung d
 | Worker aplikasi `core-isec-dashboard-dev` | Terkonfirmasi belum ada | Dibuat otomatis saat deploy pertama |
 | Worker `mis-cic` | Terkonfirmasi aktif dan publik | Hanya menjawab "Hello world". Tidak dipakai aplikasi |
 | Workers Builds untuk `mis-cic` | Terkonfirmasi masih tersambung | Berjalan di setiap push dan gagal |
-| `database_id` di `wrangler.jsonc` | **Terkonfirmasi belum diisi** | Masih `BELUM_DIBUAT` |
-| Database D1 `core-isec-dev` | Tidak bisa diperiksa | |
+| `database_id` di `wrangler.jsonc` | Menunggu PR digabung | Di `development` masih `BELUM_DIBUAT`; ID yang benar ada di PR draf |
+| Database D1 `core-isec-dev` | Sudah dibuat menurut pemilik akun | ID diterima. Isi dan letaknya tidak bisa diperiksa Claude |
 | Client Google OAuth | Tidak bisa diperiksa | Secret-nya baru bisa dipasang setelah Worker ada (D3) |
 | Kode yang akan dipasang | Terkonfirmasi | `development` `a38f0f8` dan `main` `6d23ade` berisi kode yang sama; CI hijau, deploy dilewati karena sakelarnya mati |
-| Repository | Terkonfirmasi **publik** | Persetujuannya belum tercatat |
+| Repository | Terkonfirmasi **publik** | Disetujui pemilik proyek 24 Desember 2026 |
 
 **Nama Worker:** aplikasi memakai `core-isec-dashboard-dev` sesuai `wrangler.jsonc` dan rancangan pemisahan lingkungan. `mis-cic` tidak diganti menjadi aplikasi, karena namanya tidak menunjukkan lingkungannya.
 
