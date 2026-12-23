@@ -24,7 +24,7 @@ Syarat persetujuan data wilayah: tanpa login tetap ditolak (401); kedua endpoint
 |---|---|---|---|---|---|---|---|
 | Kelola pengguna dan peran | P | – | – | – | – | – | – |
 | Kelola master data, program, shift, setelan | P | – | – | – | – | – | – |
-| Lihat seluruh audit log (`audit-logs.read`) | L | – | – | – | – | – | – |
+| Lihat seluruh audit log (`audit-logs.read`, di kode sejak migration 0005; disetujui hanya Super Admin pada MVP) | L | – | – | – | – | – | – |
 | Ekspor data konsultan | ya | ya | ya | – | – | – | – |
 | Ekspor data klien | ya | ya* | ya | – | –* | – | – |
 | Kelola landing page | P | P* | P* | – | P* | – | – |

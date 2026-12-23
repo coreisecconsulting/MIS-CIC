@@ -8,6 +8,7 @@ export const admin: Actor = {
   permissions: new Map([
     ["users.manage", "all"],
     ["master-data.manage", "all"],
+    ["audit-logs.read", "all"],
   ]),
 };
 

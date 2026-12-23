@@ -4,7 +4,7 @@ import { z } from "zod";
  * Katalog izin, ditulis `resource.action`. Izin baru ditambahkan bersama fiturnya, dan dibagikan
  * ke peran lewat migration. Pembagiannya mengikuti docs/03-security/AUTHORIZATION_MATRIX.md.
  */
-export const permissionSchema = z.enum(["users.manage", "master-data.manage"]);
+export const permissionSchema = z.enum(["users.manage", "master-data.manage", "audit-logs.read"]);
 export type Permission = z.infer<typeof permissionSchema>;
 
 /** Cakupan data, dari yang terluas. */
