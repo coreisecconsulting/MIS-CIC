@@ -119,9 +119,10 @@ L = lihat, U = ubah, – = tidak dikirim dan tidak di-`SELECT`.
 - Email, WA, dan catatan internal profil lain hanya dikirim bila aktor punya `consultants.read` scope all **dan** `consultants.private.read` scope all. Izin dasar dan scope tetap diperiksa lebih dulu.
 - Akses kolom **tidak pernah** diturunkan dari `consultants.manage` atau `consultants.export`. Memberi ekspor atau hak kelola ke peran lain tidak membuka kolom pribadi.
 - Berlaku di server untuk rincian, daftar, pencarian, filter, dan ekspor. Kolom tanpa izin tidak di-`SELECT`.
-- Hak ubah kontak dan catatan: `consultants.manage` scope all **dan** `consultants.private.read` (tidak bisa mengubah yang tidak bisa dilihat). Di T2 aturan ini juga berlaku saat membuat profil dengan akun baru, karena isinya memuat kontak. Semua peran yang punya `consultants.manage` scope all saat ini juga punya `consultants.private.read`.
+- Hak ubah kontak dan catatan: `consultants.manage` scope all **dan** `consultants.private.read` (tidak bisa mengubah yang tidak bisa dilihat). Aturan ini juga berlaku di server saat membuat profil dengan akun baru, karena isinya memuat kontak (disetujui pemilik proyek 23 Desember 2026). Semua peran yang punya `consultants.manage` scope all saat ini juga punya `consultants.private.read`.
 - Konsultan melihat dan mengubah kontaknya sendiri lewat endpoint profil sendiri (scope own) tanpa `consultants.private.read`, dan tidak pernah menerima catatan internal.
 - Nama, email, dan WA disimpan lewat modul `identity` (bagian 1).
+- **`is_hidden_on_landing` bukan persetujuan publikasi (syarat pemilik proyek, 23 Desember 2026).** Bawaan `false` hanya diterima selama publikasi profil konsultan nonaktif. Nilai `false` berarti "Tim Pusat tidak menyembunyikan", tidak pernah berarti konsultan setuju data pribadinya dipublikasikan. Tidak ada endpoint atau halaman publik yang boleh memakai kolom ini sebagai dasar tampil sebelum Q-04 diputuskan.
 - Test wajib di implementasi: setiap peran pada rincian, daftar, pencarian, dan ekspor; peran dengan ekspor tanpa `consultants.private.read` tidak menerima kolom pribadi; konsultan tidak menerima catatan.
 
 ## 11. Impor dan ekspor CSV
@@ -167,7 +168,7 @@ Koreksi dari usulan sebelumnya: perkiraan "100 baris per 10% kuota tulis" salah.
 | `POST /api/v1/consultants` | manage all | Buat profil beserta akun nonaktif baru |
 | `POST /api/v1/consultants/link` | manage all | Buat profil untuk akun internal yang sudah ada, dipilih eksplisit |
 | `GET /api/v1/consultants/linkable-users?q=` | manage all | Daftar akun internal tanpa profil untuk tindakan tautkan |
-| `GET /api/v1/consultants/form-options` | manage all | Pilihan aktif untuk formulir. Ditambahkan di T2: `/admin/options` butuh `master-data.manage` yang hanya dimiliki Super Admin, sedangkan Operasional juga membuat profil |
+| `GET /api/v1/consultants/form-options` | manage all | Hanya pilihan aktif dari `expertise`, `business_sector`, `batch`, dan `class_origin`, dengan `id`, `set`, dan `label`. Kelompok master data lain tidak dikirim. Disetujui pemilik proyek 23 Desember 2026: `/admin/options` butuh `master-data.manage` yang hanya dimiliki Super Admin, sedangkan Operasional juga membuat profil |
 | `PATCH /api/v1/consultants/:id` | manage all | Ubah, dengan `version`; profil terarsip ditolak |
 | `POST /api/v1/consultants/:id/archive`, `/restore` | manage all | Dengan `version` |
 | `GET`, `PATCH /api/v1/me/consultant-profile` | read own, manage own | Profil sendiri; kolom terbatas |

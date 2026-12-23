@@ -351,9 +351,14 @@ describe("hak akses", () => {
 
   it("Operasional mendapat pilihan aktif formulir tanpa izin master data", async () => {
     expect(operations.permissions.has("master-data.manage")).toBe(false);
-    const { data } = consultantFormOptionsResponseSchema.parse(
-      await (await send(operations, "GET", "/form-options")).json(),
+    // Kelompok lain di master data tidak boleh ikut terkirim, walau aktif.
+    await env.DB.exec(
+      "INSERT INTO master_options (id, set_key, code, label, created_at, updated_at) VALUES ('opt-lain', 'kelompok_lain', 'lain', 'Lain', 0, 0)",
     );
+    const body = await (await send(operations, "GET", "/form-options")).json<{ data: object[] }>();
+    for (const option of body.data)
+      expect(Object.keys(option).sort()).toEqual(["id", "label", "set"]);
+    const { data } = consultantFormOptionsResponseSchema.parse(body);
     expect(data.map((option) => option.id).sort()).toEqual([
       "opt-batch",
       "opt-origin",
