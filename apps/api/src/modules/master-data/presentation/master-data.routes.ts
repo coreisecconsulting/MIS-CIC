@@ -1,6 +1,8 @@
 import {
   type CreateOption,
   createOptionSchema,
+  type MoveOption,
+  moveOptionSchema,
   type Option,
   type OptionListQuery,
   optionListQuerySchema,
@@ -15,6 +17,7 @@ import type { HttpEnv } from "../../../platform/http/http-env";
 import { validate } from "../../../platform/http/validate";
 
 export type MasterDataServices = {
+  moveOption: (actor: Actor, id: string, input: MoveOption) => Promise<Option>;
   listOptions: (query: OptionListQuery) => Promise<Page<Option>>;
   createOption: (actor: Actor, input: CreateOption) => Promise<Option>;
   updateOption: (actor: Actor, id: string, input: UpdateOption) => Promise<Option>;
@@ -32,6 +35,15 @@ export function createMasterDataRoutes(services: (env: Env) => MasterDataService
         { data: await services(c.env).createOption(c.get("actor"), c.req.valid("json")) },
         201,
       ),
+    )
+    .post("/options/:id/move", canManage, validate("json", moveOptionSchema), async (c) =>
+      c.json({
+        data: await services(c.env).moveOption(
+          c.get("actor"),
+          c.req.param("id"),
+          c.req.valid("json"),
+        ),
+      }),
     )
     .patch("/options/:id", canManage, validate("json", updateOptionSchema), async (c) =>
       c.json({

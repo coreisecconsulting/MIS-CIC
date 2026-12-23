@@ -10,7 +10,7 @@ import { useToast } from "@/components/molecules/Toast";
 import { ConfirmDialog } from "@/components/organisms/Dialog";
 import { Toolbar } from "@/components/organisms/Toolbar";
 import { useListParams } from "@/lib/list-params";
-import { useOptions, useUpdateOption } from "./api";
+import { useMoveOption, useOptions, useUpdateOption } from "./api";
 import { OptionForm } from "./components/OptionForm";
 import { OptionTable } from "./components/OptionTable";
 
@@ -31,6 +31,8 @@ export default function OptionsPage() {
   const { params, query, update } = useListParams({ set: "expertise", status: "all" });
   const set = optionSetSchema.catch("expertise").parse(params.set);
   const options = useOptions(query);
+  const move = useMoveOption();
+  const filtered = params.q.trim() !== "" || params.status !== "all";
   const toggle = useUpdateOption();
   const toast = useToast();
   const [editing, setEditing] = useState<Option | "new" | null>(null);
@@ -73,7 +75,25 @@ export default function OptionsPage() {
         />
       </Toolbar>
       {toggle.isError && <ErrorNotice error={toggle.error} />}
+      {move.isError && <ErrorNotice error={move.error} />}
+      {filtered && (
+        <p className="text-sm text-ink-soft">
+          Kosongkan pencarian dan pilih Semua status untuk mengubah urutan.
+        </p>
+      )}
       <OptionTable
+        moveDisabled={filtered || move.isPending || toggle.isPending}
+        onMove={(option, direction, neighbor) =>
+          move.mutate(
+            {
+              id: option.id,
+              version: option.version,
+              direction,
+              ...(neighbor ? { neighbor: { id: neighbor.id, version: neighbor.version } } : {}),
+            },
+            { onSuccess: () => toast("Urutan pilihan disimpan.") },
+          )
+        }
         setLabel={setLabels[set]}
         query={options}
         onEdit={setEditing}

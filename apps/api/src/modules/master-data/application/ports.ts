@@ -8,7 +8,13 @@ export type OptionChange = Pick<Option, "id" | "label" | "isActive"> & {
   updatedAt: number;
 };
 
+export type Position = Pick<Option, "id" | "version"> & { sortOrder: number };
+export type OptionPair = { current: Option; sortOrder: number; neighbor: Position | null };
+export type Swap = { current: Position; neighbor: Position; updatedAt: number };
+
 export interface OptionRepository {
+  findPair(id: string, direction: "up" | "down"): Promise<OptionPair | null>;
+  swap(change: Swap, actor: Actor): Promise<void>;
   list(query: OptionListQuery): Promise<Page<Option>>;
   findById(id: string): Promise<Option | null>;
   /** Gagal dengan ValidationError bila nama itu sudah ada di kelompoknya. */

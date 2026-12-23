@@ -41,3 +41,12 @@ export type UpdateOption = z.infer<typeof updateOptionSchema>;
 
 export const optionResponseSchema = z.object({ data: optionSchema });
 export const optionPageSchema = pageSchema(optionSchema);
+
+export const moveOptionSchema = z.strictObject({
+  direction: z.enum(["up", "down"]),
+  version: updateOptionSchema.shape.version,
+  neighbor: z
+    .strictObject({ id: z.string().min(1).max(100), version: updateOptionSchema.shape.version })
+    .optional(),
+});
+export type MoveOption = z.infer<typeof moveOptionSchema>;

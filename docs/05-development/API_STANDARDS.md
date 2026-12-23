@@ -67,7 +67,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Dokumen | `GET, POST /documents`, `POST /documents/{id}/versions`, `POST /files`, `GET /files/{id}/content` |
 | Portal | `GET, POST /portal/requests`, `GET /portal/results`, `GET /portal/engagement` |
 | Notifikasi | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` |
-| Admin | `/admin/users`, `/admin/roles`, `/admin/programs`, `/admin/options`, `/admin/shifts`, `/admin/landing`, `/admin/integrations`, `/admin/audit-logs` |
+| Admin | `/admin/users`, `/admin/roles`, `/admin/programs`, `/admin/options`, `POST /admin/options/{id}/move`, `/admin/shifts`, `/admin/landing`, `/admin/integrations`, `/admin/audit-logs` |
 
 Endpoint tanpa awalan khusus berada di bawah `/api/v1`, kecuali `/auth`.
 
@@ -78,3 +78,17 @@ API privat selalu `Cache-Control: no-store`. Hanya `/public/landing` dan `/publi
 ## 8. Perubahan versi
 
 Menambah field boleh dilakukan di `v1`. Menghapus atau mengubah arti field dilakukan bertahap: tambah field baru, pindahkan frontend, lalu hapus field lama di rilis berikutnya.
+
+## 9. Mengubah urutan pilihan
+
+`POST /api/v1/admin/options/{id}/move` memerlukan `master-data.manage`. Contoh isi permintaan
+`{"direction":"up","version":3,"neighbor":{"id":"o1","version":2}}`.
+
+Arah `up` atau `down` memindahkan satu posisi dalam kelompok yang sama, termasuk pilihan
+nonaktif. Antarmuka mengirim `neighbor` bila terlihat di halaman yang sama. Di batas
+halaman, server menentukan tetangga langsung dari urutan lengkap. Kosongkan pencarian
+dan pilih Semua status untuk menggunakan tombol urutan.
+
+Respons 200 berisi `data` pilihan yang dipindahkan. Versi kedua pilihan bertambah
+dan satu catatan audit dibuat. Muat ulang daftar setelah perubahan. Input salah
+menghasilkan 400, ID tidak ditemukan 404, batas urutan atau data usang 409.
