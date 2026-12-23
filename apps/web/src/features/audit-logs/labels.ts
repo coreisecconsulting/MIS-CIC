@@ -1,0 +1,26 @@
+import type { AuditAction } from "@cic/contracts";
+
+/** Nama kejadian di layar. Kejadian yang belum ada di sini tampil dengan kunci aslinya. */
+export const actionLabels: Record<AuditAction, string> = {
+  "session.started": "Masuk",
+  "session.denied": "Login ditolak",
+  "session.revoked": "Sesi perangkat diakhiri",
+  "user.created": "Pengguna ditambahkan",
+  "user.updated": "Pengguna diubah",
+  "master-option.created": "Pilihan ditambahkan",
+  "master-option.updated": "Pilihan diubah",
+  "master-option.reordered": "Urutan pilihan diubah",
+  "consultant.created": "Profil konsultan dibuat",
+  "consultant.linked": "Profil konsultan ditautkan ke akun",
+};
+
+const targetLabels: Record<string, string> = {
+  user: "Pengguna",
+  "master-option": "Pilihan",
+  consultant: "Konsultan",
+};
+
+export const actionLabel = (action: string) =>
+  (actionLabels as Record<string, string>)[action] ?? action;
+
+export const targetLabel = (type: string) => targetLabels[type] ?? type;

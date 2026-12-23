@@ -15,13 +15,43 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — T1 fondasi Modul Konsultan
+
+- Diambil alih dari Codex (`feature/consultant-foundation`, commit `e46405e`): aturan domain, port, kontrak, dan test yang sudah ada dipakai apa adanya.
+- Migration `0006_consultants.sql`: tabel `consultants`, `consultant_options`, `consultant_service_areas` dengan constraint dan index, serta 15 izin konsultan sesuai persetujuan (termasuk `consultants.private.read`).
+- Kelompok pilihan `class_origin` ("Asal kelas") di Kategori & Pilihan; tidak perlu migration karena `set_key` tidak dibatasi CHECK.
+- `identity/public.ts`: akun nonaktif baru beserta peran Konsultan dan audit, penautan eksplisit akun internal yang ada (dijaga versi akun), perubahan nama dan WA, serta terjemahan bentrokan email dan WA tanpa menyebut pemiliknya.
+- Repository konsultan: membaca profil dan referensi dalam satu batch, dan membuat profil secara atomik (akun, peran, nomor `CIC-K-0001`, profil, pilihan, wilayah, audit). Batch yang gagal tidak memakai nomor urut.
+- Nomor WA: satu aturan E.164 internasional di `packages/contracts/src/phone.ts`, menggantikan aturan awalan 62 di kontrak awal.
+- Belum ada route atau layar; mulai T2.
+
+### 23 Desember 2026 — Riwayat Aktivitas
+
+- Menu **Riwayat Aktivitas** (`/app/riwayat-aktivitas`) dan `GET /api/v1/admin/audit-logs`, hanya untuk izin baru `audit-logs.read` (Super Admin). Hanya baca; tidak ada route ubah atau hapus.
+- Migration `0005_audit_log_access.sql`: izin untuk Super Admin, index `ix_audit_time` dan `ix_audit_action`. Setiap catatan audit kini menulis dua baris index tambahan.
+- Filter jenis kejadian, pelaku (klik nama), dan rentang tanggal WIB. Halaman memakai posisi (Lebih baru, Lebih lama, Terbaru) tanpa menghitung total, supaya rows read tidak tumbuh dengan panjang riwayat.
+- Rincian dipilih per jenis kejadian dari daftar kunci yang aman (`audit/domain/audit-details.ts`). `ip_hash`, `request_id`, dan metadata mentah tidak pernah dikirim; kejadian baru tanpa aturan tampil tanpa rincian.
+- Login yang ditolak tampil dengan alasannya saja. Catatan: setiap login Google yang ditolak sudah menulis satu catatan sejak Phase 2B (bukan perubahan ini); pembatasan jumlahnya perlu diputuskan bersama rate limiting.
+- Migration konsultan menjadi `0006` (T1, Codex).
+
+### 23 Desember 2026 — C2 desain Modul Konsultan
+
+- Dokumen [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md): modul dan kepemilikan, migration `0005` (belum dibuat), hubungan profil dan akun, kode `CIC-K-0001`, daftar pilihan, status dan arsip, izin dan izin per kolom, impor dan ekspor CSV dengan batas Free Plan yang harus diukur, pemetaan prototipe, serta tugas T1–T7 untuk Codex.
+- **Disetujui pemilik proyek:** izin `consultants.read`, `consultants.manage`, `consultants.export` dan pembagiannya; daftar expertise dan bidang usaha terpisah; kelompok baru `class_origin`; minimal satu expertise dan satu wilayah tugas; CSV lebih dulu; ketersediaan diubah Super Admin, Operasional, dan konsultan sendiri; arsip tanpa menonaktifkan akun.
+- **Diputuskan:** Q-33 (profil dan impor membuat akun nonaktif, hanya Super Admin yang mengaktifkan, tanpa penautan otomatis), Q-34 (kontak dan catatan hanya Super Admin, Manajemen, Operasional), Q-35 (template impor lengkap).
+- **Nomor migration:** `0005` untuk Riwayat Aktivitas (izin `audit-logs.read`, hanya Super Admin), `0006` untuk konsultan.
+- **Izin kolom disetujui:** `consultants.private.read` untuk Super Admin, Manajemen, Operasional, dibuat di migration `0006`. Tidak ada keputusan yang menahan T1.
+- **Belum terkonfirmasi:** spesifikasi asli belum tersedia, jadi kebutuhan yang berasal dari REQUIREMENTS_ANALYSIS dan prototipe ditandai di bagian 0 dokumen desain.
+- Catatan persetujuan C1 (commit `9d99ae3`, tertinggal saat PR #23 digabung) ikut di PR ini.
+
 ### 23 Desember 2026 — C1 data wilayah
 
 - Branch `feature/region-reference-data` dari `development` (`e97bfd8`). Codex mengerjakan X1 (urutan pilihan) secara paralel; C1 hanya menambah berkas baru di modul `master-data` dan satu baris di `app.ts`, `composition-root.ts`, `contracts/index.ts`, dan test akses.
 - **Dibuat:** migration `0004_regions.sql` (tabel `provinces` dan `cities` sesuai ERD, 38 provinsi dan 514 kabupaten/kota), API baca `GET /api/v1/regions/provinces` dan `GET /api/v1/regions/cities?province=`, kontrak, dan test. Tanpa layar.
 - **Sumber:** Kepmendagri 300.2.2-2138 Tahun 2025 lewat salinan terbaca mesin berlisensi MIT, dikunci ke satu commit dan SHA-256. Asal, lisensi, dan hal yang belum diverifikasi (amandemen 300.2.2-2430, tinjauan hukum) ada di [REGION_DATA](../02-database/regions/REGION_DATA.md).
 - **Mengikuti dokumen:** pemilik tabel adalah modul `master-data` sesuai MODULE_BOUNDARIES, bukan modul baru; nomor rencana consultants bergeser ke `0005`.
-- **Perlu persetujuan pemilik proyek:** kedua endpoint ditambahkan ke daftar "cukup login" (`ANY_SIGNED_IN`) di test akses, karena data wilayah bukan data pribadi. Tidak ada izin atau peran baru.
+- **Keputusan pemilik proyek (23 Desember 2026):** kedua endpoint boleh diakses siapa pun yang sudah login, tanpa izin khusus, dengan syarat di [AUTHORIZATION_MATRIX](../03-security/AUTHORIZATION_MATRIX.md). Tidak ada izin atau peran baru. Sistem kode Kemendagri dan versi data yang dikunci dipertahankan.
+- **Batas lingkungan yang diterima:** `pnpm check` penuh di lokal melewati batas waktu pada dua test web saat CPU komputer penuh oleh aplikasi lain; test yang sama lulus saat dijalankan sendiri dan di CI. Batas waktu test tidak dinaikkan.
 
 ### 23 Desember 2026 — Phase 2B.5A merek dashboard dan kualitas UI
 
@@ -220,7 +250,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 1. ~~Data wilayah (38 provinsi serta kota dan kabupaten) dari sumber resmi.~~ Dikerjakan di C1 (branch `feature/region-reference-data`), menunggu tinjauan.
 2. Mengubah urutan pilihan di Kategori & Pilihan (spesifikasi 4.2).
-3. Layar riwayat aktivitas, setelan aplikasi, dan daftar perangkat yang sedang login.
+3. ~~Layar riwayat aktivitas~~ (branch `feature/activity-history`, menunggu tinjauan) dan ~~daftar perangkat yang sedang login~~ (X2, PR #28). Sisa: setelan aplikasi.
 4. Login dengan Google sungguhan di development, dan pintu member bersama pendaftarannya.
 
 ## Tertunda dari Phase 2A

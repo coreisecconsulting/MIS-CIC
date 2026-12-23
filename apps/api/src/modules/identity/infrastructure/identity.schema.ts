@@ -8,7 +8,10 @@ export const users = sqliteTable("users", {
   emailNormalized: text("email_normalized").notNull(),
   googleSub: text("google_sub"),
   fullName: text("full_name").notNull(),
+  /** E.164 dengan tanda +, diperiksa phoneE164Schema. Unik untuk akun internal. */
+  phoneE164: text("phone_e164"),
   status: text("status", { enum: ["active", "disabled"] }).notNull(),
+  disabledReason: text("disabled_reason"),
   lastLoginAt: integer("last_login_at"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
@@ -33,6 +36,7 @@ export const userRoles = sqliteTable(
 );
 
 export const sessions = sqliteTable("sessions", {
+  userAgent: text("user_agent"),
   idHash: text("id_hash").primaryKey(),
   userId: text("user_id").notNull(),
   createdAt: integer("created_at").notNull(),

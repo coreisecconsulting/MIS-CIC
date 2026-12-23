@@ -38,7 +38,7 @@ async function loginAs(next: GoogleProfile | Error) {
   const start = await call("/auth/google/start");
   const state = new URL(start.headers.get("Location") ?? "").searchParams.get("state");
   return call(`/auth/google/callback?code=kode&state=${state}`, {
-    headers: { Cookie: cookiesOf(start) },
+    headers: { Cookie: cookiesOf(start), "User-Agent": "Mozilla/5.0 (Android 14) Chrome/123.0" },
   });
 }
 const me = (cookie: string) => call("/api/v1/me", { headers: { Cookie: cookie } });
@@ -57,6 +57,10 @@ describe("login Google", () => {
     const cookie = response.headers.getSetCookie().find((value) => value.includes("session"));
     expect(cookie).toMatch(/^__Host-cic_session=.+HttpOnly.+Secure.+SameSite=Lax/);
 
+    const devices = await call("/api/v1/me/sessions", { headers: { Cookie: cookiesOf(response) } });
+    expect(await devices.json()).toMatchObject({
+      data: [{ current: true, browser: "Chrome", os: "Android" }],
+    });
     const { data } = meResponseSchema.parse(await (await me(cookiesOf(response))).json());
     expect(data).toEqual({
       id: "ana",

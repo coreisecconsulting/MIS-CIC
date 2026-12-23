@@ -1,9 +1,10 @@
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, MonitorSmartphone } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Avatar } from "@/components/atoms/Avatar";
 
 type Props = {
   name: string;
+  devicesHref?: string;
   onLogout: () => void;
   /** Keluar sedang diproses: tombol Keluar dinonaktifkan. */
   pending: boolean;
@@ -13,7 +14,7 @@ type Props = {
  * Tombol akun di header beserta isinya. Hanya tampilan: sesi dan proses keluar diurus pemakainya.
  * Peran belum ditampilkan karena `/me` belum mengirimnya.
  */
-export function AccountMenu({ name, onLogout, pending }: Props) {
+export function AccountMenu({ devicesHref, name, onLogout, pending }: Props) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -70,6 +71,16 @@ export function AccountMenu({ name, onLogout, pending }: Props) {
             <Avatar name={name} size="sm" decorative />
             <p className="min-w-0 font-semibold break-words">{name}</p>
           </div>
+          {devicesHref && (
+            <a
+              href={devicesHref}
+              onClick={() => setOpen(false)}
+              className="flex min-h-11 items-center gap-2 rounded-control px-3 font-medium hover:bg-canvas desktop:min-h-10"
+            >
+              <MonitorSmartphone aria-hidden="true" className="size-4.5" />
+              Perangkat masuk
+            </a>
+          )}
           <button
             type="button"
             className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-control px-3 text-left font-medium text-danger-strong hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60 desktop:min-h-10"

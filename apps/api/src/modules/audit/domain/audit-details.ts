@@ -1,0 +1,85 @@
+/**
+ * Rincian yang boleh ditampilkan di Riwayat Aktivitas, dipilih per jenis kejadian.
+ *
+ * `metadata_json` tidak pernah dikirim apa adanya: hanya kunci yang tercantum di sini yang dibaca,
+ * dan hanya nilai yang dikenal yang diterjemahkan. Kejadian baru tanpa aturan di sini tampil tanpa
+ * rincian, sehingga data yang belum diperiksa tidak ikut terkirim.
+ */
+
+export type Detail = { label: string; value: string };
+
+const LOGIN_DENIED: Record<string, string> = {
+  "belum-terdaftar": "Email belum terdaftar",
+  "akun-nonaktif": "Akun nonaktif",
+  "akun-google-berbeda": "Akun Google berbeda",
+};
+
+const USER_STATUS: Record<string, string> = { active: "Aktif", disabled: "Nonaktif" };
+
+const OPTION_SETS: Record<string, string> = {
+  expertise: "Expertise",
+  business_sector: "Bidang usaha",
+  batch: "Angkatan",
+  class_origin: "Asal kelas",
+};
+
+function readObject(json: string | null): Record<string, unknown> {
+  if (!json) return {};
+  try {
+    const value: unknown = JSON.parse(json);
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function known(map: Record<string, string>, value: unknown): string | undefined {
+  return typeof value === "string" && Object.hasOwn(map, value) ? map[value] : undefined;
+}
+
+/** Teks bebas yang aman: nama pilihan. Dipotong supaya catatan rusak tidak membesarkan response. */
+function shortText(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value.slice(0, 120) : undefined;
+}
+
+export function auditDetails(
+  action: string,
+  metadataJson: string | null,
+  roleNames: ReadonlyMap<string, string>,
+): Detail[] {
+  const metadata = readObject(metadataJson);
+  const details: Detail[] = [];
+  const add = (label: string, value: string | undefined) => {
+    if (value !== undefined) details.push({ label, value });
+  };
+
+  switch (action) {
+    case "session.denied":
+      add("Alasan", known(LOGIN_DENIED, metadata.reason));
+      break;
+    case "user.created":
+    case "user.updated": {
+      const roles = Array.isArray(metadata.roleIds)
+        ? metadata.roleIds.flatMap((id) => {
+            const name = typeof id === "string" ? roleNames.get(id) : undefined;
+            return name ? [name] : [];
+          })
+        : [];
+      if (roles.length > 0) add("Peran", roles.join(", "));
+      add("Status", known(USER_STATUS, metadata.status));
+      break;
+    }
+    case "master-option.created":
+      add("Kelompok", known(OPTION_SETS, metadata.set));
+      add("Nama", shortText(metadata.label));
+      break;
+    case "master-option.updated":
+      add("Nama", shortText(metadata.label));
+      if (typeof metadata.isActive === "boolean")
+        add("Status", metadata.isActive ? "Aktif" : "Nonaktif");
+      break;
+  }
+  return details;
+}

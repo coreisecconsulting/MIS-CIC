@@ -37,7 +37,7 @@ Satu baris per orang yang bisa login. Pemilik tunggal nama, email, dan nomor WA.
 | email_normalized | TEXT | tidak | - | U | Email huruf kecil tanpa spasi; unik lintas realm |
 | google_sub | TEXT | ya | - | U | ID tetap akun Google; diisi pada login pertama |
 | full_name | TEXT | tidak | - | - | Nama lengkap |
-| phone_e164 | TEXT | ya | - | U | Nomor WA format 62xxxxxxxxxx |
+| phone_e164 | TEXT | ya | - | U | Nomor WA format E.164 dengan tanda +, misalnya `+6281234567890`; kode negara apa pun. Diperiksa `phoneE164Schema` |
 | status | TEXT | tidak | `'active'` | - | Akun disabled tidak bisa login. Nilai: `active`, `disabled` |
 | disabled_reason | TEXT | ya | - | - | Alasan penonaktifan |
 | last_login_at | INTEGER | ya | - | - | Login terakhir |
@@ -238,11 +238,11 @@ Profil konsultan. Nama, email, dan WA ada di users.
 | is_available | INTEGER | tidak | `1` | - | Bersedia menerima pekerjaan baru |
 | availability_confirmed_at | INTEGER | tidak | - | - | Konfirmasi ketersediaan terakhir |
 | availability_prompted_at | INTEGER | ya | - | - | Waktu diminta konfirmasi ulang |
-| photo_file_id | TEXT | ya | - | FK files | Foto profil aktif |
+| photo_file_id | TEXT | ya | - | FK files | Foto profil aktif. Belum ada di migration 0006; ditambahkan di Phase 5 |
 | is_hidden_on_landing | INTEGER | tidak | `0` | - | Disembunyikan Tim Pusat |
 | personal_meeting_url | TEXT | ya | - | - | Link Zoom milik konsultan (cadangan) |
 | internal_notes | TEXT | ya | - | - | Catatan internal; hanya Tim Pusat |
-| custom_fields_json | TEXT | tidak | `'{}'` | - | Nilai kolom tambahan |
+| custom_fields_json | TEXT | tidak | `'{}'` | - | Nilai kolom tambahan. Belum ada di migration 0006; ditambahkan bersama fitur kolom tambahan |
 | archived_at | INTEGER | ya | - | - | Soft delete |
 | created_at | INTEGER | tidak | - | - | Waktu dibuat |
 | updated_at | INTEGER | tidak | - | - | Waktu diubah |
@@ -1247,4 +1247,4 @@ Riwayat aktivitas. Hanya ditambah, tidak pernah diubah.
 | request_id | TEXT | ya | - | - | Korelasi dengan log |
 | ip_hash | TEXT | ya | - | - | Hash alamat IP |
 
-index ix_audit_actor (actor_user_id, occurred_at); index ix_audit_project (project_id, occurred_at) bila `project_id IS NOT NULL`; index ix_audit_entity (entity_type, entity_id, occurred_at).
+index ix_audit_actor (actor_user_id, occurred_at); index ix_audit_time (occurred_at) dan ix_audit_action (action, occurred_at) untuk Riwayat Aktivitas (migration 0005); index ix_audit_project (project_id, occurred_at) bila `project_id IS NOT NULL`; index ix_audit_entity (entity_type, entity_id, occurred_at).

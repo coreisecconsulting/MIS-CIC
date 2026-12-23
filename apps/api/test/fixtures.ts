@@ -8,6 +8,7 @@ export const admin: Actor = {
   permissions: new Map([
     ["users.manage", "all"],
     ["master-data.manage", "all"],
+    ["audit-logs.read", "all"],
   ]),
 };
 
@@ -39,8 +40,15 @@ export async function addUser(user: TestUser): Promise<void> {
 
 export async function clearIdentity(): Promise<void> {
   await env.DB.batch(
-    ["audit_logs", "sessions", "user_roles", "users"].map((table) =>
-      env.DB.prepare(`DELETE FROM ${table}`),
-    ),
+    [
+      "consultant_options",
+      "consultant_service_areas",
+      "consultants",
+      "number_sequences",
+      "audit_logs",
+      "sessions",
+      "user_roles",
+      "users",
+    ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
 }

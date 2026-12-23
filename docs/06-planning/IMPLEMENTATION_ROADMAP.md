@@ -111,6 +111,7 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Scope | CRUD, pencarian, filter, impor, ekspor, foto kecil, status Bersedia, profil sendiri. |
 | Prerequisites | Phase 2; Q-13. |
 | Dependencies (fase) | 2 |
+| Desain | [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) (C2): modul, migration `0005`, izin, izin per kolom, impor dan ekspor CSV, tugas T1–T7 |
 | Tasks | Komponen DataTable, FilterBar, DetailDrawer, ImportWizard; pembuatan akun bersama profil; adapter penyimpanan foto sementara memakai versi uji. |
 | Deliverables | Modul consultants; komponen tabel bersama. |
 | Acceptance criteria | 500 baris bisa diimpor dengan pratinjau; filter gabungan benar; konsultan hanya melihat profilnya; tampilan 375 px rapi. |
