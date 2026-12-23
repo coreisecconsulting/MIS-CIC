@@ -2,7 +2,9 @@ import { env } from "cloudflare:workers";
 import { permissionSchema } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addUser, admin, clearIdentity } from "../../../../test/fixtures";
+import type { Actor } from "../../../kernel/actor";
 import { BusinessRuleError, StaleVersionError, ValidationError } from "../../../kernel/app-error";
+import { createCreateConsultant } from "../application/create-consultant";
 import type { AccountChoice, ConsultantDraft } from "../application/ports";
 import { D1ConsultantRepository } from "./d1-consultant-repository";
 
@@ -291,6 +293,75 @@ describe("menautkan akun yang ada", () => {
     ).toEqual({
       last_value: 1,
     });
+  });
+});
+
+describe("pilihan yang berubah sesudah divalidasi", () => {
+  const nothingSaved = async () => {
+    expect(await count("SELECT COUNT(*) AS total FROM consultants")).toBe(0);
+    expect(await count("SELECT COUNT(*) AS total FROM users WHERE id = 'user-1'")).toBe(0);
+    expect(await count("SELECT COUNT(*) AS total FROM audit_logs")).toBe(0);
+    expect(await count("SELECT COUNT(*) AS total FROM number_sequences")).toBe(0);
+  };
+
+  it.each(["opt-origin", "opt-batch", "opt-skill-2", "opt-sector"])(
+    "menolak %s yang sudah nonaktif di dalam batch, tanpa menyimpan apa pun",
+    async (id) => {
+      await env.DB.prepare("UPDATE master_options SET is_active = 0 WHERE id = ?").bind(id).run();
+      await expect(
+        repo.create(draft("c-1"), newAccount("user-1"), admin, AT),
+      ).rejects.toBeInstanceOf(StaleVersionError);
+      await nothingSaved();
+    },
+  );
+
+  it("menolak pilihan dari kelompok lain di dalam batch", async () => {
+    const wrong = { ...draft("c-1"), expertiseIds: ["opt-sector"], businessSectorIds: [] };
+    await expect(repo.create(wrong, newAccount("user-1"), admin, AT)).rejects.toBeInstanceOf(
+      StaleVersionError,
+    );
+    await nothingSaved();
+  });
+
+  it("use case menjawab dengan isian yang bermasalah, bukan pesan umum", async () => {
+    // Pilihan dinonaktifkan tepat sesudah validasi pertama lolos.
+    let checks = 0;
+    const create = createCreateConsultant({
+      consultants: {
+        findAccountCandidate: (id) => repo.findAccountCandidate(id),
+        loadReferences: async (selection) => {
+          const references = await repo.loadReferences(selection);
+          checks += 1;
+          if (checks === 1)
+            await env.DB.exec("UPDATE master_options SET is_active = 0 WHERE id = 'opt-batch'");
+          return references;
+        },
+      },
+      writer: repo,
+      newId: () => (checks === 0 ? "c-1" : "user-1"),
+      now: () => AT,
+    });
+    const actor: Actor = {
+      ...admin,
+      permissions: new Map([
+        ["consultants.read", "all"],
+        ["consultants.manage", "all"],
+        ["consultants.private.read", "all"],
+      ]),
+    };
+    const { id: _, isAvailable: __, ...input } = draft("c-1");
+    const error = await create(actor, {
+      ...input,
+      expertiseIds: [...input.expertiseIds],
+      businessSectorIds: [...input.businessSectorIds],
+      serviceProvinceCodes: [...input.serviceProvinceCodes],
+      name: "Nama Contoh",
+      email: "user-1@contoh.test",
+      phoneE164: "+6281200000001",
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(Object.keys((error as ValidationError).fields)).toEqual(["cohortOptionId"]);
+    await nothingSaved();
   });
 });
 

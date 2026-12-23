@@ -56,6 +56,15 @@ Pilihan yang ditolak saat diputuskan: `user_id` boleh kosong dengan nama, email,
 
 `CIC-K-0001` dari `number_sequences` scope `consultant`, dinaikkan dalam batch yang sama dengan insert (DATABASE_DESIGN bagian 5). Batch yang gagal tidak memakai nomor. Tidak bisa diubah dan tidak dipakai ulang.
 
+**Constraint kode belum lengkap (temuan LOW, 23 Desember 2026).** `CHECK (code GLOB 'CIC-K-[0-9][0-9][0-9][0-9]*')` di migration `0006` hanya memeriksa empat angka pertama. Di SQLite, `*` cocok dengan teks apa pun, jadi `CIC-K-0001abc`, `CIC-K-0000`, dan `CIC-K-00001` lolos.
+
+- **Risiko rendah:** kode hanya ditulis oleh satu pernyataan di `D1ConsultantRepository.create`, dari `number_sequences`, dan tidak pernah berasal dari input. Kode tetap UNIQUE. Kontrak menolak bentuk yang salah saat dibaca layar.
+- **Migration `0006` tidak diubah.** Usulan bila pemilik proyek menghendaki, sebagai migration baru yang tidak membangun ulang tabel dan tidak menyentuh data lama: trigger `BEFORE INSERT` dan `BEFORE UPDATE OF code` yang memanggil `RAISE(ABORT, 'invalid consultant code')` bila salah satu benar:
+  - `substr(NEW.code, 7) GLOB '*[^0-9]*'` (ada selain angka);
+  - `length(NEW.code) > 10 AND substr(NEW.code, 7, 1) = '0'` (nol di depan pada lima angka atau lebih);
+  - `NEW.code = 'CIC-K-0000'`.
+- Sebelum diterapkan, periksa data lama dengan syarat yang sama dan pastikan hasilnya kosong.
+
 ## 5. Daftar pilihan dan wilayah tugas
 
 | Isian | Kelompok | Label di layar | Wajib |
@@ -66,7 +75,7 @@ Pilihan yang ditolak saat diputuskan: `user_id` boleh kosong dengan nama, email,
 | Angkatan | `batch` | "Angkatan" | Ya |
 | Wilayah tugas | `provinces` (C1) | "Wilayah tugas" | Minimal satu; formulir mengisi provinsi domisili lebih dulu |
 
-Hanya pilihan aktif yang bisa dipilih; pilihan yang dinonaktifkan tetap terbaca di profil lama. Provinsi domisili selalu diturunkan dari kode kota, tidak disimpan terpisah. Isi daftar tidak dibuat aplikasi.
+Hanya pilihan aktif yang bisa dipilih; pilihan yang dinonaktifkan tetap terbaca di profil lama. Aturan ini diperiksa dua kali: sebelum menyimpan, untuk pesan per isian, dan di dalam batch penyimpanan, supaya pilihan yang dinonaktifkan di antaranya membatalkan seluruh batch. Provinsi domisili selalu diturunkan dari kode kota, tidak disimpan terpisah. Isi daftar tidak dibuat aplikasi.
 
 ## 6. Status dan ketersediaan
 
