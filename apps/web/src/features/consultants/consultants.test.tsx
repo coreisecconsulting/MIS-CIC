@@ -52,6 +52,9 @@ const accounts = [
 
 const replies = (extra: Replies = {}): Replies => ({
   ...signedIn(...MANAGER),
+  "GET /api/v1/consultants": () =>
+    Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 } }),
+  "GET /api/v1/consultants/filter-options": () => Response.json({ data: [] }),
   "GET /api/v1/consultants/form-options": () => Response.json({ data: options }),
   "GET /api/v1/consultants/linkable-users": () => Response.json({ data: accounts }),
   "GET /api/v1/regions/provinces": () =>
@@ -72,6 +75,9 @@ const posted = () => {
   return call && { url: String(call[0]), body: JSON.parse(String(call[1]?.body)) };
 };
 
+/** Filter daftar di belakang dialog memakai label yang sama. */
+const inForm = (label: string) => screen.getByLabelText(label, { selector: "dialog *" });
+
 /** Menempel sekaligus: mengetik per huruf merender ulang formulir panjang ini di setiap huruf. */
 async function enter(label: string, text: string) {
   await userEvent.click(screen.getByLabelText(label));
@@ -86,10 +92,10 @@ async function openForm(extra: Replies = {}) {
 async function fillProfile() {
   await enter("Nama panggilan", "Rahma");
   await userEvent.selectOptions(screen.getByLabelText("Jenis kelamin"), "female");
-  await userEvent.selectOptions(screen.getByLabelText("Provinsi"), "32");
+  await userEvent.selectOptions(inForm("Provinsi"), "32");
   await screen.findByText("Kabupaten Bogor");
   await userEvent.selectOptions(screen.getByLabelText("Domisili"), "3201");
-  await userEvent.selectOptions(screen.getByLabelText("Asal kelas"), "o1");
+  await userEvent.selectOptions(inForm("Asal kelas"), "o1");
   await userEvent.selectOptions(screen.getByLabelText("Angkatan"), "b1");
   await userEvent.click(screen.getByLabelText("Pemasaran"));
 }
@@ -152,14 +158,14 @@ describe("menambah konsultan", () => {
 
   it("mengisi wilayah tugas dari domisili, tetapi tidak menimpa pilihan pengguna", async () => {
     await openForm();
-    await userEvent.selectOptions(screen.getByLabelText("Provinsi"), "32");
+    await userEvent.selectOptions(inForm("Provinsi"), "32");
     await waitFor(() => expect(box("Jawa Barat").checked).toBe(true));
-    await userEvent.selectOptions(screen.getByLabelText("Provinsi"), "31");
+    await userEvent.selectOptions(inForm("Provinsi"), "31");
     await waitFor(() => expect(box("DKI Jakarta").checked).toBe(true));
     expect(box("Jawa Barat").checked).toBe(false);
 
     await userEvent.click(box("Jawa Barat"));
-    await userEvent.selectOptions(screen.getByLabelText("Provinsi"), "32");
+    await userEvent.selectOptions(inForm("Provinsi"), "32");
     expect([box("DKI Jakarta").checked, box("Jawa Barat").checked]).toEqual([true, true]);
   });
 
@@ -253,6 +259,7 @@ describe("rincian konsultan", () => {
 
   it("tanpa izin kolom: tidak ada baris kontak, tombol kontak, atau tombol tambah", async () => {
     openApp("/app/konsultan/c1", {
+      ...replies(),
       ...signedIn("consultants.read"),
       "GET /api/v1/consultants/c1": () => Response.json({ data: detail }),
     });
@@ -266,6 +273,7 @@ describe("rincian konsultan", () => {
 
   it("menampilkan pesan bila tidak ditemukan, lalu bisa ditutup", async () => {
     const router = openApp("/app/konsultan/c1", {
+      ...replies(),
       ...signedIn("consultants.read"),
       "GET /api/v1/consultants/c1": () =>
         denied(404, "NOT_FOUND", "Konsultan ini tidak ditemukan."),

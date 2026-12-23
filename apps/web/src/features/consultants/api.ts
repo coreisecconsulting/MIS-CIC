@@ -2,17 +2,20 @@ import {
   type CreateConsultant,
   cityListResponseSchema,
   consultantDetailResponseSchema,
+  consultantFilterOptionsResponseSchema,
   consultantFormOptionsResponseSchema,
+  consultantPageSchema,
   createdConsultantResponseSchema,
   type LinkConsultant,
   linkableUserListSchema,
   provinceListResponseSchema,
 } from "@cic/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiGet, apiSend } from "@/lib/api-client";
 import { useMe } from "@/session/session";
 
 const CONSULTANTS = ["consultants"];
+const LIST = [...CONSULTANTS, "list"];
 const LINKABLE = [...CONSULTANTS, "linkable-users"];
 
 /**
@@ -31,33 +34,66 @@ function useAuthorizationKey(): string | null {
 const isAccessError = (error: unknown) =>
   error instanceof ApiError && [401, 403, 404].includes(error.status);
 
-export function useConsultant(id: string) {
+/** Membaca data pribadi, dan membuang data lamanya dari cache bila server menolak akses. */
+function usePrivateRead() {
   const client = useQueryClient();
+  return async <T>(queryKey: QueryKey, read: () => Promise<T>): Promise<T> => {
+    try {
+      return await read();
+    } catch (error) {
+      if (isAccessError(error)) {
+        // TanStack Query menyimpan data lama saat pemuatan ulang gagal, jadi dihapus di sini.
+        client
+          .getQueryCache()
+          .find({ queryKey, exact: true })
+          ?.setState({ data: undefined, dataUpdatedAt: 0 });
+        // Izin mungkin baru saja berubah. Menu, tombol, dan cache lain mengikuti hasilnya.
+        void client.invalidateQueries({ queryKey: ["me"], exact: true });
+      }
+      throw error;
+    }
+  };
+}
+
+/** `query` berisi parameter yang sama dengan alamat halaman. */
+export function useConsultants(query: string) {
   const authorization = useAuthorizationKey();
-  const queryKey = [...CONSULTANTS, "detail", authorization, id];
+  const read = usePrivateRead();
   return useQuery({
     ...PRIVATE_DATA,
-    queryKey,
-    queryFn: async ({ signal }) => {
-      try {
-        return await apiGet(
-          `/consultants/${encodeURIComponent(id)}`,
-          consultantDetailResponseSchema,
-          { signal },
-        );
-      } catch (error) {
-        if (isAccessError(error)) {
-          // TanStack Query menyimpan data lama saat pemuatan ulang gagal, jadi dihapus di sini.
-          client
-            .getQueryCache()
-            .find({ queryKey, exact: true })
-            ?.setState({ data: undefined, dataUpdatedAt: 0 });
-          // Izin mungkin baru saja berubah. Menu, tombol, dan cache lain mengikuti hasilnya.
-          void client.invalidateQueries({ queryKey: ["me"], exact: true });
-        }
-        throw error;
-      }
-    },
+    // Isinya tanpa kontak, jadi tidak perlu diminta ulang setiap jendela difokus.
+    staleTime: 30_000,
+    queryKey: [...LIST, authorization, query],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, () => apiGet(`/consultants?${query}`, consultantPageSchema, { signal })),
+    placeholderData: (previous, last) =>
+      last?.queryKey[LIST.length] === authorization ? previous : undefined,
+    enabled: authorization !== null,
+  });
+}
+
+export function useFilterOptions() {
+  return useQuery({
+    queryKey: [...CONSULTANTS, "filter-options"],
+    queryFn: ({ signal }) =>
+      apiGet("/consultants/filter-options", consultantFilterOptionsResponseSchema, { signal }),
+    select: (response) => response.data,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useConsultant(id: string) {
+  const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
+  return useQuery({
+    ...PRIVATE_DATA,
+    queryKey: [...CONSULTANTS, "detail", authorization, id],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, () =>
+        apiGet(`/consultants/${encodeURIComponent(id)}`, consultantDetailResponseSchema, {
+          signal,
+        }),
+      ),
     select: (response) => response.data,
     enabled: authorization !== null,
   });
@@ -122,6 +158,7 @@ export function useAddConsultant() {
         input,
         createdConsultantResponseSchema,
       ),
+    onSuccess: () => client.invalidateQueries({ queryKey: LIST }),
     // Juga saat gagal, supaya versi akun terbaru langsung terlihat.
     onSettled: () => client.invalidateQueries({ queryKey: LINKABLE }),
   });

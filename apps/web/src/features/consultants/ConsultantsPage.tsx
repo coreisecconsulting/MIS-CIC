@@ -1,25 +1,34 @@
-import { Plus, Users } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
-import { EmptyState } from "@/components/molecules/EmptyState";
 import { PageHeader } from "@/components/molecules/PageHeader";
+import { useListParams } from "@/lib/list-params";
 import { useCan } from "@/session/session";
+import { useConsultants } from "./api";
 import { ConsultantDetailPanel } from "./components/ConsultantDetail";
+import { ConsultantFilters, defaultFilters } from "./components/ConsultantFilters";
 import { type Added, ConsultantForm } from "./components/ConsultantForm";
+import { ConsultantTable } from "./components/ConsultantTable";
 
-/**
- * T2: tambah, tautkan, dan rincian. Daftarnya (T3) menggantikan `EmptyState`; panel rincian tetap
- * dibuka lewat alamat `/app/konsultan/:id`.
- */
+/** Filter kosong tidak dikirim: API menolak kode provinsi atau pilihan yang kosong. */
+const withoutEmpty = (query: string) =>
+  new URLSearchParams([...new URLSearchParams(query)].filter(([, value]) => value)).toString();
+
+/** Rincian dibuka di atas daftar lewat `/app/konsultan/:id`, dengan filter tetap di alamat. */
 export default function ConsultantsPage() {
   const { id } = useParams();
+  const { search } = useLocation();
   const navigate = useNavigate();
   const can = useCan();
+  const { params, query, update } = useListParams(defaultFilters);
+  const consultants = useConsultants(withoutEmpty(query));
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<Added | null>(null);
+  const seesPrivate = can("consultants.private.read");
   // Formulir berisi kontak, jadi butuh izin kolom juga. API memeriksa hal yang sama.
-  const canAdd = can("consultants.manage") && can("consultants.private.read");
+  const canAdd = can("consultants.manage") && seesPrivate;
+  const detailOf = (target: string) => ({ pathname: `/app/konsultan/${target}`, search });
 
   return (
     <>
@@ -35,10 +44,13 @@ export default function ConsultantsPage() {
           )
         }
       />
-      <EmptyState
-        icon={Users}
-        title="Daftar konsultan belum tersedia"
-        description="Pencarian, filter, dan tabel konsultan menyusul di tahap berikutnya."
+      <ConsultantFilters filters={params} searchesContacts={seesPrivate} onChange={update} />
+      <ConsultantTable
+        query={consultants}
+        detailOf={detailOf}
+        onOpen={(target) => navigate(detailOf(target))}
+        onPageChange={(page) => update({ page })}
+        onPageSizeChange={(pageSize) => update({ pageSize })}
       />
       {adding && canAdd && (
         <ConsultantForm
@@ -46,7 +58,7 @@ export default function ConsultantsPage() {
           onAdded={(result) => {
             setAdding(false);
             setAdded(result);
-            navigate(`/app/konsultan/${result.id}`);
+            navigate(detailOf(result.id));
           }}
         />
       )}
@@ -55,7 +67,7 @@ export default function ConsultantsPage() {
           key={id}
           id={id}
           notice={added?.id === id ? added.notice : null}
-          onClose={() => navigate("/app/konsultan")}
+          onClose={() => navigate({ pathname: "/app/konsultan", search })}
         />
       )}
     </>

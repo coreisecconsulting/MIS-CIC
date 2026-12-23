@@ -161,6 +161,10 @@ export const consultantFormOptionsResponseSchema = z.strictObject({
   data: z.array(consultantFormOptionSchema),
 });
 
+/** Pilihan aktif untuk filter daftar, bagi semua yang boleh membaca daftar konsultan. */
+export type ConsultantFilterOption = ConsultantFormOption;
+export const consultantFilterOptionsResponseSchema = consultantFormOptionsResponseSchema;
+
 export const linkableUserQuerySchema = z.strictObject({ q: listQuerySchema.shape.q });
 export type LinkableUserQuery = z.infer<typeof linkableUserQuerySchema>;
 

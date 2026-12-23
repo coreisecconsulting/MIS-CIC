@@ -1,5 +1,13 @@
 import type { Permission } from "@cic/contracts";
-import { Activity, History, House, ListChecks, type LucideIcon, Users } from "lucide-react";
+import {
+  Activity,
+  History,
+  House,
+  ListChecks,
+  type LucideIcon,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import { useCan } from "@/session/session";
 
 export type NavigationItem = {
@@ -13,6 +21,7 @@ export type NavigationItem = {
 /** Menu ditambahkan bersama fiturnya, supaya tidak ada menu yang mengarah ke halaman kosong. */
 export const navigation: NavigationItem[] = [
   { to: "/app", label: "Beranda", icon: House },
+  { to: "/app/konsultan", label: "Konsultan", icon: UsersRound, permission: "consultants.read" },
   { to: "/app/pengguna", label: "Pengguna", icon: Users, permission: "users.manage" },
   {
     to: "/app/kategori",
