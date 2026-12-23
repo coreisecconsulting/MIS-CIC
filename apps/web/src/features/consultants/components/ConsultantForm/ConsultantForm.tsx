@@ -1,4 +1,4 @@
-import type { LinkableUser, OptionSet } from "@cic/contracts";
+import type { LinkableUser, OptionSet, PrivateConsultant } from "@cic/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/atoms/Button";
@@ -13,17 +13,40 @@ import {
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { ApiError } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/form-errors";
-import { useAddConsultant, useCities, useFormOptions, useProvinces } from "../../api";
+import {
+  useAddConsultant,
+  useChangeConsultant,
+  useCities,
+  useFormOptions,
+  useProvinces,
+} from "../../api";
 import { AccountPicker } from "./AccountPicker";
-import { emptyValues, resolver, toPayload, type Values } from "./form-values";
+import {
+  emptyValues,
+  resolver,
+  toPayload,
+  toUpdate,
+  updateResolver,
+  type Values,
+  valuesOf,
+} from "./form-values";
 
 export type Added = { id: string; notice: string };
-type Props = {
-  /** Formulir ini menggantikan formulir akun atau izin sebelumnya, yang isinya dibuang. */
-  wasReset: boolean;
-  onClose: () => void;
-  onAdded: (added: Added) => void;
-};
+type Props = { onClose: () => void } & (
+  | {
+      editing?: never;
+      /** Formulir ini menggantikan formulir akun atau izin sebelumnya, yang isinya dibuang. */
+      wasReset: boolean;
+      onAdded: (added: Added) => void;
+    }
+  | {
+      /** Profil yang diubah, dengan versi yang dilihat saat formulir dibuka. */
+      editing: PrivateConsultant;
+      onSaved: () => void;
+      /** Membuang isian dan membuka lagi formulir dengan data terbaru. */
+      onReload: () => void;
+    }
+);
 
 /** Tanpa isi di kelompok ini, formulir tidak mungkin disimpan. */
 const REQUIRED_SETS: [OptionSet, string][] = [
@@ -32,17 +55,29 @@ const REQUIRED_SETS: [OptionSet, string][] = [
   ["expertise", "Expertise"],
 ];
 
-/** Pilihan kosong di atas, supaya tidak ada nilai yang terpilih tanpa disadari. */
-const withPlaceholder = (label: string, choices: { value: string; label: string }[]) => [
-  { value: "", label },
+type Choice = { value: string; label: string };
+
+/** Pilihan nonaktif yang sudah dipakai profil ini tetap bisa dipertahankan. */
+const withKept = (choices: Choice[], ids: string[], labels: string[]) => [
   ...choices,
+  ...ids.flatMap((value, index) =>
+    choices.some((choice) => choice.value === value)
+      ? []
+      : [{ value, label: `${labels[index] ?? value} (nonaktif)` }],
+  ),
 ];
 
+/** Pilihan kosong di atas, supaya tidak ada nilai yang terpilih tanpa disadari. */
+const withPlaceholder = (label: string, choices: Choice[]) => [{ value: "", label }, ...choices];
+
 /** Pasang dengan `key` dari `useAuthorizationKey`, supaya isiannya tidak terbawa ke akun lain. */
-export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
+export function ConsultantForm(props: Props) {
+  const { onClose, editing } = props;
   const options = useFormOptions();
   const provinces = useProvinces();
   const add = useAddConsultant();
+  const change = useChangeConsultant(editing?.id ?? "");
+  const [stale, setStale] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
   const [linked, setLinked] = useState<LinkableUser | null>(null);
@@ -56,15 +91,32 @@ export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
   }, []);
   /** Provinsi yang diisikan otomatis ke wilayah tugas, selama belum diubah pengguna. */
   const suggested = useRef("");
-  const form = useForm<Values>({ resolver, defaultValues: emptyValues() });
+  const form = useForm<Values>(
+    editing
+      ? { resolver: updateResolver(editing), defaultValues: valuesOf(editing) }
+      : { resolver, defaultValues: emptyValues() },
+  );
   const { errors } = form.formState;
   const [account, province] = form.watch(["account", "province"]);
   const cities = useCities(province);
 
-  const optionsOf = (set: OptionSet) =>
-    (options.data ?? [])
+  const optionsOf = (set: OptionSet) => {
+    const active = (options.data ?? [])
       .filter((option) => option.set === set)
       .map(({ id, label }) => ({ value: id, label }));
+    if (!editing) return active;
+    const kept = {
+      class_origin: [[editing.classOriginOptionId], [editing.classOriginLabel]],
+      batch: [[editing.cohortOptionId], [editing.cohortLabel]],
+      expertise: [editing.expertiseIds, editing.expertise],
+      business_sector: [editing.businessSectorIds, editing.businessSectors],
+    } satisfies Record<OptionSet, [string[], string[]]>;
+    return withKept(active, ...kept[set]);
+  };
+  // Kota yang tersimpan langsung tersedia, sebelum daftar kota provinsinya selesai dimuat.
+  const cityChoices = (cities.data ?? []).map(({ code, name }) => ({ value: code, label: name }));
+  if (editing && !cities.data && province === editing.provinceCode)
+    cityChoices.push({ value: editing.cityCode, label: editing.cityName });
   const provinceChoices = (provinces.data ?? []).map(({ code, name }) => ({
     value: code,
     label: name,
@@ -99,9 +151,24 @@ export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
     setEmailTaken(false);
   }
 
+  const update = async (values: Values, consultant: PrivateConsultant, onSaved: () => void) => {
+    const input = toUpdate(values, consultant);
+    if (!input) return setProblem("Belum ada yang diubah.");
+    try {
+      await change.mutateAsync({ kind: "update", input });
+      if (active.current && change.isCurrent()) onSaved();
+    } catch (error) {
+      if (!active.current || !change.isCurrent()) return;
+      if (error instanceof ApiError && error.code === "STALE_VERSION") setStale(true);
+      else setProblem(applyServerErrors(form, error));
+    }
+  };
+
   const submit = form.handleSubmit(async (values) => {
     setProblem(null);
     setEmailTaken(false);
+    if (props.editing) return update(values, props.editing, props.onSaved);
+    const { onAdded } = props;
     try {
       const { data } = await add.mutateAsync(toPayload(values));
       if (!active.current || !add.isCurrent()) return;
@@ -134,8 +201,8 @@ export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
   });
 
   return (
-    <Dialog title="Konsultan baru" onClose={onClose}>
-      {wasReset && (
+    <Dialog title={editing ? "Ubah konsultan" : "Konsultan baru"} onClose={onClose}>
+      {!props.editing && props.wasReset && (
         <p role="status" className="mb-3 rounded-control bg-accent-soft px-3 py-2 text-accent-ink">
           Akun atau izin yang masuk berubah, jadi formulir dikosongkan. Isi dan pilih akunnya lagi.
         </p>
@@ -155,21 +222,23 @@ export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
       )}
       {ready && (
         <form onSubmit={submit} noValidate className="grid gap-3">
-          <SelectField
-            label="Akun masuk"
-            hint={
-              account === "new"
-                ? "Akun baru dibuat nonaktif. Super Admin yang mengaktifkannya."
-                : "Untuk orang yang sudah punya akun internal. Nama dan kontaknya mengikuti akun itu."
-            }
-            choices={[
-              { value: "new", label: "Buat akun baru" },
-              { value: "link", label: "Tautkan akun yang ada" },
-            ]}
-            {...form.register("account", {
-              onChange: (event) => changeAccount(event.target.value),
-            })}
-          />
+          {!editing && (
+            <SelectField
+              label="Akun masuk"
+              hint={
+                account === "new"
+                  ? "Akun baru dibuat nonaktif. Super Admin yang mengaktifkannya."
+                  : "Untuk orang yang sudah punya akun internal. Nama dan kontaknya mengikuti akun itu."
+              }
+              choices={[
+                { value: "new", label: "Buat akun baru" },
+                { value: "link", label: "Tautkan akun yang ada" },
+              ]}
+              {...form.register("account", {
+                onChange: (event) => changeAccount(event.target.value),
+              })}
+            />
+          )}
           {account === "new" ? (
             <TextField
               label="Nama lengkap"
@@ -214,7 +283,10 @@ export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
                 label="Email"
                 type="email"
                 autoComplete="off"
-                hint="Email Google yang akan dipakai masuk."
+                readOnly={editing !== undefined}
+                hint={
+                  editing ? "Email tidak bisa diubah." : "Email Google yang akan dipakai masuk."
+                }
                 error={errors.email?.message}
                 {...form.register("email")}
               />
@@ -243,7 +315,7 @@ export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
                 : cities.isLoading
                   ? "Memuat kota dan kabupaten…"
                   : "Pilih kota atau kabupaten",
-              (cities.data ?? []).map(({ code, name }) => ({ value: code, label: name })),
+              cityChoices,
             )}
             error={errors.cityCode?.message}
             {...form.register("cityCode")}
@@ -326,13 +398,28 @@ export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
               )}
             </p>
           )}
+          {stale && props.editing && (
+            <div role="alert" className="rounded-control bg-accent-soft px-3 py-2 text-accent-ink">
+              <p>
+                Data ini sudah diubah orang lain sejak Anda membukanya, jadi belum disimpan. Muat
+                data terbaru, lalu ulangi perubahan Anda.
+              </p>
+              <button type="button" className="link min-h-11" onClick={props.onReload}>
+                Muat data terbaru
+              </button>
+            </div>
+          )}
           {problem && (
             <p role="alert" className="text-danger">
               {problem}
             </p>
           )}
           <DialogActions onClose={onClose}>
-            <Button type="submit" busy={add.isPending} disabled={missing.length > 0}>
+            <Button
+              type="submit"
+              busy={add.isPending || change.isPending}
+              disabled={missing.length > 0 || stale}
+            >
               Simpan
             </Button>
           </DialogActions>

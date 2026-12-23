@@ -1,6 +1,6 @@
 # Desain Modul Konsultan (Phase 3)
 
-**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). T1 (fondasi), T2 (buat, tautkan, rincian), dan T3 (daftar) sudah dibuat; T4–T7 belum.
+**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). T1 (fondasi), T2 (buat, tautkan, rincian), T3 (daftar), dan T4 (ubah, arsip, pulihkan) sudah dibuat; T5–T7 belum.
 
 **Sumber:** REQUIREMENTS_ANALYSIS (FR-CON-01–06, BR-03, BR-04, BR-06, BR-15), DATA_DICTIONARY, DATABASE_DESIGN, MODULE_BOUNDARIES, AUTHORIZATION_MATRIX, PROTOTYPE_ANALYSIS (C-03–C-06, K-02), prototipe privat (`konsultan()`), OPEN_QUESTIONS, serta kode `identity`, `master-data`, dan data wilayah C1.
 

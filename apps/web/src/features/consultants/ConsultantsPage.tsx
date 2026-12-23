@@ -68,8 +68,9 @@ export default function ConsultantsPage() {
       )}
       {id && !adding && (
         <ConsultantDetailPanel
-          key={id}
+          key={`${authorization} ${id}`}
           id={id}
+          canManage={can("consultants.manage")}
           notice={added?.id === id ? added.notice : null}
           onClose={() => navigate({ pathname: "/app/konsultan", search })}
         />

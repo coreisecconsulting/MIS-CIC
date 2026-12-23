@@ -19,13 +19,14 @@ type Schema<T> = { parse(value: unknown): T };
 type RequestOptions = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   /** Status selain 2xx yang tetap berisi data, misalnya 503 pada health check. */
   acceptStatus?: number[];
 };
 
 async function request(path: string, options: RequestOptions): Promise<unknown> {
-  const { method = "GET", body, signal, acceptStatus = [] } = options;
+  const { method = "GET", body, headers, signal, acceptStatus = [] } = options;
   let response: Response;
   try {
     response = await fetch(path, {
@@ -33,7 +34,10 @@ async function request(path: string, options: RequestOptions): Promise<unknown> 
       signal: signal ?? null,
       ...(body === undefined
         ? {}
-        : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
+        : {
+            body: JSON.stringify(body),
+            headers: { "Content-Type": "application/json", ...headers },
+          }),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -69,8 +73,9 @@ export async function apiSend<T>(
   path: string,
   body: unknown,
   schema: Schema<T>,
+  headers: Record<string, string> = {},
 ): Promise<T> {
-  return schema.parse(await request(`/api/v1${path}`, { method, body }));
+  return schema.parse(await request(`/api/v1${path}`, { method, body, headers }));
 }
 
 /** Menghapus, atau mencabut akses. */

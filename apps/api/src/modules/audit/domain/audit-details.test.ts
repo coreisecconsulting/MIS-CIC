@@ -54,3 +54,17 @@ describe("auditDetails", () => {
     expect(auditDetails("master-option.updated", json, roles)[0]?.value).toHaveLength(120);
   });
 });
+
+describe("perubahan profil konsultan", () => {
+  it("menampilkan nama kolom yang dikenal dan ketersediaan, tanpa nilai lain", () => {
+    const metadata = JSON.stringify({
+      fields: ["phoneE164", "internalNotes", "tidakDikenal"],
+      isAvailable: false,
+      internalNotes: "Rahasia",
+    });
+    expect(auditDetails("consultant.updated", metadata, new Map())).toEqual([
+      { label: "Diubah", value: "WA, Catatan internal" },
+      { label: "Ketersediaan", value: "Tidak bersedia" },
+    ]);
+  });
+});

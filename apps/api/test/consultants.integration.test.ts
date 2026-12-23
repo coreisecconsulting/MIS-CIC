@@ -3,6 +3,7 @@ import {
   consultantDetailResponseSchema,
   consultantFormOptionsResponseSchema,
   createdConsultantResponseSchema,
+  EXPECTED_ACTOR_HEADER,
   errorResponseSchema,
   linkableUserListSchema,
   type Permission,
@@ -38,7 +39,11 @@ function send(actor: Actor, method: string, path: string, body?: unknown) {
     `/api/v1/consultants${path}`,
     {
       method,
-      headers: { "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" },
+      headers: {
+        "Content-Type": "application/json",
+        "Sec-Fetch-Site": "same-origin",
+        [EXPECTED_ACTOR_HEADER]: actor.userId,
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
     },
     env,

@@ -149,6 +149,22 @@ export type OwnConsultant = z.infer<typeof ownConsultantSchema>;
 export type PrivateConsultant = z.infer<typeof privateConsultantSchema>;
 export const consultantDetailResponseSchema = z.strictObject({ data: consultantDetailSchema });
 
+/**
+ * Header wajib pada setiap penulisan data konsultan: ID pengguna yang membuka layarnya. Server
+ * menolak dengan 409 `CONFLICT` bila berbeda dari pengguna yang sedang masuk.
+ */
+export const EXPECTED_ACTOR_HEADER = "X-Expected-Actor";
+
+/** Jawaban setelah diubah, diarsipkan, atau dipulihkan. */
+export const consultantVersionResultSchema = consultantSummarySchema.pick({
+  id: true,
+  version: true,
+});
+export type ConsultantVersion = z.infer<typeof consultantVersionResultSchema>;
+export const consultantVersionResponseSchema = z.strictObject({
+  data: consultantVersionResultSchema,
+});
+
 /** Jawaban setelah dibuat atau ditautkan. Rinciannya dibaca terpisah, sesuai izin kolom pembaca. */
 export const createdConsultantSchema = consultantSummarySchema.pick({ id: true, code: true });
 export type CreatedConsultant = z.infer<typeof createdConsultantSchema>;
