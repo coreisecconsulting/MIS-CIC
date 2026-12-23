@@ -6,6 +6,12 @@ export type Actor = {
   name: string;
   /** Cakupan terluas untuk setiap izin yang dimiliki. */
   permissions: ReadonlyMap<Permission, Scope>;
+  /**
+   * Izin yang diberikan salah satu perannya dengan cakupan `own`, walau peran lain memberi cakupan
+   * lebih luas. Hanya untuk tampilan, misalnya menu Profil bagi pengelola yang juga konsultan.
+   * Otorisasi selalu memakai `permissions`.
+   */
+  ownPermissions?: readonly Permission[];
 };
 
 const WIDEST_FIRST: readonly Scope[] = ["all", "province", "assigned", "own"];

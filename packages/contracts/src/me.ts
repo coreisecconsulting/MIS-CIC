@@ -9,6 +9,8 @@ export const meResponseSchema = z.object({
     permissions: z.array(permissionSchema),
     /** Cakupan setiap izin di atas. Hanya untuk tampilan; API memeriksanya sendiri. */
     scopes: z.partialRecord(permissionSchema, scopeSchema),
+    /** Izin yang juga diberikan dengan cakupan `own`, walau cakupan terluasnya lebih luas. */
+    ownPermissions: z.array(permissionSchema),
   }),
 });
 

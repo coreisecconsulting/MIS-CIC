@@ -17,7 +17,7 @@ export type NavigationItem = {
   icon: LucideIcon;
   /** Menu hanya tampil untuk yang punya izin ini. Pasang izin yang sama di routes.tsx. */
   permission?: Permission;
-  /** Bila diisi, cakupan izinnya harus tepat ini. */
+  /** Bila diisi, izinnya harus dimiliki dengan cakupan ini. Lihat `useCan`. */
   scope?: Scope;
 };
 
