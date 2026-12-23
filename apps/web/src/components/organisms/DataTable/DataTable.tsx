@@ -17,11 +17,17 @@ type Props<Row> = {
   onPageChange: (page: string) => void;
   /** Bila diisi, muncul pilihan 10, 25, atau 50 baris sesuai `listQuerySchema`. */
   onPageSizeChange?: (pageSize: string) => void;
+  /**
+   * Jalan pintas untuk tetikus dan sentuhan. Baris wajib punya link atau tombol dengan tujuan yang
+   * sama, supaya bisa dibuka lewat papan ketik dan pembaca layar.
+   */
+  onRowClick?: (row: Row) => void;
 };
 
 /** Tabel di desktop, kartu di HP. Sudah mengurus keadaan memuat, gagal, kosong, dan halaman. */
 export function DataTable<Row extends { id: string }>(props: Props<Row>) {
-  const { caption, query, columns, emptyMessage, onPageChange, onPageSizeChange } = props;
+  const { caption, query, columns, emptyMessage, onPageChange, onPageSizeChange, onRowClick } =
+    props;
   // Halaman di luar jangkauan, misalnya setelah baris terakhir di halaman itu dinonaktifkan atau dari
   // URL lama: pindah ke halaman terakhir yang ada. Menunggu data sungguhan, bukan data halaman sebelumnya.
   const meta = query.data?.meta;
@@ -58,7 +64,17 @@ export function DataTable<Row extends { id: string }>(props: Props<Row>) {
         </thead>
         <tbody className="divide-y divide-line max-desktop:block">
           {rows.map((row) => (
-            <tr key={row.id} className="max-desktop:block max-desktop:p-4">
+            <tr
+              key={row.id}
+              className={`max-desktop:block max-desktop:p-4 ${onRowClick ? "cursor-pointer hover:bg-canvas" : ""}`}
+              {...(onRowClick && {
+                onClick: ({ target }) => {
+                  const inner = target instanceof Element && target.closest("a, button");
+                  // Menyorot teks untuk disalin bukan klik.
+                  if (!inner && !window.getSelection()?.toString()) onRowClick(row);
+                },
+              })}
+            >
               {columns.map(({ header, cell }) => (
                 <td
                   key={header}

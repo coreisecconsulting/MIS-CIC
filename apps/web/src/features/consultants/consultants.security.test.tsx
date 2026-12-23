@@ -47,6 +47,14 @@ const privateDetail = {
 
 const json = (data: unknown) => Response.json({ data });
 const me = (permissions: string[], id = "u1") => json({ id, name: "Alya", permissions });
+const inForm = (label: string) => screen.getByLabelText(label, { selector: "dialog *" });
+/** Daftar kosong di belakang panel dan formulir. */
+const emptyList: Replies = {
+  "GET /api/v1/consultants": () =>
+    Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 } }),
+  "GET /api/v1/consultants/filter-options": () => json([]),
+  "GET /api/v1/regions/provinces": () => json([{ code: "32", name: "Jawa Barat" }]),
+};
 const cached = (client: QueryClient) =>
   JSON.stringify(
     client
@@ -74,6 +82,7 @@ describe("akun yang ditautkan selalu akun yang terlihat", () => {
     openApp(
       "/app/konsultan",
       {
+        ...emptyList,
         "GET /api/v1/me": () => me(MANAGER),
         "GET /api/v1/consultants/form-options": () =>
           json([
@@ -81,7 +90,6 @@ describe("akun yang ditautkan selalu akun yang terlihat", () => {
             { id: "b1", set: "batch", label: "AKBS Angkatan 3" },
             { id: "e1", set: "expertise", label: "Pemasaran" },
           ]),
-        "GET /api/v1/regions/provinces": () => json([{ code: "32", name: "Jawa Barat" }]),
         "GET /api/v1/regions/cities": () =>
           json([{ code: "3201", provinceCode: "32", name: "Kabupaten Bogor" }]),
         "GET /api/v1/consultants/linkable-users": () => {
@@ -101,10 +109,10 @@ describe("akun yang ditautkan selalu akun yang terlihat", () => {
     await userEvent.click(screen.getByLabelText("Nama panggilan"));
     await userEvent.paste("Farhan");
     await userEvent.selectOptions(screen.getByLabelText("Jenis kelamin"), "male");
-    await userEvent.selectOptions(screen.getByLabelText("Provinsi"), "32");
+    await userEvent.selectOptions(inForm("Provinsi"), "32");
     await screen.findByText("Kabupaten Bogor");
     await userEvent.selectOptions(screen.getByLabelText("Domisili"), "3201");
-    await userEvent.selectOptions(screen.getByLabelText("Asal kelas"), "o1");
+    await userEvent.selectOptions(inForm("Asal kelas"), "o1");
     await userEvent.selectOptions(screen.getByLabelText("Angkatan"), "b1");
     await userEvent.click(screen.getByLabelText("Pemasaran"));
   }
@@ -170,6 +178,7 @@ describe("rincian pribadi tidak tertinggal setelah hak akses berubah", () => {
     };
     const client = createQueryClient();
     const replies: Replies = {
+      ...emptyList,
       "GET /api/v1/me": () => server.me(),
       "GET /api/v1/consultants/c1": () => server.detail(),
       "GET /auth/options": () => json({ google: false, localUsers: [] }),

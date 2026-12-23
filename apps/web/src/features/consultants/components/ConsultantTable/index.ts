@@ -1,0 +1,1 @@
+export { ConsultantTable } from "./ConsultantTable";

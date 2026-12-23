@@ -1,6 +1,6 @@
 # Desain Modul Konsultan (Phase 3)
 
-**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). T1 (fondasi) dan T2 (buat, tautkan, rincian) sudah dibuat; T3–T7 belum.
+**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). T1 (fondasi), T2 (buat, tautkan, rincian), dan T3 (daftar) sudah dibuat; T4–T7 belum.
 
 **Sumber:** REQUIREMENTS_ANALYSIS (FR-CON-01–06, BR-03, BR-04, BR-06, BR-15), DATA_DICTIONARY, DATABASE_DESIGN, MODULE_BOUNDARIES, AUTHORIZATION_MATRIX, PROTOTYPE_ANALYSIS (C-03–C-06, K-02), prototipe privat (`konsultan()`), OPEN_QUESTIONS, serta kode `identity`, `master-data`, dan data wilayah C1.
 
@@ -95,6 +95,7 @@ Hanya pilihan aktif yang bisa dipilih; pilihan yang dinonaktifkan tetap terbaca 
 - `q`: nama, panggilan, kode; **ditambah email dan WA hanya untuk pemegang `consultants.private.read`** (bagian 10), supaya pencarian tidak membocorkan kolom tersembunyi.
 - Filter: `province` (lewat `cities.province_code`), `classOrigin`, `expertise` (`EXISTS` pada `consultant_options`), `availability` = `available` (bawaan, sesuai prototipe), `unavailable`, `all`; `status` = `active` (bawaan) atau `archived`.
 - Urutan: nama A–Z dan Z–A, angkatan, provinsi, terbaru. Tidak ada urutan atau filter pada kontak atau catatan; isi `q` tidak pernah dicocokkan ke kolom yang tidak boleh dilihat peminta.
+- Terukur di D1 lokal dengan 500 profil: sekitar 2.200 baris dibaca per tampilan bawaan, paling banyak sekitar 4.200 dengan filter expertise dan provinsi. Urutan selalu diakhiri ID supaya baris tidak berulang antarhalaman.
 - Halaman 10, 25, atau 50 lewat `listQuerySchema`. Satu batch: data halaman (label expertise lewat subquery `group_concat`, tanpa N+1) dan jumlahnya. Selalu `LIMIT`, tanpa `SELECT *`.
 
 ## 9. Izin (disetujui 23 Desember 2026)
@@ -177,6 +178,7 @@ Koreksi dari usulan sebelumnya: perkiraan "100 baris per 10% kuota tulis" salah.
 | `POST /api/v1/consultants` | manage all | Buat profil beserta akun nonaktif baru |
 | `POST /api/v1/consultants/link` | manage all | Buat profil untuk akun internal yang sudah ada, dipilih eksplisit |
 | `GET /api/v1/consultants/linkable-users?q=` | manage all | Daftar akun internal tanpa profil untuk tindakan tautkan |
+| `GET /api/v1/consultants/filter-options` | read all | Hanya asal kelas dan expertise aktif. Ditambahkan di T3, karena QA dan Marketing membaca daftar tetapi tidak punya akses ke `form-options`. Disetujui pemilik proyek 23 Desember 2026 |
 | `GET /api/v1/consultants/form-options` | manage all | Hanya pilihan aktif dari `expertise`, `business_sector`, `batch`, dan `class_origin`, dengan `id`, `set`, dan `label`. Kelompok master data lain tidak dikirim. Disetujui pemilik proyek 23 Desember 2026: `/admin/options` butuh `master-data.manage` yang hanya dimiliki Super Admin, sedangkan Operasional juga membuat profil |
 | `PATCH /api/v1/consultants/:id` | manage all | Ubah, dengan `version`; profil terarsip ditolak |
 | `POST /api/v1/consultants/:id/archive`, `/restore` | manage all | Dengan `version` |

@@ -69,9 +69,11 @@ Yang dibutuhkan: repository GitHub (Phase 1), akun Cloudflare (Phase 1 untuk dev
 
 ## 7. Menyiapkan development (sekali saja)
 
+Untuk deploy pertama, ikuti [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md), yang memakai dashboard dan membagi tugas per orang. Bagian ini dan bagian 8 adalah ringkasan teknisnya.
+
 1. Di folder `apps/api`, masuk ke akun Cloudflare: `pnpm exec wrangler login`.
 2. Buat database: `pnpm exec wrangler d1 create core-isec-dev --location apac`. Salin `database_id` ke `env.development` di `wrangler.jsonc`. ID ini bukan secret.
-3. Buat API token Cloudflare dengan izin **Workers Scripts: Edit** dan **D1: Edit**, hanya untuk akun ini.
+3. Buat API token Cloudflare dengan templat **Edit Cloudflare Workers** ditambah **D1: Edit**, hanya untuk akun ini. Token harus boleh membuat Worker baru, karena deploy pertama membuatnya.
 4. Di GitHub, buat Environment `development`, lalu isi:
 
 | Jenis | Nama | Isi |
