@@ -21,7 +21,8 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - **Dibuat:** migration `0004_regions.sql` (tabel `provinces` dan `cities` sesuai ERD, 38 provinsi dan 514 kabupaten/kota), API baca `GET /api/v1/regions/provinces` dan `GET /api/v1/regions/cities?province=`, kontrak, dan test. Tanpa layar.
 - **Sumber:** Kepmendagri 300.2.2-2138 Tahun 2025 lewat salinan terbaca mesin berlisensi MIT, dikunci ke satu commit dan SHA-256. Asal, lisensi, dan hal yang belum diverifikasi (amandemen 300.2.2-2430, tinjauan hukum) ada di [REGION_DATA](../02-database/regions/REGION_DATA.md).
 - **Mengikuti dokumen:** pemilik tabel adalah modul `master-data` sesuai MODULE_BOUNDARIES, bukan modul baru; nomor rencana consultants bergeser ke `0005`.
-- **Perlu persetujuan pemilik proyek:** kedua endpoint ditambahkan ke daftar "cukup login" (`ANY_SIGNED_IN`) di test akses, karena data wilayah bukan data pribadi. Tidak ada izin atau peran baru.
+- **Keputusan pemilik proyek (23 Desember 2026):** kedua endpoint boleh diakses siapa pun yang sudah login, tanpa izin khusus, dengan syarat di [AUTHORIZATION_MATRIX](../03-security/AUTHORIZATION_MATRIX.md). Tidak ada izin atau peran baru. Sistem kode Kemendagri dan versi data yang dikunci dipertahankan.
+- **Batas lingkungan yang diterima:** `pnpm check` penuh di lokal melewati batas waktu pada dua test web saat CPU komputer penuh oleh aplikasi lain; test yang sama lulus saat dijalankan sendiri dan di CI. Batas waktu test tidak dinaikkan.
 
 ### 23 Desember 2026 — Phase 2B.5A merek dashboard dan kualitas UI
 

@@ -7,6 +7,15 @@
 
 **Yang sudah ada di kode:** `users.manage` dan `master-data.manage`, keduanya hanya untuk Super Admin. Izin lain ditambahkan bersama fiturnya.
 
+**Route yang cukup login (tanpa izin khusus).** Daftarnya dijaga `ANY_SIGNED_IN` di `apps/api/test/access.integration.test.ts`; setiap tambahan butuh persetujuan pemilik proyek.
+
+| Route | Alasan | Disetujui |
+|---|---|---|
+| `GET /api/v1/me`, `DELETE /api/v1/me/sessions` | Data dan sesi milik sendiri | Phase 2 |
+| `GET /api/v1/regions/provinces`, `GET /api/v1/regions/cities` | Data acuan wilayah resmi untuk isian semua peran | Pemilik proyek, 23 Desember 2026 (C1, PR #23) |
+
+Syarat persetujuan data wilayah: tanpa login tetap ditolak (401); kedua endpoint hanya membaca; jawabannya hanya kode dan nama wilayah, tanpa data bisnis atau data pribadi; definisi peran dan izin tidak berubah. Perubahan yang melanggar salah satu syarat ini butuh persetujuan baru.
+
 ## 1. System-level permissions
 
 | Permission | Super Admin | Manajemen | Operasional | QA | Marketing | Konsultan | Member |
