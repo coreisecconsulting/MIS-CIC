@@ -178,7 +178,7 @@ Koreksi dari usulan sebelumnya: perkiraan "100 baris per 10% kuota tulis" salah.
 | `POST /api/v1/consultants` | manage all | Buat profil beserta akun nonaktif baru |
 | `POST /api/v1/consultants/link` | manage all | Buat profil untuk akun internal yang sudah ada, dipilih eksplisit |
 | `GET /api/v1/consultants/linkable-users?q=` | manage all | Daftar akun internal tanpa profil untuk tindakan tautkan |
-| `GET /api/v1/consultants/filter-options` | read all | Hanya asal kelas dan expertise aktif. Ditambahkan di T3, karena QA dan Marketing membaca daftar tetapi tidak punya akses ke `form-options`. Menunggu persetujuan pemilik proyek |
+| `GET /api/v1/consultants/filter-options` | read all | Hanya asal kelas dan expertise aktif. Ditambahkan di T3, karena QA dan Marketing membaca daftar tetapi tidak punya akses ke `form-options`. Disetujui pemilik proyek 23 Desember 2026 |
 | `GET /api/v1/consultants/form-options` | manage all | Hanya pilihan aktif dari `expertise`, `business_sector`, `batch`, dan `class_origin`, dengan `id`, `set`, dan `label`. Kelompok master data lain tidak dikirim. Disetujui pemilik proyek 23 Desember 2026: `/admin/options` butuh `master-data.manage` yang hanya dimiliki Super Admin, sedangkan Operasional juga membuat profil |
 | `PATCH /api/v1/consultants/:id` | manage all | Ubah, dengan `version`; profil terarsip ditolak |
 | `POST /api/v1/consultants/:id/archive`, `/restore` | manage all | Dengan `version` |
