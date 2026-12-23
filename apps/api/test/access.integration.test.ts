@@ -16,6 +16,9 @@ const PUBLIC = new Set([
 ]);
 const ANY_SIGNED_IN = new Set([
   "GET /api/v1/me",
+  // X2 membatasi sesi berdasarkan pemilik di server, tanpa izin peran.
+  "GET /api/v1/me/sessions",
+  "DELETE /api/v1/me/sessions/:id",
   "DELETE /api/v1/me/sessions",
   // Data acuan wilayah: hanya baca, tanpa data pribadi. Disetujui pemilik proyek 23 Desember 2026;
   // syaratnya di docs/03-security/AUTHORIZATION_MATRIX.md.

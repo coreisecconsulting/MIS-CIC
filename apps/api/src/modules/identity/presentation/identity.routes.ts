@@ -1,9 +1,13 @@
 import {
   type CreateUser,
   createUserSchema,
+  deviceIdSchema,
   type MeResponse,
   type Page,
   type Role,
+  type SessionQuery,
+  type SignedInDevice,
+  sessionQuerySchema,
   type UpdateUser,
   type User,
   type UserListQuery,
@@ -12,12 +16,19 @@ import {
 } from "@cic/contracts";
 import { Hono } from "hono";
 import type { Actor } from "../../../kernel/actor";
+import { NotFoundError } from "../../../kernel/app-error";
 import { requires } from "../../../platform/http/authenticate";
 import type { HttpEnv } from "../../../platform/http/http-env";
 import { validate } from "../../../platform/http/validate";
-import { clearSessionToken } from "./session-cookie";
+import { clearSessionToken, readSessionToken } from "./session-cookie";
 
 export type IdentityServices = {
+  listSessions: (
+    actor: Actor,
+    token: string | undefined,
+    query: SessionQuery,
+  ) => Promise<Page<SignedInDevice>>;
+  revokeSession: (actor: Actor, token: string | undefined, id: string) => Promise<void>;
   logoutEverywhere: (actor: Actor) => Promise<void>;
   listUsers: (query: UserListQuery) => Promise<Page<User>>;
   listRoles: () => Promise<Role[]>;
@@ -33,6 +44,21 @@ export function createIdentityRoutes(services: (env: Env) => IdentityServices): 
       const { userId, name, permissions } = c.get("actor");
       const body: MeResponse = { data: { id: userId, name, permissions: [...permissions.keys()] } };
       return c.json(body);
+    })
+    .get("/me/sessions", validate("query", sessionQuerySchema), async (c) =>
+      c.json(
+        await services(c.env).listSessions(
+          c.get("actor"),
+          readSessionToken(c),
+          c.req.valid("query"),
+        ),
+      ),
+    )
+    .delete("/me/sessions/:id", async (c) => {
+      const id = deviceIdSchema.safeParse(c.req.param("id"));
+      if (!id.success) throw new NotFoundError("Sesi tidak ditemukan atau sudah berakhir.");
+      await services(c.env).revokeSession(c.get("actor"), readSessionToken(c), id.data);
+      return c.body(null, 204);
     })
     .delete("/me/sessions", async (c) => {
       await services(c.env).logoutEverywhere(c.get("actor"));

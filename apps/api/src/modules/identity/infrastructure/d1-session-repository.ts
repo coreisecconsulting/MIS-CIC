@@ -1,17 +1,27 @@
-import { type LoginFailure, permissionSchema, scopeSchema } from "@cic/contracts";
-import { and, eq, isNull } from "drizzle-orm";
+import {
+  type LoginFailure,
+  permissionSchema,
+  type SessionQuery,
+  scopeSchema,
+} from "@cic/contracts";
+import { and, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { mergePermissions } from "../../../kernel/actor";
+import { NotFoundError, StaleVersionError } from "../../../kernel/app-error";
 import { auditLog } from "../../../platform/database/audit-log";
 import { D1UnitOfWork } from "../../../platform/database/d1-unit-of-work";
 import type {
   LoginAccount,
   NewSession,
+  SessionKey,
   SessionRepository,
   StoredSession,
 } from "../application/ports";
+import { SESSION_IDLE_MS } from "../domain/session";
 import { sessions, users } from "./identity.schema";
 
+// Sejalan dengan isSessionAlive, termasuk tepat di batas kedaluwarsa.
+const ACTIVE = "user_id = ? AND revoked_at IS NULL AND expires_at > ? AND last_seen_at > ?";
 type SessionRow = {
   user_id: string;
   full_name: string;
@@ -44,14 +54,14 @@ export class D1SessionRepository implements SessionRepository {
   }
 
   async start(
-    { idHash, userId, now, expiresAt }: NewSession,
+    { idHash, userId, now, expiresAt, userAgent }: NewSession,
     googleSub: string | null,
   ): Promise<void> {
     await new D1UnitOfWork(this.db)
       .add(
         this.#orm
           .insert(sessions)
-          .values({ idHash, userId, createdAt: now, lastSeenAt: now, expiresAt }),
+          .values({ userAgent, idHash, userId, createdAt: now, lastSeenAt: now, expiresAt }),
       )
       .add(
         this.#orm
@@ -131,6 +141,73 @@ export class D1SessionRepository implements SessionRepository {
       .update(sessions)
       .set({ revokedAt: at })
       .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+  }
+
+  async listActive(
+    userId: string,
+    currentHash: string,
+    at: number,
+    { page, pageSize }: SessionQuery,
+  ) {
+    const active = and(
+      eq(sessions.userId, userId),
+      isNull(sessions.revokedAt),
+      gt(sessions.expiresAt, at),
+      gt(sessions.lastSeenAt, at - SESSION_IDLE_MS),
+    );
+    const [data, totals] = await this.#orm.batch([
+      this.#orm
+        .select({
+          locator: sql<string>`CAST(rowid AS TEXT)`,
+          idHash: sessions.idHash,
+          createdAt: sessions.createdAt,
+          lastSeenAt: sessions.lastSeenAt,
+          userAgent: sessions.userAgent,
+        })
+        .from(sessions)
+        .where(active)
+        .orderBy(desc(eq(sessions.idHash, currentHash)), desc(sessions.createdAt), sql`rowid DESC`)
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      this.#orm.select({ total: count() }).from(sessions).where(active),
+    ]);
+    return { data, meta: { page, pageSize, total: totals[0]?.total ?? 0 } };
+  }
+
+  async findActive(userId: string, locator: string, at: number) {
+    return this.db
+      .prepare(`SELECT CAST(rowid AS TEXT) AS locator,id_hash AS idHash
+      FROM sessions WHERE ${ACTIVE} AND rowid = ? LIMIT 1`)
+      .bind(userId, at, at - SESSION_IDLE_MS, locator)
+      .first<SessionKey>();
+  }
+
+  async revokeOther(userId: string, currentHash: string, targetHash: string, at: number) {
+    const args = [userId, at, at - SESSION_IDLE_MS];
+    try {
+      await new D1UnitOfWork(this.db)
+        .addVersioned(
+          this.db
+            .prepare(`UPDATE sessions SET revoked_at = ?
+         WHERE ${ACTIVE} AND id_hash = ? AND id_hash <> ?
+         AND EXISTS (SELECT 1 FROM sessions WHERE ${ACTIVE} AND id_hash = ?)`)
+            .bind(at, ...args, targetHash, currentHash, ...args, currentHash),
+        )
+        .add(
+          auditLog(this.db, {
+            actor: { userId },
+            action: "session.revoked",
+            entityType: "user",
+            entityId: userId,
+            at,
+          }),
+        )
+        .commit();
+    } catch (error) {
+      if (error instanceof StaleVersionError)
+        throw new NotFoundError("Sesi tidak ditemukan atau sudah berakhir.");
+      throw error;
+    }
   }
 
   async listLocalUsers() {

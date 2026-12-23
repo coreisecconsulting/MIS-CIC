@@ -16,7 +16,14 @@ import { useNavigation } from "./navigation";
  */
 function Account({ name }: { name: string }) {
   const logout = useLogout();
-  return <AccountMenu name={name} onLogout={() => logout.mutate()} pending={logout.isPending} />;
+  return (
+    <AccountMenu
+      devicesHref="/app/perangkat"
+      name={name}
+      onLogout={() => logout.mutate()}
+      pending={logout.isPending}
+    />
+  );
 }
 
 /** Mengisi `DashboardLayout` dengan data pengguna, menu sesuai izin, dan proses keluar. */

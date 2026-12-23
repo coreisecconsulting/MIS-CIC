@@ -5,7 +5,7 @@ import { isSessionAlive, needsTouch, SESSION_MAX_MS } from "../domain/session";
 import type { GoogleProfile, LoginAccount, SessionRepository } from "./ports";
 import { hashToken, randomToken } from "./tokens";
 
-type Dependencies = { sessions: SessionRepository; now: () => number };
+type Dependencies = { userAgent?: string | null; sessions: SessionRepository; now: () => number };
 
 export type LoginResult = { ok: true; token: string } | { ok: false; reason: LoginFailure };
 
@@ -17,11 +17,15 @@ function denialReason(account: LoginAccount | null, sub: string): LoginFailure |
   return null;
 }
 
-async function startSession({ sessions, now }: Dependencies, userId: string, sub: string | null) {
+async function startSession(
+  { sessions, now, userAgent = null }: Dependencies,
+  userId: string,
+  sub: string | null,
+) {
   const token = randomToken();
   const at = now();
   await sessions.start(
-    { idHash: await hashToken(token), userId, now: at, expiresAt: at + SESSION_MAX_MS },
+    { userAgent, idHash: await hashToken(token), userId, now: at, expiresAt: at + SESSION_MAX_MS },
     sub,
   );
   return token;

@@ -1,5 +1,6 @@
 import { isLocalRequest, loadConfig } from "./config/config";
 import { uuidV7 } from "./kernel/uuid-v7";
+import { createDeviceServices } from "./modules/identity/application/devices";
 import {
   createLoginAsLocalUser,
   createLoginWithGoogle,
@@ -8,6 +9,7 @@ import {
   createResolveSession,
 } from "./modules/identity/application/sessions";
 import { createCreateUser, createUpdateUser } from "./modules/identity/application/users";
+import { deviceSummary } from "./modules/identity/domain/device";
 import { D1SessionRepository } from "./modules/identity/infrastructure/d1-session-repository";
 import { D1UserRepository } from "./modules/identity/infrastructure/d1-user-repository";
 import { GoogleOAuthLogin } from "./modules/identity/infrastructure/google-login";
@@ -40,7 +42,11 @@ export const resolveActor: ActorResolver = async (c) => {
 
 export function authServices(env: Env, request: Request): AuthServices {
   const config = loadConfig(env);
-  const deps = { sessions: new D1SessionRepository(env.DB), now };
+  const deps = {
+    userAgent: deviceSummary(request.headers.get("User-Agent")),
+    sessions: new D1SessionRepository(env.DB),
+    now,
+  };
   return {
     google: config.google && new GoogleOAuthLogin(config.google),
     loginWithGoogle: createLoginWithGoogle(deps),
@@ -53,8 +59,10 @@ export function authServices(env: Env, request: Request): AuthServices {
 
 export function identityServices(env: Env): IdentityServices {
   const users = new D1UserRepository(env.DB);
+  const sessions = new D1SessionRepository(env.DB);
   return {
-    logoutEverywhere: createLogoutEverywhere({ sessions: new D1SessionRepository(env.DB), now }),
+    ...createDeviceServices(sessions, now),
+    logoutEverywhere: createLogoutEverywhere({ sessions, now }),
     listUsers: (query) => users.list(query),
     listRoles: () => users.listRoles(),
     createUser: createCreateUser({ users, newId: uuidV7, now }),
