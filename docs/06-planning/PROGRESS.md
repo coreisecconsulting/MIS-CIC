@@ -16,6 +16,12 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — Perbaikan lima temuan impor (T7)
+
+- Tinjauan PR #51 menjawab NO-GO. PR itu, dan T6 (PR #50), sudah ada di `main` lewat PR #52 tanpa tinjauan tercatat. **Jangan deploy** dari `main` atau `development`.
+- Diperbaiki di `fix/consultant-import-integrity`: berkas yang salah tidak lagi bisa tersimpan, ukuran permintaan dibatasi, CPU diturunkan dan potongan menjadi 10 baris, konsultan terarsip disebutkan, dan pemeriksaan kontak tercatat. Rinciannya di [REVIEW_HANDOVER_T7](../03-security/REVIEW_HANDOVER_T7.md).
+- **Phase 4 dijeda.** `KanbanBoard` (komponen, test, `index.ts`) dan satu baris `COMPONENT_INVENTORY.md` belum di-commit di branch lokal `feature/kanban-board`, folder `D:\company\CIC-ui-structure`. Jangan dibersihkan.
+
 ### 23 Desember 2026 — T7 impor konsultan
 
 - Tim Pusat bisa mengimpor konsultan dari CSV: periksa dulu, lalu simpan per 20 baris. Setiap baris membuat akun nonaktif, peran, profil, kode, dan audit; satu potongan tersimpan semua atau tidak sama sekali.

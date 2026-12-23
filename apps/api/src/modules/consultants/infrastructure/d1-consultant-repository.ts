@@ -1,4 +1,3 @@
-import { drizzle } from "drizzle-orm/d1";
 import type { Actor } from "../../../kernel/actor";
 import { BusinessRuleError, ValidationError } from "../../../kernel/app-error";
 import { auditLog } from "../../../platform/database/audit-log";
@@ -19,27 +18,12 @@ import type {
 } from "../application/ports";
 import type { AccountCandidate, Consultant } from "../domain/consultant";
 import type { ConsultantReferences, ConsultantSelection } from "../domain/selection";
-import { consultantOptions, consultantServiceAreas } from "./consultants.schema";
 import { OPTIONS_STILL_VALID, wantedOptions } from "./option-guard";
 
 const SEQUENCE = "consultant";
 
-/** Pernyataan insert banyak baris dipecah supaya parameter per pernyataan tetap di bawah 100. */
-const ROWS_PER_INSERT = 40;
-
-function chunks<Item>(items: readonly Item[], size: number): Item[][] {
-  const result: Item[][] = [];
-  for (let index = 0; index < items.length; index += size)
-    result.push(items.slice(index, index + size));
-  return result;
-}
-
 export class D1ConsultantRepository implements ConsultantRepository, ConsultantWriter {
-  readonly #orm;
-
-  constructor(private readonly db: D1Database) {
-    this.#orm = drizzle(db);
-  }
+  constructor(private readonly db: D1Database) {}
 
   async findAccountCandidate(userId: string): Promise<AccountCandidate | null> {
     const [account, profile] = await Promise.all([
@@ -155,19 +139,22 @@ export class D1ConsultantRepository implements ConsultantRepository, ConsultantW
           ),
       );
 
-    const optionIds = [...draft.expertiseIds, ...draft.businessSectorIds];
-    for (const part of chunks(optionIds, ROWS_PER_INSERT))
-      work.add(
-        this.#orm
-          .insert(consultantOptions)
-          .values(part.map((optionId) => ({ consultantId: draft.id, optionId }))),
-      );
-    for (const part of chunks(draft.serviceProvinceCodes, ROWS_PER_INSERT))
-      work.add(
-        this.#orm
-          .insert(consultantServiceAreas)
-          .values(part.map((provinceCode) => ({ consultantId: draft.id, provinceCode }))),
-      );
+    // Satu parameter JSON berapa pun jumlah pilihannya. SQL ditulis langsung karena merakitnya lewat
+    // Drizzle untuk setiap baris impor memakan sebagian besar CPU (CONSULTANT_MODULE_DESIGN bagian 11).
+    work.add(
+      this.db
+        .prepare(
+          "INSERT INTO consultant_options (consultant_id, option_id) SELECT ?, value FROM json_each(?)",
+        )
+        .bind(draft.id, JSON.stringify([...draft.expertiseIds, ...draft.businessSectorIds])),
+    );
+    work.add(
+      this.db
+        .prepare(
+          "INSERT INTO consultant_service_areas (consultant_id, province_code) SELECT ?, value FROM json_each(?)",
+        )
+        .bind(draft.id, JSON.stringify(draft.serviceProvinceCodes)),
+    );
     work.add(
       auditLog(this.db, {
         actor,

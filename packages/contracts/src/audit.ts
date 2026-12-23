@@ -19,6 +19,7 @@ export const auditActionSchema = z.enum([
   "consultant.updated",
   "consultant.archived",
   "consultant.restored",
+  "consultant.import-checked",
   "consultant.imported",
   "consultant.exported",
   "consultant.export-finished",
