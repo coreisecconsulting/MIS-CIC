@@ -1247,4 +1247,4 @@ Riwayat aktivitas. Hanya ditambah, tidak pernah diubah.
 | request_id | TEXT | ya | - | - | Korelasi dengan log |
 | ip_hash | TEXT | ya | - | - | Hash alamat IP |
 
-index ix_audit_actor (actor_user_id, occurred_at); index ix_audit_project (project_id, occurred_at) bila `project_id IS NOT NULL`; index ix_audit_entity (entity_type, entity_id, occurred_at).
+index ix_audit_actor (actor_user_id, occurred_at); index ix_audit_time (occurred_at) dan ix_audit_action (action, occurred_at) untuk Riwayat Aktivitas (migration 0005); index ix_audit_project (project_id, occurred_at) bila `project_id IS NOT NULL`; index ix_audit_entity (entity_type, entity_id, occurred_at).

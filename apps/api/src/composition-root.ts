@@ -1,5 +1,8 @@
 import { isLocalRequest, loadConfig } from "./config/config";
 import { uuidV7 } from "./kernel/uuid-v7";
+import { createListAuditLogs } from "./modules/audit/application/list-audit-logs";
+import { D1AuditLogReader } from "./modules/audit/infrastructure/d1-audit-log-reader";
+import type { AuditServices } from "./modules/audit/presentation/audit.routes";
 import { createDeviceServices } from "./modules/identity/application/devices";
 import {
   createLoginAsLocalUser,
@@ -97,4 +100,8 @@ export function regionServices(env: Env): RegionServices {
     listProvinces: createListProvinces({ regions }),
     listCities: createListCities({ regions }),
   };
+}
+
+export function auditServices(env: Env): AuditServices {
+  return { listAuditLogs: createListAuditLogs({ logs: new D1AuditLogReader(env.DB) }) };
 }

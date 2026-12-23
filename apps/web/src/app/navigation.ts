@@ -1,5 +1,5 @@
 import type { Permission } from "@cic/contracts";
-import { Activity, House, ListChecks, type LucideIcon, Users } from "lucide-react";
+import { Activity, History, House, ListChecks, type LucideIcon, Users } from "lucide-react";
 import { useCan } from "@/session/session";
 
 export type NavigationItem = {
@@ -19,6 +19,12 @@ export const navigation: NavigationItem[] = [
     label: "Kategori",
     icon: ListChecks,
     permission: "master-data.manage",
+  },
+  {
+    to: "/app/riwayat-aktivitas",
+    label: "Riwayat Aktivitas",
+    icon: History,
+    permission: "audit-logs.read",
   },
   { to: "/app/status", label: "Status", icon: Activity },
 ];

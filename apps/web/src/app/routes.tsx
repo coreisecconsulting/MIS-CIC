@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/molecules/PageHeader";
 import { RequirePermission } from "@/session/RequirePermission";
 import { AppLayout } from "./AppLayout";
 
+const AuditLogsPage = lazy(() => import("../features/audit-logs/AuditLogsPage"));
 const DevicesPage = lazy(() => import("../features/devices/DevicesPage"));
 const HomePage = lazy(() => import("../features/home/HomePage"));
 const LoginPage = lazy(() => import("../features/login/LoginPage"));
@@ -47,6 +48,10 @@ export const routes: RouteObject[] = [
       {
         element: <RequirePermission permission="master-data.manage" />,
         children: [{ path: "kategori", element: <OptionsPage /> }],
+      },
+      {
+        element: <RequirePermission permission="audit-logs.read" />,
+        children: [{ path: "riwayat-aktivitas", element: <AuditLogsPage /> }],
       },
       { path: "*", element: notFound },
     ],

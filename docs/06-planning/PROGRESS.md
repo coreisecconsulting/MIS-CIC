@@ -15,6 +15,15 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — Riwayat Aktivitas
+
+- Menu **Riwayat Aktivitas** (`/app/riwayat-aktivitas`) dan `GET /api/v1/admin/audit-logs`, hanya untuk izin baru `audit-logs.read` (Super Admin). Hanya baca; tidak ada route ubah atau hapus.
+- Migration `0005_audit_log_access.sql`: izin untuk Super Admin, index `ix_audit_time` dan `ix_audit_action`. Setiap catatan audit kini menulis dua baris index tambahan.
+- Filter jenis kejadian, pelaku (klik nama), dan rentang tanggal WIB. Halaman memakai posisi (Lebih baru, Lebih lama, Terbaru) tanpa menghitung total, supaya rows read tidak tumbuh dengan panjang riwayat.
+- Rincian dipilih per jenis kejadian dari daftar kunci yang aman (`audit/domain/audit-details.ts`). `ip_hash`, `request_id`, dan metadata mentah tidak pernah dikirim; kejadian baru tanpa aturan tampil tanpa rincian.
+- Login yang ditolak tampil dengan alasannya saja. Catatan: setiap login Google yang ditolak sudah menulis satu catatan sejak Phase 2B (bukan perubahan ini); pembatasan jumlahnya perlu diputuskan bersama rate limiting.
+- Migration konsultan menjadi `0006` (T1, Codex).
+
 ### 23 Desember 2026 — C2 desain Modul Konsultan
 
 - Dokumen [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md): modul dan kepemilikan, migration `0005` (belum dibuat), hubungan profil dan akun, kode `CIC-K-0001`, daftar pilihan, status dan arsip, izin dan izin per kolom, impor dan ekspor CSV dengan batas Free Plan yang harus diukur, pemetaan prototipe, serta tugas T1–T7 untuk Codex.
@@ -231,7 +240,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 1. ~~Data wilayah (38 provinsi serta kota dan kabupaten) dari sumber resmi.~~ Dikerjakan di C1 (branch `feature/region-reference-data`), menunggu tinjauan.
 2. Mengubah urutan pilihan di Kategori & Pilihan (spesifikasi 4.2).
-3. Layar riwayat aktivitas, setelan aplikasi, dan daftar perangkat yang sedang login.
+3. ~~Layar riwayat aktivitas~~ (branch `feature/activity-history`, menunggu tinjauan) dan ~~daftar perangkat yang sedang login~~ (X2, PR #28). Sisa: setelan aplikasi.
 4. Login dengan Google sungguhan di development, dan pintu member bersama pendaftarannya.
 
 ## Tertunda dari Phase 2A
