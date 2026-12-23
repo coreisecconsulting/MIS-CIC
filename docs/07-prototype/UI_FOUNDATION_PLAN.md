@@ -339,7 +339,7 @@ Phase 3 tetap sesuai roadmap; bagian ini hanya menambahkan acuan tampilan. **Pha
 | Konsultan baru dan ubah | `Dialog`, fields | `POST /consultants`, `PATCH /consultants/{id}` | Membuat akun dan profil dalam satu `db.batch()` |
 | C-05 Impor | `ImportWizard` | `POST /consultants/imports` | Excel dibaca di browser; library perlu persetujuan |
 | Ekspor | Tombol di `PageHeader` | `GET /consultants/export` | CSV sesuai filter; tercatat di audit |
-| K-02 Sakelar Bersedia | `Switch` di header | `PUT /me/availability-status` | Hanya konsultan |
+| K-02 Sakelar Bersedia | `Switch` di header | `PUT /me/consultant-profile/availability` | Hanya konsultan |
 | K-07 Profil Saya, foto | `Avatar`, unggah | `PUT /me/photo` | Penyimpanan foto menunggu Phase 5; sementara memakai adapter uji sesuai roadmap |
 | C-06 Galeri foto | - | - | Post (Phase 11) |
 

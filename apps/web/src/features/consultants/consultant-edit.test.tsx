@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/query-client";
-import { denied, openApp } from "../../../test/render-app";
+import { denied, meData, openApp } from "../../../test/render-app";
 
 const MANAGER = ["consultants.read", "consultants.manage", "consultants.private.read"];
 const profile = {
@@ -61,8 +61,7 @@ async function open(permissions = MANAGER, search = "") {
   const router = openApp(
     `/app/konsultan/c1${search}`,
     {
-      "GET /api/v1/me": () =>
-        json({ id: server.user, name: "Alya", permissions: server.permissions }),
+      "GET /api/v1/me": () => json(meData(server.user, "Alya", server.permissions)),
       "GET /api/v1/consultants": () =>
         Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 } }),
       "GET /api/v1/consultants/filter-options": () => json([]),

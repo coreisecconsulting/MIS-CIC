@@ -33,6 +33,7 @@ INSERT INTO role_permissions (role_id, permission_key, scope) VALUES
 ```
 
 - `actor.permissions.get("clients.read")` memberi cakupan: `all`, `province`, `assigned`, atau `own`. Untuk cakupan selain `all`, use case membatasi datanya, dan data di luar cakupan dijawab `NotFoundError`.
+- Di layar, `useCan()(izin, "all")` atau `scope="own"` pada `RequirePermission` dan menu membedakan layar pengelola dan milik sendiri.
 - Di halaman, `RequirePermission` dan `useCan()` hanya menyembunyikan tampilan. Pengamannya tetap di API.
 
 ## 3. Database
@@ -57,6 +58,7 @@ Impor dari folder family-nya lewat alias `@/`, misalnya `import { DataTable } fr
 | Isian form dengan label dan pesan galat | `TextField`, `TextAreaField`, `SelectField`, `CheckboxGroup` (`scrollable` untuk pilihan panjang) | `molecules/FormField` |
 | Isian polos tanpa label, misalnya di dalam komponen lain | `Input`, `Select` | `atoms/Input`, `atoms/Select` |
 | Jendela form dan konfirmasi | `Dialog`, `DialogActions`, `ConfirmDialog` | `organisms/Dialog` |
+| Sakelar yang langsung berlaku | `Switch` | `atoms/Switch` |
 | Panel rincian dari kanan, lembar bawah di HP | `Dialog` dengan `placement="side"` | `organisms/Dialog` |
 | Tombol | `Button` | `atoms/Button` |
 | Chip status, avatar, kerangka memuat | `StatusBadge`, `Avatar`, `LoadingSkeleton` | `atoms/Badge`, `atoms/Avatar`, `atoms/Skeleton` |

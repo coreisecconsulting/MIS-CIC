@@ -17,6 +17,11 @@ import {
   createListFilterOptions,
 } from "./modules/consultants/application/list-consultants";
 import {
+  createGetOwnConsultant,
+  createSetOwnAvailability,
+  createUpdateOwnConsultant,
+} from "./modules/consultants/application/own-consultant";
+import {
   createGetConsultant,
   createListFormOptions,
   createListLinkableUsers,
@@ -26,6 +31,7 @@ import { D1ConsultantListReader } from "./modules/consultants/infrastructure/d1-
 import { D1ConsultantRepository } from "./modules/consultants/infrastructure/d1-consultant-repository";
 import { D1ConsultantScreenReader } from "./modules/consultants/infrastructure/d1-consultant-screen-reader";
 import type { ConsultantServices } from "./modules/consultants/presentation/consultants.routes";
+import type { OwnProfileServices } from "./modules/consultants/presentation/own-profile.routes";
 import { createDeviceServices } from "./modules/identity/application/devices";
 import {
   createLoginAsLocalUser,
@@ -127,6 +133,16 @@ export function regionServices(env: Env): RegionServices {
 
 export function auditServices(env: Env): AuditServices {
   return { listAuditLogs: createListAuditLogs({ logs: new D1AuditLogReader(env.DB) }) };
+}
+
+export function ownProfileServices(env: Env): OwnProfileServices {
+  const consultants = new D1ConsultantRepository(env.DB);
+  const editing = { consultants, editor: new D1ConsultantEditor(env.DB), now };
+  return {
+    getOwnConsultant: createGetOwnConsultant({ reader: new D1ConsultantScreenReader(env.DB) }),
+    updateOwnConsultant: createUpdateOwnConsultant(editing),
+    setOwnAvailability: createSetOwnAvailability(editing),
+  };
 }
 
 export function consultantServices(env: Env): ConsultantServices {

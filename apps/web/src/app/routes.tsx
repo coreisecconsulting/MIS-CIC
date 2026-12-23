@@ -11,6 +11,7 @@ const DevicesPage = lazy(() => import("../features/devices/DevicesPage"));
 const HomePage = lazy(() => import("../features/home/HomePage"));
 const LoginPage = lazy(() => import("../features/login/LoginPage"));
 const OptionsPage = lazy(() => import("../features/master-data/OptionsPage"));
+const OwnProfilePage = lazy(() => import("../features/consultants/own-profile/OwnProfilePage"));
 const SystemStatusPage = lazy(() => import("../features/system-status/SystemStatusPage"));
 const UsersPage = lazy(() => import("../features/users/UsersPage"));
 
@@ -51,7 +52,11 @@ export const routes: RouteObject[] = [
         children: [{ path: "kategori", element: <OptionsPage /> }],
       },
       {
-        element: <RequirePermission permission="consultants.read" />,
+        element: <RequirePermission permission="consultants.manage" />,
+        children: [{ path: "profil", element: <OwnProfilePage /> }],
+      },
+      {
+        element: <RequirePermission permission="consultants.read" scope="all" />,
         children: [{ path: "konsultan/:id?", element: <ConsultantsPage /> }],
       },
       {

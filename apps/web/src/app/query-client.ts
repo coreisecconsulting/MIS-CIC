@@ -12,7 +12,7 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
 function authorizationOf({ state }: Query): string | null {
   if (state.error instanceof ApiError && state.error.status === 401) return "signed-out";
   const me = (state.data as MeResponse | undefined)?.data;
-  return me ? JSON.stringify([me.id, [...me.permissions].sort()]) : null;
+  return me ? JSON.stringify([me.id, Object.entries(me.scopes).sort()]) : null;
 }
 
 /**

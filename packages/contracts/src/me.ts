@@ -1,9 +1,15 @@
 import { z } from "zod";
 import { listQuerySchema, pageSchema } from "./list";
-import { permissionSchema } from "./permissions";
+import { permissionSchema, scopeSchema } from "./permissions";
 
 export const meResponseSchema = z.object({
-  data: z.object({ id: z.string(), name: z.string(), permissions: z.array(permissionSchema) }),
+  data: z.object({
+    id: z.string(),
+    name: z.string(),
+    permissions: z.array(permissionSchema),
+    /** Cakupan setiap izin di atas. Hanya untuk tampilan; API memeriksanya sendiri. */
+    scopes: z.partialRecord(permissionSchema, scopeSchema),
+  }),
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;

@@ -19,7 +19,7 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | `SearchInput`, `FilterSelect`, `Toolbar` | Ada | Baris pencarian dan filter | Sama | Label lewat `aria-label` | `components/Toolbar.tsx` | Ada |
 | `StatusBadge` | Lengkapi | Chip status | Sekarang hanya `active`. Usulan: `tone`: neutral, info (biru), attention (oranye), danger; `children` | Warna tidak menjadi satu-satunya penanda; teks selalu ada | `components/StatusBadge.tsx` | 2B |
 | `Avatar` | Baru | Foto atau inisial | `name`, `photoUrl?`, `size`, `tone`: brand, accent | `alt` berisi nama; inisial `aria-hidden` bila nama tertulis di sebelahnya | `components/Avatar.tsx` | 2B |
-| `Switch` | Baru | Sakelar Bersedia, sakelar landing | `checked`, `onChange`, `label` | `role="switch"`, `aria-checked`, label terlihat di desktop | `components/Switch.tsx` | 3 |
+| `Switch` | Dibuat di T5 (`atoms/Switch`) | Sakelar Bersedia, sakelar landing | `checked`, `onChange`, `label` | `role="switch"`, `aria-checked`, label terlihat di desktop | `components/Switch.tsx` | 3 |
 | `Tabs` | Baru | Tab Ruang Proyek | `items`, `value`, `onChange` | Pola WAI-ARIA tabs, panah kiri dan kanan | `components/Tabs.tsx` | 6 |
 | `ProgressBar` | Tunda | Batang progres | `value`, `max`, `label` | `role="progressbar"` | `components/` | 6 |
 | `Icon` | Tidak dibuat | - | - | - | Pakai `lucide-react` yang sudah ada, dengan `aria-hidden` | - |

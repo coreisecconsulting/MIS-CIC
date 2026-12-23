@@ -54,7 +54,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Modul | Endpoint |
 |---|---|
 | Auth | `GET /auth/options`, `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/logout`, `POST /auth/local` (hanya di komputer pengembangan) |
-| Saya | `GET /me`, `GET /me/sessions`, `DELETE /me/sessions/{id}`, `DELETE /me/sessions` (keluar dari semua perangkat), `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `PATCH /me/availability-status` |
+| Saya | `GET /me`, `GET /me/sessions`, `DELETE /me/sessions/{id}`, `DELETE /me/sessions` (keluar dari semua perangkat), `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `GET, PATCH /me/consultant-profile`, `PUT /me/consultant-profile/availability` (bagian 11) |
 | Publik | `GET /public/landing`, `GET /public/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
 | Konsultan | `POST /consultants`, `POST /consultants/link`, `GET /consultants/linkable-users?q=`, `GET /consultants/form-options`, `GET /consultants`, `GET /consultants/filter-options`, `GET /consultants/{id}` (bagian 11); `PATCH /consultants/{id}`, `POST /consultants/{id}/archive`, `POST /consultants/{id}/restore`; direncanakan: `GET /consultants/export`, `POST /consultants/imports`, `POST /consultants/imports/{id}/chunks` |
 | Member | `GET /members`, `POST /members/{id}/disable` |
@@ -120,7 +120,7 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
   satu pencarian dan satu batch untuk perubahan bersyarat, pemeriksaan jumlah baris
   dan audit `session.revoked` pada akun peminta. Pemeriksaan autentikasi tetap berlaku.
 
-## 11. Konsultan (T2 sampai T4)
+## 11. Konsultan (T2 sampai T5)
 
 | Endpoint | Izin (semuanya scope `all`) | Jawaban |
 |---|---|---|
@@ -138,4 +138,10 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - Ketiganya menjawab `{ id, version }`. Versi usang 409 `STALE_VERSION`; mengubah atau mengarsipkan profil terarsip, dan memulihkan profil aktif, 422.
 - Email atau WA yang sudah dipakai: 400 di isiannya, tanpa menyebut pemiliknya. Tidak ada yang tersimpan dan nomor kode tidak terpakai.
 - Penautan: `userVersion` usang 409 `STALE_VERSION`; akun sudah punya profil 422; akun member dan akun yang tidak ada sama-sama 404.
-- Scope `own` (Konsultan): rincian dijawab 404; membuat, menautkan, dan daftar akun dijawab 403. Profil sendiri dikerjakan di T5.
+- **Profil sendiri (T5)**, tanpa ID di alamat; pemiliknya selalu pengguna dari sesi:
+  - `GET /api/v1/me/consultant-profile` (`consultants.read`): profil dengan kontak sendiri, atau `data: null` bila belum ada. Tidak pernah memuat catatan internal atau pilihan landing.
+  - `PATCH /api/v1/me/consultant-profile` (`consultants.manage`): hanya `nickname`, `cityCode`, `currentActivity`, `phoneE164`, dan `personalMeetingUrl`, dengan `version`. Kolom lain 400.
+  - `PUT /api/v1/me/consultant-profile/availability` (`consultants.manage`): `{ version, isAvailable }`.
+  - Keduanya wajib membawa `X-Expected-Actor`. Tanpa profil 404, versi usang 409, profil terarsip 422.
+- `GET /api/v1/me` mengirim `scopes`, cakupan setiap izin pengguna itu sendiri. Hanya untuk tampilan.
+- Scope `own` (Konsultan): rincian dijawab 404; membuat, menautkan, dan daftar akun dijawab 403. Profil sendiri lewat alamat di atas.

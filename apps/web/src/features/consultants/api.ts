@@ -24,7 +24,7 @@ import {
 import { useCallback, useSyncExternalStore } from "react";
 import { ApiError, apiGet, apiSend } from "@/lib/api-client";
 
-const CONSULTANTS = ["consultants"];
+export const CONSULTANTS = ["consultants"];
 const LIST = [...CONSULTANTS, "list"];
 const DETAIL = [...CONSULTANTS, "detail"];
 const LINKABLE = [...CONSULTANTS, "linkable-users"];
@@ -33,10 +33,10 @@ const LINKABLE = [...CONSULTANTS, "linkable-users"];
  * Data pribadi: selalu diperiksa ulang ke server saat dibuka, dan tidak disimpan setelah ditutup.
  * `sensitive` membuatnya dibuang saat pengguna atau izin berubah (app/query-client.ts).
  */
-const PRIVATE_DATA = { staleTime: 0, gcTime: 0, meta: { sensitive: true } } as const;
+export const PRIVATE_DATA = { staleTime: 0, gcTime: 0, meta: { sensitive: true } } as const;
 
 const authorizationKeyOf = (me: MeResponse["data"]) =>
-  JSON.stringify([me.id, [...me.permissions].sort()]);
+  JSON.stringify([me.id, Object.entries(me.scopes).sort()]);
 
 /**
  * Pengguna dan izinnya. Dipakai di kunci cache dan sebagai `key` formulir, supaya data dan isian
@@ -77,7 +77,7 @@ export const isAccessError = (error: unknown) =>
   error instanceof ApiError && [401, 403, 404].includes(error.status);
 
 /** Membaca data pribadi, dan membuang data lamanya dari cache bila server menolak akses. */
-function usePrivateRead() {
+export function usePrivateRead() {
   const client = useQueryClient();
   return async <T>(queryKey: QueryKey, read: () => Promise<T>): Promise<T> => {
     try {
@@ -209,7 +209,7 @@ type WriteOptions<Input, Result> = {
  * `CONFLICT`) bila yang masuk orang lain. `/me` lalu dimuat ulang, sehingga isian dan cache milik
  * pengguna sebelumnya dibuang.
  */
-function useConsultantWrite<Input, Result>(options: WriteOptions<Input, Result>) {
+export function useConsultantWrite<Input, Result>(options: WriteOptions<Input, Result>) {
   const client = useQueryClient();
   const authorization = useAuthorizationKey();
   const actorId = useActorId();
