@@ -66,6 +66,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Keuangan | `GET /projects/{code}/finance`, `PUT /projects/{code}/contract`, `POST /projects/{code}/installments`, `POST /projects/{code}/compensation-plans`, `POST /compensation-plans/{id}/decision`, `POST /payouts`, `POST /payouts/{id}/void` |
 | Dokumen | `GET, POST /documents`, `POST /documents/{id}/versions`, `POST /files`, `GET /files/{id}/content` |
 | Portal | `GET, POST /portal/requests`, `GET /portal/results`, `GET /portal/engagement` |
+| Wilayah | `GET /regions/provinces`, `GET /regions/cities?province=` (butuh login, tanpa izin khusus) |
 | Notifikasi | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` |
 | Admin | `/admin/users`, `/admin/roles`, `/admin/programs`, `/admin/options`, `POST /admin/options/{id}/move`, `/admin/shifts`, `/admin/landing`, `/admin/integrations`, `/admin/audit-logs` |
 

@@ -7,4 +7,5 @@ export * from "./list";
 export * from "./master-data";
 export * from "./me";
 export * from "./permissions";
+export * from "./regions";
 export * from "./users";

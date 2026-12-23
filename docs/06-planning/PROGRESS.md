@@ -15,6 +15,14 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — C1 data wilayah
+
+- Branch `feature/region-reference-data` dari `development` (`e97bfd8`). Codex mengerjakan X1 (urutan pilihan) secara paralel; C1 hanya menambah berkas baru di modul `master-data` dan satu baris di `app.ts`, `composition-root.ts`, `contracts/index.ts`, dan test akses.
+- **Dibuat:** migration `0004_regions.sql` (tabel `provinces` dan `cities` sesuai ERD, 38 provinsi dan 514 kabupaten/kota), API baca `GET /api/v1/regions/provinces` dan `GET /api/v1/regions/cities?province=`, kontrak, dan test. Tanpa layar.
+- **Sumber:** Kepmendagri 300.2.2-2138 Tahun 2025 lewat salinan terbaca mesin berlisensi MIT, dikunci ke satu commit dan SHA-256. Asal, lisensi, dan hal yang belum diverifikasi (amandemen 300.2.2-2430, tinjauan hukum) ada di [REGION_DATA](../02-database/regions/REGION_DATA.md).
+- **Mengikuti dokumen:** pemilik tabel adalah modul `master-data` sesuai MODULE_BOUNDARIES, bukan modul baru; nomor rencana consultants bergeser ke `0005`.
+- **Perlu persetujuan pemilik proyek:** kedua endpoint ditambahkan ke daftar "cukup login" (`ANY_SIGNED_IN`) di test akses, karena data wilayah bukan data pribadi. Tidak ada izin atau peran baru.
+
 ### 23 Desember 2026 — Phase 2B.5A merek dashboard dan kualitas UI
 
 - Branch `feature/ui-quality-branding` dari `origin/development` (`e3c6fa3`, sesudah PR #16; landing juga sudah di `main` lewat PR #17). Pemeriksaan awal: 94 test API dan 111 test web lulus, tidak ada yang dilewati.
@@ -210,7 +218,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Sisa Phase 2
 
-1. Data wilayah (38 provinsi serta kota dan kabupaten) dari sumber resmi.
+1. ~~Data wilayah (38 provinsi serta kota dan kabupaten) dari sumber resmi.~~ Dikerjakan di C1 (branch `feature/region-reference-data`), menunggu tinjauan.
 2. Mengubah urutan pilihan di Kategori & Pilihan (spesifikasi 4.2).
 3. Layar riwayat aktivitas, setelan aplikasi, dan daftar perangkat yang sedang login.
 4. Login dengan Google sungguhan di development, dan pintu member bersama pendaftarannya.
