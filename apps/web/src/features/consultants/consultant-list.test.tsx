@@ -1,3 +1,4 @@
+import { EXPECTED_ACTOR_HEADER } from "@cic/contracts";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -198,5 +199,116 @@ describe("daftar tidak tertinggal setelah hak akses berubah", () => {
       .getAll()
       .map((query) => query.state.data);
     expect(JSON.stringify(cached)).not.toContain("Orang 1");
+  });
+});
+
+describe("ekspor konsultan", () => {
+  const EXPORTER = [...READER, "consultants.export"];
+  const downloads = () =>
+    vi.mocked(fetch).mock.calls.filter(([url]) => String(url) === "/api/v1/consultants/export");
+  const exportButton = () => screen.findByRole("button", { name: "Ekspor CSV" });
+  const exported = {
+    code: "CIC-K-0001",
+    name: "Orang",
+    nickname: "O",
+    gender: "male",
+    cityCode: "3201",
+    classOriginCode: "AKBS",
+    cohortCode: "C1",
+    joinedOn: "2026-01-01",
+    expertiseCodes: "E1",
+    businessSectorCodes: "",
+    serviceProvinceCodes: "32",
+    currentActivity: null,
+  };
+
+  it("tombol hanya terlihat dengan izin ekspor dan cakupan all", async () => {
+    open("/app/konsultan", [...READER, "consultants.private.read"], {
+      "GET /api/v1/me": () =>
+        Response.json({
+          data: {
+            ...meData("u1", "Alya", EXPORTER),
+            scopes: { "consultants.read": "all", "consultants.export": "own" },
+          },
+        }),
+    });
+    await screen.findByRole("table");
+    expect(screen.queryByRole("button", { name: "Ekspor CSV" })).toBeNull();
+    expect(downloads()).toHaveLength(0);
+  });
+
+  it("memuat halaman berurutan memakai filter dan menghasilkan satu unduhan", async () => {
+    const cursor = { code: "CIC-K-0001", auditId: 1 };
+    const objectUrl = vi.fn(() => "blob:csv");
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static override createObjectURL = objectUrl;
+        static override revokeObjectURL = vi.fn();
+      },
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      let answerFirst: (response: Response) => void = () => {};
+      const pending = new Promise<Response>((resolve) => {
+        answerFirst = resolve;
+      });
+      open("/app/konsultan?q=Orang&province=32&sort=name%3Adesc&page=3", EXPORTER, {
+        "POST /api/v1/consultants/export": () =>
+          downloads().length === 1
+            ? pending
+            : Response.json({
+                data: [{ ...exported, code: "CIC-K-0002" }],
+                nextCursor: null,
+                includesContacts: false,
+              }),
+      });
+      await userEvent.click(await exportButton());
+      expect(await screen.findByText("Mengekspor?")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Unduh CSV" })).toBeNull();
+      expect(downloads()).toHaveLength(1);
+      await act(async () =>
+        answerFirst(
+          Response.json({ data: [exported], nextCursor: cursor, includesContacts: false }),
+        ),
+      );
+      await screen.findByText("CSV siap (2 konsultan).");
+      expect((screen.getByLabelText("Pratinjau CSV") as HTMLTextAreaElement).value).toContain(
+        "CIC-K-0002",
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Unduh CSV" }));
+      await screen.findByText("CSV diunduh.");
+      const filters = {
+        q: "Orang",
+        province: "32",
+        sort: "name:desc",
+        availability: "available",
+        status: "active",
+      };
+      expect(downloads().map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+        filters,
+        { ...filters, cursor },
+      ]);
+      expect(new Headers(downloads()[0]?.[1]?.headers).get(EXPECTED_ACTOR_HEADER)).toBe("u1");
+      expect(click).toHaveBeenCalledOnce();
+      expect(objectUrl).toHaveBeenCalledOnce();
+    } finally {
+      click.mockRestore();
+    }
+  });
+
+  it("menangani hasil kosong dan galat tanpa mengunduh", async () => {
+    open("/app/konsultan", EXPORTER, {
+      "POST /api/v1/consultants/export": () =>
+        downloads().length === 1
+          ? Response.json({ data: [], nextCursor: null, includesContacts: false })
+          : denied(500, "INTERNAL", "Ekspor terganggu."),
+    });
+    await userEvent.click(await exportButton());
+    await screen.findByText("Tidak ada konsultan yang cocok untuk diekspor.");
+    await userEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    await userEvent.click(await exportButton());
+    await screen.findByText("Ekspor terganggu.");
+    expect(downloads()).toHaveLength(2);
   });
 });

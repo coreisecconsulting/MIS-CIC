@@ -1,5 +1,7 @@
 import {
   type ConsultantDetail,
+  type ConsultantExportPage,
+  type ConsultantExportQuery,
   type ConsultantFilterOption,
   type ConsultantFormOption,
   type ConsultantListQuery,
@@ -7,6 +9,7 @@ import {
   type ConsultantVersion,
   type CreateConsultant,
   type CreatedConsultant,
+  consultantExportQuerySchema,
   consultantListQuerySchema,
   consultantVersionSchema,
   createConsultantSchema,
@@ -27,6 +30,7 @@ import { validate } from "../../../platform/http/validate";
 import { sameActor } from "./same-actor";
 
 export type ConsultantServices = {
+  exportConsultants: (actor: Actor, query: ConsultantExportQuery) => Promise<ConsultantExportPage>;
   listConsultants: (actor: Actor, query: ConsultantListQuery) => Promise<Page<ConsultantSummary>>;
   listFilterOptions: (actor: Actor) => Promise<ConsultantFilterOption[]>;
   createConsultant: (actor: Actor, input: CreateConsultant) => Promise<CreatedConsultant>;
@@ -59,6 +63,14 @@ export function createConsultantRoutes(services: (env: Env) => ConsultantService
       const data = await services(c.env).createConsultant(c.get("actor"), c.req.valid("json"));
       return c.json({ data }, 201);
     })
+    .post(
+      "/export",
+      requires("consultants.export"),
+      sameActor,
+      validate("json", consultantExportQuerySchema),
+      async (c) =>
+        c.json(await services(c.env).exportConsultants(c.get("actor"), c.req.valid("json"))),
+    )
     .post("/link", canManage, sameActor, validate("json", linkConsultantSchema), async (c) => {
       const data = await services(c.env).linkConsultant(c.get("actor"), c.req.valid("json"));
       return c.json({ data }, 201);

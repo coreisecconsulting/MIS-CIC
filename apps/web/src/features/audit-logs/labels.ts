@@ -14,6 +14,7 @@ export const actionLabels: Record<AuditAction, string> = {
   "consultant.linked": "Profil konsultan ditautkan ke akun",
   "consultant.updated": "Profil konsultan diubah",
   "consultant.archived": "Profil konsultan diarsipkan",
+  "consultant.exported": "Data konsultan diekspor",
   "consultant.restored": "Profil konsultan dipulihkan",
 };
 

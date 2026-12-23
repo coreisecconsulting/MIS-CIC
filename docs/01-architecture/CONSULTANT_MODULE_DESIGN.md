@@ -140,8 +140,11 @@ L = lihat, U = ubah, – = tidak dikirim dan tidak di-`SELECT`.
 Excel ditunda. CSV diolah di browser; Worker hanya memeriksa ulang dan menyimpan.
 
 **Ekspor**
-- `POST /api/v1/consultants/export` dengan filter dan `cursor` (kode terakhir). Satu halaman per permintaan, urut kode, ukuran awal 200 baris (konstanta). Browser memanggil berulang lalu menyusun CSV.
-- Audit dicatat sekali di permintaan pertama (tanpa `cursor`). POST supaya ikut pemeriksaan CSRF.
+- `POST /api/v1/consultants/export` mengulang pencarian, filter, dan urutan daftar tanpa nomor atau ukuran halaman UI. Jika klien tidak memberi urutan, gunakan kode. Klien melanjutkan dengan kode baris terakhir dan ID audit dari respons, 200 baris per permintaan. Browser meminta halaman berurutan dan hanya mengunduh bila semua halaman berhasil.
+- Setiap halaman memeriksa `consultants.export` dan `consultants.read` dengan cakupan `all`, termasuk prasyarat aktor yang sama seperti penulisan konsultan lain. Audit `consultant.exported` dicatat sekali pada permintaan pertama, termasuk hasil kosong, tanpa nilai pencarian atau data baris. Halaman lanjutan hanya menerima ID audit ekspor milik aktor yang sama. POST ikut pemeriksaan CSRF.
+- Header CSV dalam urutan: `kode_konsultan`, `email` (opsional), `nama_lengkap`, `wa` (opsional), `panggilan`, `jenis_kelamin`, `kode_kota`, `kode_asal_kelas`, `kode_angkatan`, `tanggal_bergabung`, `kode_expertise`, `kode_bidang_keahlian`, `kode_provinsi_wilayah_tugas`, `aktivitas`. Nilai jamak dipisah titik koma. File memakai UTF-8 BOM, koma, dan CRLF. Link rapat pribadi dan catatan internal tidak ikut.
+- Pengukuran lokal dengan 203 profil sintetis: halaman pertama urut nama dengan kontak, 201 baris SQL termasuk satu penanda lanjutan, memakai 2.814 baris baca D1 dan 5 ms durasi SQL di emulator, dengan 1 parameter dan SQL 1.455 byte. Halaman pertama memakai satu SELECT dan satu INSERT audit, berikutnya satu SELECT dan satu pemeriksaan audit, di luar autentikasi. Pencarian substring dan urutan lintas tabel bisa membaca lebih banyak daripada ukuran halaman. Durasi SQL lokal bukan CPU Worker. Ukur CPU produksi sebelum menaikkan ukuran halaman.
+- Ekspor memakai data saat halaman dibaca. Perubahan profil, filter, atau nilai urutan di server selama proses dapat mengubah hasil halaman berikutnya. Untuk hasil yang konsisten, ulangi saat perubahan berhenti. Browser menyimpan potongan CSV sampai unduhan selesai.
 - Email dan WA hanya ikut bila pengekspor juga punya `consultants.private.read` (bagian 10). Catatan internal tidak pernah ada di ekspor CSV standar.
 - Perlindungan formula: sel yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return diberi awalan `'`.
 

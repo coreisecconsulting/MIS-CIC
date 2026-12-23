@@ -1,4 +1,5 @@
 import type {
+  ConsultantExportQuery,
   ConsultantFilterOption,
   ConsultantListQuery,
   ConsultantSummary,
@@ -7,7 +8,7 @@ import type {
 import type { ConsultantListReader } from "../application/ports";
 
 type Sort = ConsultantListQuery["sort"];
-type Joined = "users" | "cities" | "provinces" | "cohort";
+export type Joined = "users" | "cities" | "provinces" | "cohort";
 
 const JOINS: Record<Joined, string> = {
   users: "JOIN users u ON u.id = c.user_id",
@@ -18,7 +19,7 @@ const JOINS: Record<Joined, string> = {
 const JOIN_ORDER = Object.keys(JOINS) as Joined[];
 
 /** Selalu diakhiri `c.id`, supaya urutan pasti dan baris tidak berpindah antarhalaman. */
-const SORTS: Record<Sort, { order: string; joins: Joined[] }> = {
+export const SORTS: Record<Sort, { order: string; joins: Joined[] }> = {
   "name:asc": { order: "u.full_name COLLATE NOCASE, c.id", joins: ["users"] },
   "name:desc": { order: "u.full_name COLLATE NOCASE DESC, c.id", joins: ["users"] },
   "cohort:asc": {
@@ -38,14 +39,14 @@ function phoneDigits(q: string): string | null {
   return /^\+?[0-9]{4,}$/.test(compact) ? compact.replace(/^(\+|0)/, "") : null;
 }
 
-function joinSql(needed: ReadonlySet<Joined>): string {
+export function joinSql(needed: ReadonlySet<Joined>): string {
   return JOIN_ORDER.filter((name) => needed.has(name))
     .map((name) => JOINS[name])
     .join(" ");
 }
 
 /** Syarat dan join yang dipakai bersama oleh halaman dan jumlahnya, supaya keduanya selalu cocok. */
-function filtersOf(query: ConsultantListQuery, searchContacts: boolean) {
+export function filtersOf(query: ConsultantExportQuery, searchContacts: boolean) {
   const where = [query.status === "active" ? "c.archived_at IS NULL" : "c.archived_at IS NOT NULL"];
   const args: (string | number)[] = [];
   const joins = new Set<Joined>();
