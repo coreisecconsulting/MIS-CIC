@@ -55,3 +55,34 @@ export const consultantImportRowSchema = z.strictObject({
   currentActivity: shape.currentActivity.unwrap(),
 }) satisfies z.ZodType<Record<ConsultantImportKey, unknown>>;
 export type ConsultantImportRow = z.infer<typeof consultantImportRowSchema>;
+
+/** Titik awal, bukan batas yang sudah terbukti (CONSULTANT_MODULE_DESIGN bagian 11). */
+export const CONSULTANT_IMPORT_CHUNK = 20;
+
+/** `dryRun` memeriksa semuanya tanpa menulis apa pun. */
+export const consultantImportRequestSchema = z.strictObject({
+  dryRun: z.boolean(),
+  rows: z.array(consultantImportRowSchema).min(1).max(CONSULTANT_IMPORT_CHUNK),
+});
+export type ConsultantImportRequest = z.infer<typeof consultantImportRequestSchema>;
+
+/**
+ * Hasil per baris, dengan urutan yang sama seperti permintaan.
+ * - `ready`: lolos pemeriksaan. Saat menyimpan, berarti belum tersimpan karena baris lain gagal.
+ * - `imported`: tersimpan.
+ * - `exists`: sudah menjadi konsultan dengan data yang sama; dilewati.
+ */
+export const consultantImportResultSchema = z.strictObject({
+  status: z.enum(["ready", "imported", "exists", "failed"]),
+  code: z.string().nullable(),
+  issues: z.array(
+    z.strictObject({
+      field: z.enum(CONSULTANT_IMPORT_COLUMNS.map(({ key }) => key)),
+      message: z.string(),
+    }),
+  ),
+});
+export type ConsultantImportResult = z.infer<typeof consultantImportResultSchema>;
+export const consultantImportResponseSchema = z.strictObject({
+  data: z.array(consultantImportResultSchema),
+});

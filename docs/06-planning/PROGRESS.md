@@ -16,6 +16,13 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — T7 impor konsultan
+
+- Tim Pusat bisa mengimpor konsultan dari CSV: periksa dulu, lalu simpan per 20 baris. Setiap baris membuat akun nonaktif, peran, profil, kode, dan audit; satu potongan tersimpan semua atau tidak sama sekali.
+- Mengirim berkas yang sama lagi dilaporkan "sudah ada". Akun lain tidak pernah ditautkan, dan profil lama tidak pernah ditimpa.
+- Tanpa migration, izin, atau dependency baru. **Tulis massal wajib ditinjau pihak independen** sebelum deploy.
+- Perbaikan T6 (PR #50) sudah digabung, tetapi tinjauan independennya belum ada. Penahan deploy tetap berlaku.
+
 ### 23 Desember 2026 — T7 fondasi impor CSV (pembacaan dan pemeriksaan)
 
 - Codex kehabisan kuota; Claude menjadi satu-satunya pelaksana sampai ada pemberitahuan.

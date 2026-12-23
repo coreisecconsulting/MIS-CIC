@@ -1,9 +1,11 @@
 import {
+  type ConsultantImportRow,
   type CreateConsultant,
   cityListResponseSchema,
   consultantDetailResponseSchema,
   consultantFilterOptionsResponseSchema,
   consultantFormOptionsResponseSchema,
+  consultantImportResponseSchema,
   consultantPageSchema,
   consultantVersionResponseSchema,
   createdConsultantResponseSchema,
@@ -294,4 +296,41 @@ export function useChangeConsultant(id: string) {
       if (error) void client.invalidateQueries({ queryKey: DETAIL });
     },
   });
+}
+
+/**
+ * Satu potongan impor. Baris dibaca lewat fungsi yang langsung dikosongkan, supaya email dan WA
+ * tidak tertinggal di cache mutasi setelah dialog ditutup.
+ */
+export function useImportConsultants() {
+  const client = useQueryClient();
+  const { mutateAsync, isCurrent } = useConsultantWrite({
+    send: async (
+      { dryRun, take }: { dryRun: boolean; take: () => ConsultantImportRow[] },
+      headers,
+    ) => {
+      const { data } = await apiSend(
+        "POST",
+        "/consultants/import",
+        { dryRun, rows: take() },
+        consultantImportResponseSchema,
+        headers,
+      );
+      // Tidak ditunggu: potongan berikutnya tidak bergantung pada daftar di belakang dialog.
+      if (!dryRun) void client.invalidateQueries({ queryKey: LIST });
+      return data;
+    },
+  });
+  return {
+    isCurrent,
+    send: (dryRun: boolean, rows: ConsultantImportRow[]) => {
+      let held = rows;
+      const take = () => {
+        const taken = held;
+        held = [];
+        return taken;
+      };
+      return mutateAsync({ dryRun, take });
+    },
+  };
 }
