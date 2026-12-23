@@ -21,7 +21,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - Migration `0005_audit_log_access.sql`: izin untuk Super Admin, index `ix_audit_time` dan `ix_audit_action`. Setiap catatan audit kini menulis dua baris index tambahan.
 - Filter jenis kejadian, pelaku (klik nama), dan rentang tanggal WIB. Halaman memakai posisi (Lebih baru, Lebih lama, Terbaru) tanpa menghitung total, supaya rows read tidak tumbuh dengan panjang riwayat.
 - Rincian dipilih per jenis kejadian dari daftar kunci yang aman (`audit/domain/audit-details.ts`). `ip_hash`, `request_id`, dan metadata mentah tidak pernah dikirim; kejadian baru tanpa aturan tampil tanpa rincian.
-- Login yang ditolak tampil dengan alasannya saja. Catatan: setiap login Google yang ditolak sudah menulis satu catatan sejak Phase 2B (bukan perubahan ini); pembatasan jumlahnya perlu diputuskan bersama rate limiting.
+- Login yang ditolak tampil dengan alasannya saja. Catatan: setiap login Google yang ditolak sudah menulis satu catatan sejak Phase 2B (bukan perubahan ini); pembatasannya dicatat sebagai tugas wajib sebelum production (SECURITY_ARCHITECTURE bagian 14).
 - Migration konsultan menjadi `0006` (T1, Codex).
 
 ### 23 Desember 2026 — C2 desain Modul Konsultan
@@ -249,6 +249,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 2. Salinan prototipe yang dibersihkan: dibuat lokal, ditinjau, baru di-commit setelah disetujui.
 3. Perbaikan keamanan terpisah: pemindai secret di CI, perluasan pre-commit hook, secret scanning dan ruleset GitHub.
 4. Jawaban Q-28–Q-32.
+5. Tugas keamanan dari tinjauan X2 ([SECURITY_ARCHITECTURE](../03-security/SECURITY_ARCHITECTURE.md) bagian 14): rate limiting autentikasi dan perlindungan catatan login gagal (wajib sebelum production); nomor baris sesi di ID perangkat dan pembandingan timing-safe (penguatan, tidak menahan rilis).
 
 ## Menunggu pemilik proyek
 

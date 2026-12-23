@@ -171,3 +171,17 @@ Ditetapkan di `_headers` untuk file statis dan di middleware untuk API: CSP, HST
 ## 13. Gerbang keamanan
 
 Setiap fase baru selesai bila test hak akses negatifnya ada dan lulus. Sebelum data nyata masuk, checklist Phase R di [IMPLEMENTATION_ROADMAP](../06-planning/IMPLEMENTATION_ROADMAP.md) harus terpenuhi.
+
+## 14. Tugas keamanan tercatat
+
+Hasil tinjauan keamanan X2 (PR #28), diterima pemilik proyek 23 Desember 2026. Belum dikerjakan.
+
+**Wajib sebelum production (bagian dari Phase R):**
+
+- **Rate limiting autentikasi dan perlindungan catatan login gagal.** Setiap login Google yang ditolak menulis satu baris `audit_logs` (`session.denied`) tanpa batas jumlah. Pengulangan otomatis bisa memenuhi kuota rows written (100.000 per hari) dan memperbesar database. Perlu batas percobaan per alamat atau per akun (rencana: login 10 per menit, CLOUDFLARE_ARCHITECTURE), serta pembatasan atau peringkasan catatan penolakan yang berulang. Ketersediaan binding Rate Limiting di Free Plan masih unverified (bagian 5).
+
+**Penguatan, tidak menahan rilis:**
+
+- **Nomor baris sesi di ID perangkat.** ID perangkat X2 diawali `rowid` tabel `sessions`, yang memberi gambaran kasar jumlah sesi di seluruh sistem. Tidak membuka data pengguna lain. Usulan: ganti dengan penanda acak per sesi.
+- **Pembandingan ID perangkat tidak tahan waktu (timing-safe).** Tanda tangan ID dibandingkan dengan perbandingan string biasa. Pencarian sudah dibatasi ke sesi milik peminta, jadi dampaknya tidak ada secara praktis. Usulan: bandingkan dengan fungsi yang waktunya konstan.
+

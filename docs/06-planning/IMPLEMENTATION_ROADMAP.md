@@ -224,7 +224,7 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Scope | Uji keamanan, performa, pemulihan, privasi, domain, pelatihan singkat. |
 | Prerequisites | Phase 1–9; Q-12 dan Q-25; tinjauan hukum. |
 | Dependencies (fase) | 1–9 |
-| Tasks | Pemeriksaan OWASP; uji beban; latihan restore; penilaian dampak data pribadi; kebijakan privasi; pemantauan kuota; panduan pengguna. |
+| Tasks | Rate limiting autentikasi dan perlindungan catatan login gagal ([SECURITY_ARCHITECTURE](../03-security/SECURITY_ARCHITECTURE.md) bagian 14, wajib); pemeriksaan OWASP; uji beban; latihan restore; penilaian dampak data pribadi; kebijakan privasi; pemantauan kuota; panduan pengguna. |
 | Deliverables | MVP di production. |
 | Acceptance criteria | Tidak ada temuan keamanan tinggi; restore berhasil; p95 CPU di bawah 10 ms atau Workers Paid disetujui; dua admin aktif. |
 | Testing | Regression, performa, keamanan, smoke. |

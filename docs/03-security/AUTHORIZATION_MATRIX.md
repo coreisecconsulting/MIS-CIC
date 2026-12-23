@@ -14,6 +14,7 @@
 | Route | Alasan | Disetujui |
 |---|---|---|
 | `GET /api/v1/me`, `DELETE /api/v1/me/sessions` | Data dan sesi milik sendiri | Phase 2 |
+| `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/:id` | Daftar dan pengakhiran sesi milik sendiri (X2). Server membatasi ke sesi pemilik; ID perangkat ditandatangani dan terikat ke sesi peminta; sesi saat ini tidak bisa diakhiri lewat route ini | Pemilik proyek, 23 Desember 2026 (X2, PR #28; tinjauan keamanan diterima) |
 | `GET /api/v1/regions/provinces`, `GET /api/v1/regions/cities` | Data acuan wilayah resmi untuk isian semua peran | Pemilik proyek, 23 Desember 2026 (C1, PR #23) |
 
 Syarat persetujuan data wilayah: tanpa login tetap ditolak (401); kedua endpoint hanya membaca; jawabannya hanya kode dan nama wilayah, tanpa data bisnis atau data pribadi; definisi peran dan izin tidak berubah. Perubahan yang melanggar salah satu syarat ini butuh persetujuan baru.
