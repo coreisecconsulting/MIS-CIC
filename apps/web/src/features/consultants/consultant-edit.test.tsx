@@ -239,6 +239,16 @@ describe("ketersediaan, arsip, dan pulihkan", () => {
     expect(router.state.location.search).toBe("?q=rahma&page=2");
   });
 
+  it("konflik pengguna membuang konfirmasi tanpa mengulang arsip", async () => {
+    const { server } = await open();
+    server.write = () => denied(409, "CONFLICT", "Akun yang masuk sudah berganti.");
+    await click("Arsipkan");
+    await click("Arsipkan", await screen.findByRole("dialog", { name: "Arsipkan Rahma Contoh?" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Arsipkan/ })).toBeNull());
+    expect(await screen.findByRole("button", { name: "Arsipkan" })).toBeTruthy();
+    expect(writes()).toHaveLength(1);
+  });
+
   it("arsip dengan versi usang menampilkan alasannya dan memuat versi terbaru", async () => {
     const { server } = await open();
     server.current = { ...server.current, nickname: "Terbaru", version: 8 };
