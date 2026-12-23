@@ -111,11 +111,11 @@ const exportCode = z
   .string()
   .max(30)
   .regex(/^CIC-K-[0-9]{4,}$/);
-/** Dikembalikan apa adanya oleh klien. `key` acak dan hanya berlaku untuk ekspor yang sama. */
+/** Dikembalikan apa adanya oleh klien. `proof` adalah tanda tangan server untuk posisi ini. */
 const exportCursor = z.strictObject({
   code: exportCode,
   exportId: z.uuid(),
-  key: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  proof: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 });
 
 export const consultantExportQuerySchema = consultantListQuerySchema

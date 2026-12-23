@@ -4,6 +4,7 @@ import {
   type ConsultantImportRow,
   consultantImportRowSchema,
 } from "@cic/contracts";
+import { unguardFormulas } from "../csv-guard";
 import { parseCsv } from "./csv-parser";
 
 /** Batas teknis sementara, supaya berkas yang salah tidak membuat browser berhenti merespons. */
@@ -52,16 +53,13 @@ const GENDERS: Record<string, "male" | "female"> = {
   p: "female",
 };
 
-// Karakter lebar penuh ditulis sebagai escape, supaya tidak rusak bila berkas ini salah encoding.
-const FULLWIDTH = "\\uFF1D\\uFF0B\\uFF0D\\uFF20\\u2212";
-/** Awalan `'` yang dipasang ekspor (atau pengguna) di depan sel yang mirip rumus. */
-const GUARDED = new RegExp(`^'(?=[\\t\\r\\n]|\\s*[=+@${FULLWIDTH}-])`, "u");
 /** Sel yang pasti rumus. `+` dan `-` tidak termasuk, karena sah untuk WA dan aktivitas. */
 const FORMULA = /^[=@\uFF1D\uFF20]/u;
 const SPREADSHEET_ERROR = /^#(?:REF!|NAME\?|VALUE!|N\/A|DIV\/0!|NULL!|NUM!)/i;
 const SCIENTIFIC = /^\+?\d(?:[.,]\d+)?E\+?\d+$/i;
 
-const clean = (cell: string) => cell.trim().replace(GUARDED, "").trim();
+/** Melepas juga awalan `'` yang dipasang ekspor (atau pengguna) di depan rumus. */
+const clean = (cell: string) => unguardFormulas(cell.trim()).trim();
 const headerName = (cell: string) =>
   clean(cell)
     .toLowerCase()

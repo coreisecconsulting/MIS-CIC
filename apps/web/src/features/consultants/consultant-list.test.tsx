@@ -241,7 +241,7 @@ describe("ekspor konsultan", () => {
     const cursor = {
       code: "CIC-K-0001",
       exportId: "019b0000-0000-7000-8000-000000000001",
-      key: "k".repeat(43),
+      proof: "k".repeat(43),
     };
     const objectUrl = vi.fn(() => "blob:csv");
     vi.stubGlobal(

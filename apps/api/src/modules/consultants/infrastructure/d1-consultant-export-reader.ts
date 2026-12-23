@@ -78,13 +78,21 @@ export class D1ConsultantExportReader implements ConsultantExportReader {
 
   async firstPage(query: ConsultantExportQuery, contacts: boolean) {
     const { where, args, joins } = filtersOf(query, contacts);
-    const [rows, totals] = await this.db.batch<Record<string, unknown>>([
+    const [rows, totals, known] = await this.db.batch<Record<string, unknown>>([
       this.#page(query, contacts),
       this.db
         .prepare(`SELECT COUNT(*) AS total FROM consultants c ${joinSql(joins)} WHERE ${where}`)
         .bind(...args),
+      this.db
+        .prepare(
+          `SELECT 'province' AS name FROM provinces WHERE code = ?1
+           UNION ALL SELECT 'classOrigin' FROM master_options WHERE id = ?2 AND set_key = 'class_origin'
+           UNION ALL SELECT 'expertise' FROM master_options WHERE id = ?3 AND set_key = 'expertise'`,
+        )
+        .bind(query.province ?? null, query.classOrigin ?? null, query.expertise ?? null),
     ]);
     return {
+      knownFilters: new Set((known?.results ?? []).map(({ name }) => String(name))),
       rows: (rows?.results ?? []) as ConsultantExportRow[],
       matchedRows: (totals?.results[0] as { total: number } | undefined)?.total ?? 0,
     };
@@ -106,11 +114,11 @@ export class D1ConsultantExportReader implements ConsultantExportReader {
     return this.db
       .prepare(
         `SELECT actor_user_id AS actorId, occurred_at AS at,
-           json_extract(metadata_json, '$.context') AS context
+           json_extract(metadata_json, '$.secret') AS secret
          FROM audit_logs WHERE entity_type = ? AND entity_id = ? AND action = ? LIMIT 1`,
       )
       .bind(ENTITY, exportId, STARTED)
-      .first<{ actorId: string; at: number; context: string }>();
+      .first<{ actorId: string; at: number; secret: string }>();
   }
 
   async recordLastPage(exportId: string, actor: Actor, at: number) {
