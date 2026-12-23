@@ -79,7 +79,7 @@ Bagian 4 seluruhnya memakai sekitar 10.000 baris tulis, 10% kuota harian.
 | 6.2 | 🟦 Sesudah Bagian 4, buka **D1 → core-isec-dev → Time Travel** dan catat titik waktunya | Titik pemulihan tersedia. Jangan memulihkan tanpa persetujuan |
 | 6.3 | 🟦 Saat ada versi kedua, kembalikan ke versi pertama lewat **Deployments → Rollback**, lalu kembali ke versi terbaru dengan cara yang sama | 7 pemeriksaan otomatis lulus sesudah keduanya |
 
-Rollback aplikasi tidak mengembalikan isi database. Keterangan lengkap di Bagian F checklist.
+**Langkah 6.2** memakai perintah `time-travel info` di [DEPLOYMENT_STRATEGY](DEPLOYMENT_STRATEGY.md#memulihkan-d1), bukan dashboard. Perintah itu hanya membaca. Rollback aplikasi tidak mengembalikan isi database.
 
 ## 7. Hasil
 

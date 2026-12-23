@@ -136,7 +136,7 @@ Lakukan saat pemilik akun dan pemilik proyek sama-sama bisa dihubungi.
 | Login Google: `redirect_uri_mismatch` | 🟦 Samakan alamat di B5 langkah 4, huruf demi huruf |
 | "Login Google belum disiapkan" atau API error 500 | 🟦 Ulangi D3 dan pastikan **kedua** secret terisi |
 | Aplikasi rusak setelah deploy berikutnya | 🟦 **Workers & Pages → core-isec-dashboard-dev → Deployments**, pilih versi sebelumnya, lalu **Rollback** |
-| Data rusak | 🟦 D1 menyimpan riwayat 7 hari di paket Free (Time Travel). Pemulihan menimpa data sesudah titik itu, jadi minta persetujuan pemilik proyek dulu |
+| Data rusak | 🟩 🟦 Jangan mencoba dari dashboard. Ikuti [Memulihkan D1](DEPLOYMENT_STRATEGY.md#memulihkan-d1): hanya 7 hari terakhir, menimpa seluruh database, dan butuh persetujuan tertulis pemilik proyek |
 | Aplikasi harus ditutup dari publik | 🟦 Di Settings Worker, nonaktifkan alamat `workers.dev` |
 
 **Batas rollback:** mengembalikan versi aplikasi tidak mengembalikan isi database. Pada **deploy pertama** belum ada versi sebelumnya. Selama isinya baru data uji, pemulihan paling sederhana adalah menutup alamatnya, menghapus database, lalu mengulang dari B2. Migration `0001`–`0006` hanya membuat tabel baru, mengisi data acuan, dan menambah izin dan index; tidak ada data lama yang dihapus.
