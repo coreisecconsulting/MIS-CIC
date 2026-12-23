@@ -113,7 +113,15 @@ describe("kontrak profil konsultan", () => {
       archivedAt: null,
       version: 1,
     };
-    const detail = { ...summary, ...profile, businessSectorIds: [], currentActivity: null };
+    const detail = {
+      ...summary,
+      ...profile,
+      classOriginLabel: "AKBS",
+      businessSectorIds: [],
+      businessSectors: [],
+      serviceProvinces: ["Jawa Barat"],
+      currentActivity: null,
+    };
     const own = { ...detail, ...contact, personalMeetingUrl: null };
     const privateData = { ...own, internalNotes: "Catatan", isHiddenOnLanding: false };
     expect(consultantSummarySchema.parse(summary)).toEqual(summary);

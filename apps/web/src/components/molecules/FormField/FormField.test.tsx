@@ -2,7 +2,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FilterSelect } from "@/components/atoms/Select";
-import { CheckboxGroup, SelectField, TextField } from "@/components/molecules/FormField";
+import {
+  CheckboxGroup,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@/components/molecules/FormField";
 import { SearchInput } from "@/components/molecules/SearchField";
 
 describe("Isian form", () => {
@@ -11,6 +16,7 @@ describe("Isian form", () => {
       <>
         <TextField label="Nama" hint="Sesuai KTP" />
         <TextField label="Email" error="Email wajib diisi." />
+        <TextAreaField label="Catatan" error="Terlalu panjang." />
       </>,
     );
     const name = screen.getByLabelText("Nama");
@@ -24,6 +30,9 @@ describe("Isian form", () => {
     expect(
       document.getElementById(String(email.getAttribute("aria-describedby")))?.textContent,
     ).toBe("Email wajib diisi.");
+    expect(
+      screen.getByRole("textbox", { name: "Catatan", description: "Terlalu panjang." }),
+    ).toBeTruthy();
   });
 
   it("memakai gaya isian yang sama untuk pilihan dan filter", () => {

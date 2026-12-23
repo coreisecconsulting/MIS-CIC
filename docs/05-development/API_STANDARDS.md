@@ -56,7 +56,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Auth | `GET /auth/options`, `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/logout`, `POST /auth/local` (hanya di komputer pengembangan) |
 | Saya | `GET /me`, `GET /me/sessions`, `DELETE /me/sessions/{id}`, `DELETE /me/sessions` (keluar dari semua perangkat), `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `PATCH /me/availability-status` |
 | Publik | `GET /public/landing`, `GET /public/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
-| Konsultan | `GET, POST /consultants`, `GET, PATCH, DELETE /consultants/{id}`, `GET /consultants/export`, `POST /consultants/imports`, `POST /consultants/imports/{id}/chunks` |
+| Konsultan | `POST /consultants`, `POST /consultants/link`, `GET /consultants/linkable-users?q=`, `GET /consultants/form-options`, `GET /consultants/{id}` (bagian 11); direncanakan: `GET /consultants`, `PATCH, DELETE /consultants/{id}`, `GET /consultants/export`, `POST /consultants/imports`, `POST /consultants/imports/{id}/chunks` |
 | Member | `GET /members`, `POST /members/{id}/disable` |
 | Klien | `GET, POST /clients`, `GET, PATCH, DELETE /clients/{id}`, `POST /clients/{id}/stage`, `GET, POST /clients/{id}/followups`, `GET, POST /clients/{id}/delegations`, `DELETE /delegations/{id}` |
 | Proyek | `GET, POST /projects`, `GET, PATCH /projects/{code}`, `POST /projects/{code}/close`, `GET, POST /projects/{code}/members`, `DELETE /projects/{code}/members/{id}`, `GET, POST /projects/{code}/tasks`, `PATCH /tasks/{id}` |
@@ -119,3 +119,17 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - Daftar memakai satu batch D1 untuk halaman dan jumlah baris. Pencabutan memakai
   satu pencarian dan satu batch untuk perubahan bersyarat, pemeriksaan jumlah baris
   dan audit `session.revoked` pada akun peminta. Pemeriksaan autentikasi tetap berlaku.
+
+## 11. Konsultan (T2)
+
+| Endpoint | Izin (semuanya scope `all`) | Jawaban |
+|---|---|---|
+| `POST /api/v1/consultants` | `consultants.manage` dan `consultants.private.read` | 201 `{ id, code }`. Akun baru selalu nonaktif |
+| `POST /api/v1/consultants/link` | `consultants.manage`; link rapat, catatan, dan pilihan landing juga butuh `consultants.private.read` | 201 `{ id, code }` |
+| `GET /api/v1/consultants/linkable-users?q=` | `consultants.manage` | Paling banyak 20 akun internal tanpa profil. `email` hanya dikirim dan dicari untuk pemegang `consultants.private.read` |
+| `GET /api/v1/consultants/form-options` | `consultants.manage` | Pilihan aktif empat kelompok yang dipakai formulir: `id`, `set`, `label` |
+| `GET /api/v1/consultants/{id}` | `consultants.read` | Rincian. Kolom pribadi hanya ada untuk pemegang `consultants.private.read` |
+
+- Email atau WA yang sudah dipakai: 400 di isiannya, tanpa menyebut pemiliknya. Tidak ada yang tersimpan dan nomor kode tidak terpakai.
+- Penautan: `userVersion` usang 409 `STALE_VERSION`; akun sudah punya profil 422; akun member dan akun yang tidak ada sama-sama 404.
+- Scope `own` (Konsultan): rincian dijawab 404; membuat, menautkan, dan daftar akun dijawab 403. Profil sendiri dikerjakan di T5.

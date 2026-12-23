@@ -27,5 +27,7 @@ INSERT INTO master_options (id, set_key, code, label, sort_order, is_active, cre
   ('seed-sector-1', 'business_sector', 'kuliner', 'Kuliner', 1, 1, 0, 0),
   ('seed-sector-2', 'business_sector', 'retail', 'Retail', 2, 1, 0, 0),
   ('seed-sector-3', 'business_sector', 'pendidikan', 'Pendidikan', 3, 1, 0, 0),
-  ('seed-batch-1', 'batch', 'akbs-angkatan-3', 'AKBS Angkatan 3', 1, 1, 0, 0)
+  ('seed-batch-1', 'batch', 'akbs-angkatan-3', 'AKBS Angkatan 3', 1, 1, 0, 0),
+  ('seed-class-origin-1', 'class_origin', 'akbs', 'AKBS', 1, 1, 0, 0),
+  ('seed-class-origin-2', 'class_origin', 'kelas-core-isec', 'Kelas CORe ISEC', 2, 1, 0, 0)
 ON CONFLICT DO NOTHING;

@@ -54,9 +54,10 @@ Impor dari folder family-nya lewat alias `@/`, misalnya `import { DataTable } fr
 | Pencarian dengan jeda ketik | `SearchInput` | `molecules/SearchField` |
 | Filter berupa pilihan | `FilterSelect` | `atoms/Select` |
 | Filter dan halaman di URL | `useListParams` | `lib/list-params` |
-| Isian form dengan label dan pesan galat | `TextField`, `SelectField`, `CheckboxGroup` | `molecules/FormField` |
+| Isian form dengan label dan pesan galat | `TextField`, `TextAreaField`, `SelectField`, `CheckboxGroup` (`scrollable` untuk pilihan panjang) | `molecules/FormField` |
 | Isian polos tanpa label, misalnya di dalam komponen lain | `Input`, `Select` | `atoms/Input`, `atoms/Select` |
 | Jendela form dan konfirmasi | `Dialog`, `DialogActions`, `ConfirmDialog` | `organisms/Dialog` |
+| Panel rincian dari kanan, lembar bawah di HP | `Dialog` dengan `placement="side"` | `organisms/Dialog` |
 | Tombol | `Button` | `atoms/Button` |
 | Chip status, avatar, kerangka memuat | `StatusBadge`, `Avatar`, `LoadingSkeleton` | `atoms/Badge`, `atoms/Avatar`, `atoms/Skeleton` |
 | Kotak berjudul, keadaan kosong | `Panel`, `EmptyState` | `molecules/Panel`, `molecules/EmptyState` |
