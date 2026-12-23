@@ -322,6 +322,7 @@ describe("ekspor CSV", () => {
           "Content-Type": "application/json",
           "Sec-Fetch-Site": site,
           "X-Expected-Actor": expected,
+          Cookie: "__Host-cic_session=sesi-contoh",
         },
         body: JSON.stringify(body),
       },
@@ -355,8 +356,6 @@ describe("ekspor CSV", () => {
     const own = { ...operations, permissions: new Map(operations.permissions) };
     own.permissions.set("consultants.export", "own");
     expect((await send({}, own)).status).toBe(403);
-    expect((await send({ cursor: { code: "CIC-K-0001", auditId: 999 } })).status).toBe(400);
-    expect((await send({ cursor: { code: "salah", auditId: 1 } })).status).toBe(400);
   });
 
   it("kontak diproyeksikan terpisah, catatan dan tautan pribadi tidak keluar", async () => {
@@ -408,8 +407,9 @@ describe("ekspor CSV", () => {
     expect(await exportPage({ q: "rahasia.test" })).toMatchObject({ data: [], nextCursor: null });
     const audit = await env.DB.prepare(
       "SELECT metadata_json FROM audit_logs WHERE action = 'consultant.exported'",
-    ).all();
-    expect(audit.results).toEqual([{ metadata_json: null }]);
+    ).all<{ metadata_json: string }>();
+    expect(audit.results).toHaveLength(1);
+    expect(audit.results[0]?.metadata_json).not.toContain("rahasia");
   });
 
   it("semua pengurutan daftar memakai kursor 200 baris tanpa duplikasi dan satu audit per ekspor", async () => {

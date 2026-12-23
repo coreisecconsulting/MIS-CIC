@@ -5,10 +5,13 @@ import {
 } from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
 import { auditLog } from "../../../platform/database/audit-log";
-import type { ConsultantExportReader } from "../application/export-consultants";
+import type { ConsultantExportReader, ExportStart } from "../application/export-consultants";
 import { filtersOf, type Joined, joinSql, SORTS } from "./d1-consultant-list-reader";
 
-const ACTION = "consultant.exported";
+const STARTED = "consultant.exported";
+const FINISHED = "consultant.export-finished";
+/** Setiap ekspor punya ID sendiri, supaya kedua catatannya bisa dihubungkan. */
+const ENTITY = "consultant-export";
 
 // Ambil kode opsi, termasuk pilihan nonaktif yang masih menjadi bagian dari profil.
 function optionCodes(set: string) {
@@ -64,33 +67,60 @@ export function exportStatement(query: ConsultantExportQuery, contacts: boolean)
 export class D1ConsultantExportReader implements ConsultantExportReader {
   constructor(private readonly db: D1Database) {}
 
-  async page(query: ConsultantExportQuery, contacts: boolean) {
+  #page(query: ConsultantExportQuery, contacts: boolean): D1PreparedStatement {
     const { sql, args } = exportStatement(query, contacts);
-    return (
-      await this.db
-        .prepare(sql)
-        .bind(...args)
-        .all<ConsultantExportRow>()
-    ).results;
+    return this.db.prepare(sql).bind(...args);
   }
 
-  async audit(actor: Actor, at: number): Promise<number> {
-    const { meta } = await auditLog(this.db, {
+  async page(query: ConsultantExportQuery, contacts: boolean) {
+    return (await this.#page(query, contacts).all<ConsultantExportRow>()).results;
+  }
+
+  async firstPage(query: ConsultantExportQuery, contacts: boolean) {
+    const { where, args, joins } = filtersOf(query, contacts);
+    const [rows, totals] = await this.db.batch<Record<string, unknown>>([
+      this.#page(query, contacts),
+      this.db
+        .prepare(`SELECT COUNT(*) AS total FROM consultants c ${joinSql(joins)} WHERE ${where}`)
+        .bind(...args),
+    ]);
+    return {
+      rows: (rows?.results ?? []) as ConsultantExportRow[],
+      matchedRows: (totals?.results[0] as { total: number } | undefined)?.total ?? 0,
+    };
+  }
+
+  async recordStart(exportId: string, start: ExportStart, actor: Actor, at: number) {
+    await auditLog(this.db, {
       actor,
       at,
-      action: ACTION,
-      entityType: "consultant",
-      entityId: null,
+      action: STARTED,
+      entityType: ENTITY,
+      entityId: exportId,
+      metadata: start,
     }).run();
-    return meta.last_row_id;
   }
 
-  async canContinue(actor: Actor, auditId: number): Promise<boolean> {
-    return (
-      (await this.db
-        .prepare("SELECT id FROM audit_logs WHERE id = ? AND actor_user_id = ? AND action = ?")
-        .bind(auditId, actor.userId, ACTION)
-        .first()) !== null
-    );
+  /** Index: ix_audit_entity. */
+  async findStart(exportId: string) {
+    return this.db
+      .prepare(
+        `SELECT actor_user_id AS actorId, occurred_at AS at,
+           json_extract(metadata_json, '$.context') AS context
+         FROM audit_logs WHERE entity_type = ? AND entity_id = ? AND action = ? LIMIT 1`,
+      )
+      .bind(ENTITY, exportId, STARTED)
+      .first<{ actorId: string; at: number; context: string }>();
+  }
+
+  async recordLastPage(exportId: string, actor: Actor, at: number) {
+    await this.db
+      .prepare(
+        `INSERT INTO audit_logs (occurred_at, actor_user_id, action, entity_type, entity_id)
+         SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (
+           SELECT 1 FROM audit_logs WHERE entity_type = ?4 AND entity_id = ?5 AND action = ?3)`,
+      )
+      .bind(at, actor.userId, FINISHED, ENTITY, exportId)
+      .run();
   }
 }

@@ -28,6 +28,15 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - Ditunda: foto (Phase 5), rekap imbalan (Phase 10), dan apa pun tentang publikasi landing (Q-04).
 - **Peran gabungan (keputusan pemilik proyek):** pengelola yang juga Konsultan mendapat Database Konsultan dan Profil Saya. `/me` mengirim `ownPermissions` untuk menampilkannya; otorisasi server tidak berubah. Diuji untuk konsultan saja, pengelola saja, gabungan, dan member, serta dicoba di browser.
 
+### 23 Desember 2026 — Perbaikan keamanan ekspor konsultan (T6)
+
+> **Penahan deploy tetap ada.** PR #47 digabung sebelum tinjauannya tercatat, dan hasilnya NO-GO ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/47#issuecomment-7999003590)). Perbaikan di branch `fix/consultant-export-security` ditulis oleh peninjaunya sendiri, jadi butuh tinjauan independen dari pihak lain.
+
+- **Formula:** karakter lebar penuh di kode dan test rusak menjadi `?` karena encoding. Kini ditulis sebagai nomor Unicode, dan 13 test gagal pada kode lama.
+- **Audit bisa dihindari:** satu catatan lama bisa dipakai mengambil data lain. Kini setiap ekspor terikat pada satu konteks lewat sidik di catatan auditnya.
+- **Isi audit:** filter, urutan, hak kontak, dan jumlah profil yang cocok kini tercatat, dengan pembedaan antara dimulai dan halaman terakhir terkirim.
+- Tanpa migration, izin, atau dependency baru. Dicoba di Chrome dengan 210 profil fiktif (dua halaman) di 1280 dan 375 px.
+
 ### 23 Desember 2026 — T4 ubah, arsip, dan pulihkan konsultan
 
 > **Penahan deploy:** tinjauan ulang PR #38 menjawab **NO-GO** ([PR #38](https://github.com/coreisecconsulting/MIS-CIC/pull/38)): penulisan belum terikat pada pengguna yang membuka formulirnya. Perbaikannya ada di T4 (di bawah) dan menunggu tinjauan independen.

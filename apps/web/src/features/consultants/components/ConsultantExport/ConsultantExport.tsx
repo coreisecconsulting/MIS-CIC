@@ -139,7 +139,7 @@ export function ConsultantExport({ query }: { query: string }) {
           <p className="mb-3 text-sm text-ink-soft">
             Sesuai filter dan urutan daftar saat ekspor dimulai.
           </p>
-          {write.isPending && <p role="status">Mengekspor?</p>}
+          {write.isPending && <p role="status">Mengekspor…</p>}
           {result && (
             <p role={result.error ? "alert" : "status"} className="mb-3 text-sm">
               {result.message}

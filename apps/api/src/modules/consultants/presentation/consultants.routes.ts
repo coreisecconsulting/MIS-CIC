@@ -24,13 +24,19 @@ import {
 } from "@cic/contracts";
 import { Hono } from "hono";
 import type { Actor } from "../../../kernel/actor";
+import { UnauthenticatedError } from "../../../kernel/app-error";
 import { requires } from "../../../platform/http/authenticate";
 import type { HttpEnv } from "../../../platform/http/http-env";
 import { validate } from "../../../platform/http/validate";
+import { readSessionToken } from "../../identity/public";
 import { sameActor } from "./same-actor";
 
 export type ConsultantServices = {
-  exportConsultants: (actor: Actor, query: ConsultantExportQuery) => Promise<ConsultantExportPage>;
+  exportConsultants: (
+    actor: Actor,
+    session: string,
+    query: ConsultantExportQuery,
+  ) => Promise<ConsultantExportPage>;
   listConsultants: (actor: Actor, query: ConsultantListQuery) => Promise<Page<ConsultantSummary>>;
   listFilterOptions: (actor: Actor) => Promise<ConsultantFilterOption[]>;
   createConsultant: (actor: Actor, input: CreateConsultant) => Promise<CreatedConsultant>;
@@ -68,8 +74,13 @@ export function createConsultantRoutes(services: (env: Env) => ConsultantService
       requires("consultants.export"),
       sameActor,
       validate("json", consultantExportQuerySchema),
-      async (c) =>
-        c.json(await services(c.env).exportConsultants(c.get("actor"), c.req.valid("json"))),
+      async (c) => {
+        // Ekspor terikat ke sesi. Tanpa token, tidak ada yang bisa diikat, jadi ditolak.
+        const session = readSessionToken(c);
+        if (!session) throw new UnauthenticatedError("Silakan masuk terlebih dahulu.");
+        const { exportConsultants } = services(c.env);
+        return c.json(await exportConsultants(c.get("actor"), session, c.req.valid("json")));
+      },
     )
     .post("/link", canManage, sameActor, validate("json", linkConsultantSchema), async (c) => {
       const data = await services(c.env).linkConsultant(c.get("actor"), c.req.valid("json"));

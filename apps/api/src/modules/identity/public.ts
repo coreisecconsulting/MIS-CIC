@@ -9,3 +9,5 @@ export {
   PENDING_ACTIVATION,
   updateAccountContact,
 } from "./infrastructure/account-statements";
+/** Hanya untuk mengikat operasi bertahap ke satu sesi. Jangan disimpan, dicatat, atau dikirim. */
+export { readSessionToken } from "./presentation/session-cookie";
