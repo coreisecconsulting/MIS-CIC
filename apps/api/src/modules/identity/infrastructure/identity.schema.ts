@@ -33,6 +33,7 @@ export const userRoles = sqliteTable(
 );
 
 export const sessions = sqliteTable("sessions", {
+  userAgent: text("user_agent"),
   idHash: text("id_hash").primaryKey(),
   userId: text("user_id").notNull(),
   createdAt: integer("created_at").notNull(),

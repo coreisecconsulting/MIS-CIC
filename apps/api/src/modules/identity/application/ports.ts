@@ -1,4 +1,12 @@
-import type { LoginFailure, LoginOptions, Page, Role, User, UserListQuery } from "@cic/contracts";
+import type {
+  LoginFailure,
+  LoginOptions,
+  Page,
+  Role,
+  SessionQuery,
+  User,
+  UserListQuery,
+} from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
 
 export type GoogleProfile = { sub: string; email: string };
@@ -22,11 +30,31 @@ export type LoginAccount = {
   googleSub: string | null;
 };
 
-export type NewSession = { idHash: string; userId: string; now: number; expiresAt: number };
+export type NewSession = {
+  userAgent: string | null;
+  idHash: string;
+  userId: string;
+  now: number;
+  expiresAt: number;
+};
 
 export type StoredSession = { actor: Actor; lastSeenAt: number; expiresAt: number };
 
+export type SessionKey = { locator: string; idHash: string };
+export type DeviceRow = SessionKey & {
+  createdAt: number;
+  lastSeenAt: number;
+  userAgent: string | null;
+};
 export interface SessionRepository {
+  listActive(
+    userId: string,
+    currentHash: string,
+    at: number,
+    query: SessionQuery,
+  ): Promise<Page<DeviceRow>>;
+  findActive(userId: string, locator: string, at: number): Promise<SessionKey | null>;
+  revokeOther(userId: string, currentHash: string, targetHash: string, at: number): Promise<void>;
   findAccount(sub: string, emailNormalized: string): Promise<LoginAccount | null>;
   /** Membuat sesi, menautkan akun Google, dan mencatat login sebagai satu kesatuan. */
   start(session: NewSession, googleSub: string | null): Promise<void>;

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/molecules/PageHeader";
 import { RequirePermission } from "@/session/RequirePermission";
 import { AppLayout } from "./AppLayout";
 
+const DevicesPage = lazy(() => import("../features/devices/DevicesPage"));
 const HomePage = lazy(() => import("../features/home/HomePage"));
 const LoginPage = lazy(() => import("../features/login/LoginPage"));
 const OptionsPage = lazy(() => import("../features/master-data/OptionsPage"));
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
     errorElement: crashed,
     children: [
       { index: true, element: <HomePage /> },
+      { path: "perangkat", element: <DevicesPage /> },
       { path: "status", element: <SystemStatusPage /> },
       {
         element: <RequirePermission permission="users.manage" />,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { listQuerySchema, pageSchema } from "./list";
 import { permissionSchema } from "./permissions";
 
 export const meResponseSchema = z.object({
@@ -6,3 +7,17 @@ export const meResponseSchema = z.object({
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+export const sessionQuerySchema = listQuerySchema.pick({ page: true, pageSize: true });
+export type SessionQuery = z.infer<typeof sessionQuerySchema>;
+export const deviceIdSchema = z.string().regex(/^[1-9][0-9]{0,18}\.[A-Za-z0-9_-]{43}$/);
+const deviceSchema = z.strictObject({
+  id: deviceIdSchema,
+  current: z.boolean(),
+  browser: z.string().nullable(),
+  os: z.string().nullable(),
+  createdAt: z.number().int(),
+  lastSeenAt: z.number().int(),
+});
+export type SignedInDevice = z.infer<typeof deviceSchema>;
+export const sessionPageSchema = pageSchema(deviceSchema);

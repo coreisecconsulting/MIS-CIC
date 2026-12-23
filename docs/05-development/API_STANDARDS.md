@@ -54,7 +54,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Modul | Endpoint |
 |---|---|
 | Auth | `GET /auth/options`, `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/logout`, `POST /auth/local` (hanya di komputer pengembangan) |
-| Saya | `GET /me`, `GET /me/sessions`, `DELETE /me/sessions` (keluar dari semua perangkat), `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `PATCH /me/availability-status` |
+| Saya | `GET /me`, `GET /me/sessions`, `DELETE /me/sessions/{id}`, `DELETE /me/sessions` (keluar dari semua perangkat), `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `PATCH /me/availability-status` |
 | Publik | `GET /public/landing`, `GET /public/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
 | Konsultan | `GET, POST /consultants`, `GET, PATCH, DELETE /consultants/{id}`, `GET /consultants/export`, `POST /consultants/imports`, `POST /consultants/imports/{id}/chunks` |
 | Member | `GET /members`, `POST /members/{id}/disable` |
@@ -93,3 +93,28 @@ dan pilih Semua status untuk menggunakan tombol urutan.
 Respons 200 berisi `data` pilihan yang dipindahkan. Versi kedua pilihan bertambah
 dan satu catatan audit dibuat. Muat ulang daftar setelah perubahan. Input salah
 menghasilkan 400, ID tidak ditemukan 404, batas urutan atau data usang 409.
+
+## 10. Perangkat masuk
+
+Kedua endpoint memerlukan sesi sah tanpa izin peran tambahan. Akun ditentukan dari
+sesi peminta. Respons memakai `Cache-Control: no-store`.
+
+- `GET /api/v1/me/sessions?page=1&pageSize=10` mengikuti format daftar standar.
+  Sesi ini muncul pertama. Setiap baris berisi `id`, `current`, `browser`, `os`,
+  `createdAt` dan `lastSeenAt`. Waktu dalam milidetik epoch. Aktivitas mengikuti
+  interval pencatatan sesi yang sudah ada (15 menit), tanpa polling.
+- `DELETE /api/v1/me/sessions/{id}` mengakhiri satu sesi lain (204). ID salah,
+  milik pengguna lain, kedaluwarsa atau sudah dicabut menghasilkan 404.
+  Mencabut sesi peminta menghasilkan 409. Gunakan `POST /auth/logout` untuk sesi ini.
+  `DELETE /api/v1/me/sessions` tetap mengakhiri semua sesi.
+- Gunakan ID dari daftar pada sesi peminta yang sama. ID memuat penunjuk baris dan
+  tanda tangan HMAC yang terikat pada kedua sesi. ID tidak berlaku sebagai kredensial.
+  Muat ulang daftar bila sesi atau penunjuk berubah. Server memeriksa kepemilikan,
+  masa berlaku absolut, batas tidak aktif dan pencabutan saat membaca dan menulis.
+- Nama browser dan sistem operasi berasal dari User-Agent dan dapat dipalsukan.
+  Saat login, hanya nama yang dikenali disimpan dalam kolom `user_agent`.
+  Nilai yang tidak diketahui dikirim sebagai `null`. Jangan gunakan informasi ini
+  untuk otorisasi. Alamat IP, User-Agent mentah, token dan hash token tidak dikirim.
+- Daftar memakai satu batch D1 untuk halaman dan jumlah baris. Pencabutan memakai
+  satu pencarian dan satu batch untuk perubahan bersyarat, pemeriksaan jumlah baris
+  dan audit `session.revoked` pada akun peminta. Pemeriksaan autentikasi tetap berlaku.
