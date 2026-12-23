@@ -21,7 +21,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - **Disetujui pemilik proyek:** izin `consultants.read`, `consultants.manage`, `consultants.export` dan pembagiannya; daftar expertise dan bidang usaha terpisah; kelompok baru `class_origin`; minimal satu expertise dan satu wilayah tugas; CSV lebih dulu; ketersediaan diubah Super Admin, Operasional, dan konsultan sendiri; arsip tanpa menonaktifkan akun.
 - **Diputuskan:** Q-33 (profil dan impor membuat akun nonaktif, hanya Super Admin yang mengaktifkan, tanpa penautan otomatis), Q-34 (kontak dan catatan hanya Super Admin, Manajemen, Operasional), Q-35 (template impor lengkap).
 - **Nomor migration:** `0005` untuk Riwayat Aktivitas (izin `audit-logs.read`, hanya Super Admin), `0006` untuk konsultan.
-- **Menunggu sebelum T1:** persetujuan izin `consultants.private.read` sebagai dasar izin kolom (bagian 10).
+- **Izin kolom disetujui:** `consultants.private.read` untuk Super Admin, Manajemen, Operasional, dibuat di migration `0006`. Tidak ada keputusan yang menahan T1.
 - **Belum terkonfirmasi:** spesifikasi asli belum tersedia, jadi kebutuhan yang berasal dari REQUIREMENTS_ANALYSIS dan prototipe ditandai di bagian 0 dokumen desain.
 - Catatan persetujuan C1 (commit `9d99ae3`, tertinggal saat PR #23 digabung) ikut di PR ini.
 
