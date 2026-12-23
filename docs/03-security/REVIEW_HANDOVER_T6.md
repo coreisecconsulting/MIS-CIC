@@ -1,6 +1,6 @@
 # Catatan untuk peninjau: ekspor konsultan (T6), putaran kedua
 
-**Status:** READY FOR REVIEW. Belum disetujui, dan menahan deploy. Untuk sesi Claude yang benar-benar baru: penulis perbaikan ini juga penulis kode sebelumnya, jadi hasil test di bawah bukan persetujuan.
+**Status:** sudah ditinjau, [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/54#issuecomment-8006655849) untuk `ef00bf7`, dan diterima pemilik proyek 24 Desember 2026 untuk rilis development saja. Peninjaunya Claude dengan konteks baru, bukan pihak eksternal. Isi di bawah adalah catatan yang diberikan sebelum tinjauan.
 
 | | Commit |
 |---|---|
@@ -22,7 +22,7 @@
 1. Tidak ada sel yang dibaca sebagai rumus dengan pemisah koma, titik koma, atau tab.
 2. Halaman lanjutan hanya dari posisi yang diterbitkan server, untuk pengguna, sesi, hak kontak, pencarian, filter, dan urutan yang sama, dalam 15 menit.
 3. Izin diperiksa ulang di setiap halaman.
-4. "Halaman terakhir terkirim" hanya tercatat setelah semua halaman dikirim, paling banyak sekali.
+4. "Halaman terakhir terkirim" hanya tercatat setelah server melayani halaman-halamannya berurutan, paling banyak sekali. Bukan bukti kelengkapan (TD-04).
 5. Audit tidak memuat isi pencarian, kontak, atau teks bebas; rahasia ekspor tidak pernah dikirim atau ditampilkan.
 
 ## Berkas utama
