@@ -10,7 +10,7 @@ import { Panel } from "@/components/molecules/Panel";
 import { useToast } from "@/components/molecules/Toast";
 import { useAuthorizationKey } from "../api";
 import { ConsultantCard } from "../components/ConsultantCard";
-import { MISMATCH_MESSAGE, useOwnProfile, useOwnProfileWrite } from "./api";
+import { isActorMismatch, ownProblem, useOwnProfile, useOwnProfileWrite } from "./api";
 import { OwnProfileForm } from "./OwnProfileForm";
 
 /** Profil Saya (K-07). Foto (Phase 5) dan rekap imbalan (Phase 10) menyusul bersama fiturnya. */
@@ -32,15 +32,15 @@ function OwnProfile() {
   const profile = useOwnProfile();
   const toast = useToast();
   const [editing, setEditing] = useState<OwnConsultant | null>(null);
-  // Dipegang halaman, bukan formulir: formulir ditutup seketika, dan tombol Ubah baru bisa dipakai
-  // lagi setelah pengguna yang masuk diperiksa ulang.
-  const write = useOwnProfileWrite(() => {
-    setEditing(null);
-    toast(MISMATCH_MESSAGE);
-  });
+  const write = useOwnProfileWrite();
 
   async function save(input: UpdateOwnConsultant) {
-    await write.mutateAsync({ kind: "profile", input });
+    try {
+      await write.mutateAsync({ kind: "profile", input });
+    } catch (error) {
+      if (isActorMismatch(error)) toast(ownProblem(error));
+      throw error;
+    }
     if (!write.isCurrent()) return;
     setEditing(null);
     toast("Profil disimpan.");
