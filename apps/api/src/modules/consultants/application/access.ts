@@ -11,6 +11,10 @@ export function readsAll(actor: Actor): boolean {
   return actor.permissions.get("consultants.read") === "all";
 }
 
+export function assertReadsAll(actor: Actor): void {
+  if (!readsAll(actor)) throw new ForbiddenError("Anda tidak punya izin melihat daftar konsultan.");
+}
+
 /** Izin kolom berdiri sendiri: tidak pernah diturunkan dari izin kelola atau ekspor. */
 export function readsPrivate(actor: Actor): boolean {
   return readsAll(actor) && actor.permissions.get("consultants.private.read") === "all";

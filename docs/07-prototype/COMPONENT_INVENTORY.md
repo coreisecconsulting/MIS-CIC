@@ -103,7 +103,7 @@ Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang mema
 
 **Ditunda dari rencana 2B.2** (disetujui pemilik proyek; belum ada pemakainya; dibuat bersama fitur pertama):
 
-- `DataTable.onRowClick`: dibuat di Phase 3 bersama daftar konsultan. Utamakan link atau tombol yang jelas di dalam baris, misalnya nama sebagai link ke detail, daripada seluruh baris yang bisa diklik, karena barisnya berisi tombol lain.
+- `DataTable.onRowClick`: sudah dibuat di T3 bersama daftar konsultan, beserta `Toolbar manyFilters`. Utamakan link atau tombol yang jelas di dalam baris, misalnya nama sebagai link ke detail, daripada seluruh baris yang bisa diklik, karena barisnya berisi tombol lain.
 - `TextAreaField`: dibuat di Phase 3 T2 untuk catatan internal konsultan.
 - Pemilih ukuran halaman **di halaman** Pengguna serta Kategori & Pilihan: `DataTable` sudah mendukungnya lewat `onPageSizeChange`; menyambungkannya ke `useListParams` termasuk 2B.4. **Selesai di 2B.4A** (bagian 8).
 

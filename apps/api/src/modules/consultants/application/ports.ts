@@ -1,5 +1,6 @@
 import type {
   ConsultantDetail,
+  ConsultantFilterOption,
   ConsultantFormOption,
   ConsultantListQuery,
   ConsultantSummary,
@@ -25,6 +26,7 @@ export interface ConsultantListReader {
     query: ConsultantListQuery,
     scope: { searchContacts: boolean },
   ): Promise<Page<ConsultantSummary>>;
+  listFilterOptions(): Promise<ConsultantFilterOption[]>;
 }
 
 /** Baca untuk layar. Hak atas kolom pribadi diputuskan use case; tanpa hak, kolomnya tidak dibaca. */
