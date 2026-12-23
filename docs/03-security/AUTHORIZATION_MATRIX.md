@@ -7,14 +7,25 @@
 
 **Yang sudah ada di kode:** `users.manage` dan `master-data.manage`, keduanya hanya untuk Super Admin. Izin lain ditambahkan bersama fiturnya.
 
+**Izin konsultan (disetujui pemilik proyek 23 Desember 2026, belum di kode):** `consultants.read` (Super Admin, Manajemen, Operasional, QA, Marketing: all; Konsultan: own), `consultants.manage` (Super Admin, Operasional: all; Konsultan: own), `consultants.export` (Super Admin, Manajemen, Operasional). Member tidak punya akses. Kontak dan catatan internal lintas profil hanya untuk Super Admin, Manajemen, dan Operasional (Q-34); ditegakkan lewat izin kolom `consultants.private.read` (disetujui, scope all, hanya Super Admin, Manajemen, Operasional), yang tidak pernah diturunkan dari izin kelola atau ekspor. Konsultan melihat kontaknya sendiri tanpa izin ini dan tidak pernah melihat catatan internal; catatan internal tidak ikut ekspor CSV. Izin per kolom ada di [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 10; `consultants.read` saja tidak membuka kontak dan catatan internal.
+
+**Route yang cukup login (tanpa izin khusus).** Daftarnya dijaga `ANY_SIGNED_IN` di `apps/api/test/access.integration.test.ts`; setiap tambahan butuh persetujuan pemilik proyek.
+
+| Route | Alasan | Disetujui |
+|---|---|---|
+| `GET /api/v1/me`, `DELETE /api/v1/me/sessions` | Data dan sesi milik sendiri | Phase 2 |
+| `GET /api/v1/regions/provinces`, `GET /api/v1/regions/cities` | Data acuan wilayah resmi untuk isian semua peran | Pemilik proyek, 23 Desember 2026 (C1, PR #23) |
+
+Syarat persetujuan data wilayah: tanpa login tetap ditolak (401); kedua endpoint hanya membaca; jawabannya hanya kode dan nama wilayah, tanpa data bisnis atau data pribadi; definisi peran dan izin tidak berubah. Perubahan yang melanggar salah satu syarat ini butuh persetujuan baru.
+
 ## 1. System-level permissions
 
 | Permission | Super Admin | Manajemen | Operasional | QA | Marketing | Konsultan | Member |
 |---|---|---|---|---|---|---|---|
 | Kelola pengguna dan peran | P | – | – | – | – | – | – |
 | Kelola master data, program, shift, setelan | P | – | – | – | – | – | – |
-| Lihat seluruh audit log | L | L* | – | – | – | – | – |
-| Ekspor data konsultan | ya | ya* | ya | – | – | – | – |
+| Lihat seluruh audit log (`audit-logs.read`) | L | – | – | – | – | – | – |
+| Ekspor data konsultan | ya | ya | ya | – | – | – | – |
 | Ekspor data klien | ya | ya* | ya | – | –* | – | – |
 | Kelola landing page | P | P* | P* | – | P* | – | – |
 | Kirim pengumuman | P* | P* | P* | – | – | – | – |

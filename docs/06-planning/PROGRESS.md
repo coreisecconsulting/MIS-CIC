@@ -15,13 +15,24 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — C2 desain Modul Konsultan
+
+- Dokumen [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md): modul dan kepemilikan, migration `0005` (belum dibuat), hubungan profil dan akun, kode `CIC-K-0001`, daftar pilihan, status dan arsip, izin dan izin per kolom, impor dan ekspor CSV dengan batas Free Plan yang harus diukur, pemetaan prototipe, serta tugas T1–T7 untuk Codex.
+- **Disetujui pemilik proyek:** izin `consultants.read`, `consultants.manage`, `consultants.export` dan pembagiannya; daftar expertise dan bidang usaha terpisah; kelompok baru `class_origin`; minimal satu expertise dan satu wilayah tugas; CSV lebih dulu; ketersediaan diubah Super Admin, Operasional, dan konsultan sendiri; arsip tanpa menonaktifkan akun.
+- **Diputuskan:** Q-33 (profil dan impor membuat akun nonaktif, hanya Super Admin yang mengaktifkan, tanpa penautan otomatis), Q-34 (kontak dan catatan hanya Super Admin, Manajemen, Operasional), Q-35 (template impor lengkap).
+- **Nomor migration:** `0005` untuk Riwayat Aktivitas (izin `audit-logs.read`, hanya Super Admin), `0006` untuk konsultan.
+- **Izin kolom disetujui:** `consultants.private.read` untuk Super Admin, Manajemen, Operasional, dibuat di migration `0006`. Tidak ada keputusan yang menahan T1.
+- **Belum terkonfirmasi:** spesifikasi asli belum tersedia, jadi kebutuhan yang berasal dari REQUIREMENTS_ANALYSIS dan prototipe ditandai di bagian 0 dokumen desain.
+- Catatan persetujuan C1 (commit `9d99ae3`, tertinggal saat PR #23 digabung) ikut di PR ini.
+
 ### 23 Desember 2026 — C1 data wilayah
 
 - Branch `feature/region-reference-data` dari `development` (`e97bfd8`). Codex mengerjakan X1 (urutan pilihan) secara paralel; C1 hanya menambah berkas baru di modul `master-data` dan satu baris di `app.ts`, `composition-root.ts`, `contracts/index.ts`, dan test akses.
 - **Dibuat:** migration `0004_regions.sql` (tabel `provinces` dan `cities` sesuai ERD, 38 provinsi dan 514 kabupaten/kota), API baca `GET /api/v1/regions/provinces` dan `GET /api/v1/regions/cities?province=`, kontrak, dan test. Tanpa layar.
 - **Sumber:** Kepmendagri 300.2.2-2138 Tahun 2025 lewat salinan terbaca mesin berlisensi MIT, dikunci ke satu commit dan SHA-256. Asal, lisensi, dan hal yang belum diverifikasi (amandemen 300.2.2-2430, tinjauan hukum) ada di [REGION_DATA](../02-database/regions/REGION_DATA.md).
 - **Mengikuti dokumen:** pemilik tabel adalah modul `master-data` sesuai MODULE_BOUNDARIES, bukan modul baru; nomor rencana consultants bergeser ke `0005`.
-- **Perlu persetujuan pemilik proyek:** kedua endpoint ditambahkan ke daftar "cukup login" (`ANY_SIGNED_IN`) di test akses, karena data wilayah bukan data pribadi. Tidak ada izin atau peran baru.
+- **Keputusan pemilik proyek (23 Desember 2026):** kedua endpoint boleh diakses siapa pun yang sudah login, tanpa izin khusus, dengan syarat di [AUTHORIZATION_MATRIX](../03-security/AUTHORIZATION_MATRIX.md). Tidak ada izin atau peran baru. Sistem kode Kemendagri dan versi data yang dikunci dipertahankan.
+- **Batas lingkungan yang diterima:** `pnpm check` penuh di lokal melewati batas waktu pada dua test web saat CPU komputer penuh oleh aplikasi lain; test yang sama lulus saat dijalankan sendiri dan di CI. Batas waktu test tidak dinaikkan.
 
 ### 23 Desember 2026 — Phase 2B.5A merek dashboard dan kualitas UI
 
