@@ -26,7 +26,7 @@ const row = (n: number, change = {}) => ({
 const cursor = (code: string) => ({
   code,
   exportId: "019b0000-0000-7000-8000-000000000001",
-  key: "k".repeat(43),
+  proof: "k".repeat(43),
 });
 const page = (n: number, more: boolean, change = {}) =>
   Response.json({
