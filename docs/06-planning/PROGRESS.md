@@ -15,6 +15,14 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — C2 desain Modul Konsultan
+
+- Dokumen [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md): modul dan kepemilikan, migration `0005` (belum dibuat), hubungan profil dan akun, kode `CIC-K-0001`, daftar pilihan, status dan arsip, izin dan izin per kolom, impor dan ekspor CSV dengan batas Free Plan yang harus diukur, pemetaan prototipe, serta tugas T1–T7 untuk Codex.
+- **Disetujui pemilik proyek:** izin `consultants.read`, `consultants.manage`, `consultants.export` dan pembagiannya; daftar expertise dan bidang usaha terpisah; kelompok baru `class_origin`; minimal satu expertise dan satu wilayah tugas; CSV lebih dulu; ketersediaan diubah Super Admin, Operasional, dan konsultan sendiri; arsip tanpa menonaktifkan akun.
+- **Menunggu:** Q-33 (profil sebelum akun aktif, menahan T1), Q-34 (siapa melihat kontak dan catatan, menahan T2), Q-35 (kolom impor, menahan T7).
+- **Belum terkonfirmasi:** spesifikasi asli belum tersedia, jadi kebutuhan yang berasal dari REQUIREMENTS_ANALYSIS dan prototipe ditandai di bagian 0 dokumen desain.
+- Catatan persetujuan C1 (commit `9d99ae3`, tertinggal saat PR #23 digabung) ikut di PR ini.
+
 ### 23 Desember 2026 — C1 data wilayah
 
 - Branch `feature/region-reference-data` dari `development` (`e97bfd8`). Codex mengerjakan X1 (urutan pilihan) secara paralel; C1 hanya menambah berkas baru di modul `master-data` dan satu baris di `app.ts`, `composition-root.ts`, `contracts/index.ts`, dan test akses.
