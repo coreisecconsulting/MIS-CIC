@@ -7,3 +7,12 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Development dan alamat pratinjaunya tidak boleh muncul di mesin pencari. Terikat pada alamatnya,
+# jadi production tidak terpengaruh. robots.txt sengaja tidak memblokir: bila diblokir, mesin
+# pencari tidak pernah membaca noindex ini.
+https://core-isec-dashboard-dev.coreisec-consulting.workers.dev/*
+  X-Robots-Tag: noindex
+
+https://:version-core-isec-dashboard-dev.coreisec-consulting.workers.dev/*
+  X-Robots-Tag: noindex
