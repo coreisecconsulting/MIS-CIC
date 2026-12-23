@@ -14,7 +14,13 @@ const PUBLIC = new Set([
   "POST /auth/local",
   "POST /auth/logout",
 ]);
-const ANY_SIGNED_IN = new Set(["GET /api/v1/me", "DELETE /api/v1/me/sessions"]);
+const ANY_SIGNED_IN = new Set([
+  "GET /api/v1/me",
+  "DELETE /api/v1/me/sessions",
+  // Data wilayah resmi, bukan data pribadi (C1, menunggu persetujuan pemilik proyek di PR).
+  "GET /api/v1/regions/provinces",
+  "GET /api/v1/regions/cities",
+]);
 
 const routes = createApp()
   .routes.filter((route) => route.method !== "ALL")

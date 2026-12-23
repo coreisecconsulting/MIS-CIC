@@ -125,7 +125,7 @@ index ix_consents_client (client_id, purpose); index ix_consents_user (user_id, 
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
-| code | TEXT | tidak | - | PK | Kode wilayah dua digit |
+| code | TEXT | tidak | - | PK | Kode wilayah Kemendagri dua digit, misalnya `32`. Sumber: [regions/REGION_DATA.md](regions/REGION_DATA.md) |
 | name | TEXT | tidak | - | U | Nama provinsi |
 | sort_order | INTEGER | tidak | `0` | - | Urutan tampilan |
 
@@ -135,7 +135,7 @@ Kota dan kabupaten.
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
-| code | TEXT | tidak | - | PK | Kode wilayah empat digit |
+| code | TEXT | tidak | - | PK | Kode wilayah Kemendagri empat digit tanpa titik, misalnya `3201` untuk `32.01`; dua angka pertama = `province_code` |
 | province_code | TEXT | tidak | - | FK provinces | Provinsi induk |
 | name | TEXT | tidak | - | - | Nama kota atau kabupaten |
 
