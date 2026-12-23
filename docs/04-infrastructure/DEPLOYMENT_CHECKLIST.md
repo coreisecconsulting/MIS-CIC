@@ -53,7 +53,7 @@ Belum ada yang tampil ke publik di bagian ini.
 3. Pastikan paketnya **Free** di **Manage Account → Billing**. Jangan menambah langganan atau kartu pembayaran.
 4. Buka **Workers & Pages**. Bila diminta memilih *subdomain*, pilih nama yang netral dan tetap, karena akan menjadi bagian alamat aplikasi. *Sudah ada: `coreisec-consulting`.* Jangan membuat Worker; itu dibuat otomatis di Bagian D.
 5. Catat **Account ID** yang tampil di halaman itu.
-   - [x] Alamat aplikasi nanti: `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev`
+   - [x] Alamat aplikasi nanti: `https://dev.coreisecconsulting.my.id` (B6). Alamat `workers.dev` dimatikan.
 
 ### B2. Database D1 🟦
 
@@ -70,7 +70,7 @@ Token adalah kunci yang dipakai GitHub untuk memasang aplikasi ke Cloudflare.
 2. Pilih templat **Edit Cloudflare Workers**, lalu tambahkan izin **D1: Edit**. Batasi hanya untuk akun ini. Beri masa berlaku bila tersedia, dan catat tanggalnya.
 3. Token hanya tampil sekali. Biarkan halamannya terbuka, lalu langsung kerjakan B4.
 
-**Tokennya sudah ada di GitHub (23 Desember 2026), jadi cukup diperiksa:** di **Manage Account → Account API Tokens** (atau **My Profile → API Tokens** bila dibuat di sana), buka token itu dan lihat ringkasannya. Yang harus ada: **Account · Workers Scripts · Edit** dan **Account · D1 · Edit**, hanya untuk akun ini, dan belum kedaluwarsa. Isi tokennya tidak ditampilkan lagi dan tidak perlu dibuka. Bila izinnya kurang, ubah izinnya di sana; nilai tokennya tetap sama. Bila ragu token yang mana, buat baru dan ganti secret di GitHub.
+**Tokennya sudah ada di GitHub (23 Desember 2026), jadi cukup diperiksa:** di **Manage Account → Account API Tokens** (atau **My Profile → API Tokens** bila dibuat di sana), buka token itu dan lihat ringkasannya. Yang harus ada: **Account · Workers Scripts · Edit**, **Account · D1 · Edit**, dan **Zone · Workers Routes · Edit** khusus zona `coreisecconsulting.my.id` (untuk memasang domain). Hanya untuk akun ini dan belum kedaluwarsa. Isi tokennya tidak ditampilkan lagi dan tidak perlu dibuka. Bila izinnya kurang, ubah izinnya di sana; nilai tokennya tetap sama. Bila ragu token yang mana, buat baru dan ganti secret di GitHub.
 
 ### B4. GitHub 🟦
 
@@ -80,7 +80,7 @@ Environment `development` dan kedua secret-nya sudah ada. Yang perlu dibetulkan:
 
 1. Buka repository, lalu **Settings → Environments → development**.
 2. Di **Deployment branches and tags**, pilih **Selected branches and tags → Add deployment branch or tag rule**, ketik `development`, lalu simpan.
-3. Di **Environment variables**, ubah `DEVELOPMENT_URL` menjadi persis `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev`. Tanpa `https://` uji otomatis selalu gagal.
+3. Di **Environment variables**, ubah `DEVELOPMENT_URL` menjadi persis `https://dev.coreisecconsulting.my.id`, tanpa garis miring di akhir. Tanpa `https://` uji otomatis selalu gagal.
 4. Masih di Environment itu, hapus variable `DEPLOY_DEVELOPMENT`. Di sana ia tidak berpengaruh dan bisa menyesatkan.
 5. Buka **Settings → Secrets and variables → Actions → tab Variables → New repository variable**. Nama `DEPLOY_DEVELOPMENT`, isi `false`. Ini sakelar deploy yang sebenarnya; biarkan `false` sampai Bagian D.
 6. Kembali ke **Settings → Environments**, lalu hapus Environment bernama `CLOUDFLARE_ACCOUNT_ID`. Isinya kosong dan tidak dipakai. Jangan tertukar dengan secret bernama sama di dalam `development`.
@@ -92,8 +92,20 @@ Environment `development` dan kedua secret-nya sudah ada. Yang perlu dibetulkan:
 2. Isi layar persetujuan: jenis **External**, status **Testing**. Cakupan cukup `openid`, `email`, dan `profile`.
 3. Di **Audience → Test users**, tambahkan email Super Admin pertama dan setiap orang yang akan mencoba. Yang tidak terdaftar akan ditolak Google.
 4. Buat *client* jenis **Web application**, dengan **Authorized redirect URI**:
-   `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev/auth/google/callback`
+   `https://dev.coreisecconsulting.my.id/auth/google/callback`
+   Jangan menambahkan alamat production di sini. Production memakai project dan *client* sendiri.
 5. Simpan Client ID dan Client Secret di pengelola kata sandi untuk langkah D3.
+
+### B6. Domain 🟦
+
+Domain development `dev.coreisecconsulting.my.id` diatur lewat `wrangler.jsonc` dan dipasang otomatis saat deploy, beserta catatan DNS dan sertifikatnya. **Jangan menambahkannya lewat dashboard Worker.** Production nanti memakai `coreisecconsulting.my.id` dengan Worker, database, secret, dan *client* Google sendiri.
+
+1. Tunggu sampai zona `coreisecconsulting.my.id` berstatus **Active** di Cloudflare. Selama belum aktif, deploy akan gagal di langkah pemasangan domain. Ini urusan registrar dan tidak bisa diperbaiki dari kode.
+2. Di **DNS → Records**, pastikan **tidak ada** catatan bernama `dev`, jenis apa pun. Deploy otomatis menimpanya tanpa bertanya.
+3. Di **SSL/TLS → Edge Certificates**, nyalakan **Always Use HTTPS**. Tanpa ini, orang yang membuka alamat `http://` tidak akan bisa masuk.
+   - [ ] Zona aktif, nama `dev` kosong, dan Always Use HTTPS menyala.
+
+Menutup aplikasi dari publik: **Workers & Pages → core-isec-dashboard-dev → Settings → Domains & Routes**, hapus `dev.coreisecconsulting.my.id`. Alamat itu terpasang lagi pada deploy berikutnya, jadi matikan juga `DEPLOY_DEVELOPMENT`.
 
 ## C. Perubahan di repository
 
@@ -101,6 +113,16 @@ Environment `development` dan kedua secret-nya sudah ada. Yang perlu dibetulkan:
 - [ ] 🟩 Pemilik proyek meninjau PR itu, tetapi **belum** menggabungkannya. Penggabungannya memulai deploy di D2.
 
 ## D. Deploy pertama
+
+**Boleh jalan (GO)** hanya bila semuanya terpenuhi:
+
+- Semua Pull Request persiapan sudah digabung kecuali PR Database ID, dan CI `development` hijau.
+- Bagian B3 sampai B6 selesai, dan Claude sudah memeriksa ulang bagian yang terlihat dari GitHub.
+- Workers Builds sudah diputus.
+- Database ID cocok dengan `core-isec-dev`, dan database itu masih kosong.
+- Pemilik proyek memberi aba-aba tertulis untuk hari itu.
+
+**Berhenti (NO-GO)** bila satu saja belum terpenuhi, zona belum aktif, atau ada data orang sungguhan yang akan dimasukkan.
 
 Lakukan saat pemilik akun dan pemilik proyek sama-sama bisa dihubungi.
 
@@ -132,7 +154,8 @@ Lakukan saat pemilik akun dan pemilik proyek sama-sama bisa dihubungi.
 |---|---|
 | Deploy gagal dengan pesan izin atau *authentication* | 🟦 Periksa nama dan isi dua secret di B4. Pastikan token punya izin Workers dan D1 serta boleh membuat Worker baru, lalu jalankan ulang job |
 | Migration gagal | 🟩 Jangan mengubah tabel di Console. Kirim pesan errornya ke Claude. File yang gagal dibatalkan utuh, dan file sebelumnya tetap terpasang |
-| Uji otomatis gagal tepat setelah deploy pertama | Alamat baru kadang butuh beberapa menit. Tunggu, lalu jalankan ulang job |
+| Uji otomatis gagal tepat setelah deploy pertama | Alamat dan sertifikat baru kadang butuh beberapa menit. Tunggu, lalu jalankan `pnpm smoke https://dev.coreisecconsulting.my.id` di komputer pengembangan. Aplikasinya sudah terpasang, jadi tidak perlu deploy ulang |
+| Pemasangan domain gagal | 🟦 Migration dan Worker mungkin sudah terpasang, tetapi belum punya alamat. Periksa B6 dan izin **Zone · Workers Routes**, lalu jalankan ulang job. Migration yang sudah berhasil tidak diulang |
 | Login Google: `redirect_uri_mismatch` | 🟦 Samakan alamat di B5 langkah 4, huruf demi huruf |
 | "Login Google belum disiapkan" atau API error 500 | 🟦 Ulangi D3 dan pastikan **kedua** secret terisi |
 | Aplikasi rusak setelah deploy berikutnya | 🟦 **Workers & Pages → core-isec-dashboard-dev → Deployments**, pilih versi sebelumnya, lalu **Rollback** |
