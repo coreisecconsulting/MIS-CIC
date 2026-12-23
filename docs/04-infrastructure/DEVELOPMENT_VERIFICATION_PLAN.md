@@ -17,6 +17,14 @@ Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). 
 | 1.3 | 🟦 Di **D1 → core-isec-dev → Console**: `SELECT (SELECT COUNT(*) FROM provinces) AS provinsi, (SELECT COUNT(*) FROM cities) AS kota` | 38 dan 514 |
 | 1.4 | 🟩 Buka halaman depan dan halaman masuk di laptop dan HP | Rapi; hanya ada **Masuk dengan Google**, tanpa daftar "Akun contoh" |
 
+**Domain** (sesudah tabel di atas):
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 1.5 | 🟩 Buka `http://dev.coreisecconsulting.my.id` | Pindah sendiri ke `https://`, tanpa peringatan sertifikat |
+| 1.6 | 🟨 Buka alamat `workers.dev` milik aplikasi | Tidak menampilkan aplikasi |
+| 1.7 | 🟩 Buka `https://coreisecconsulting.my.id` | Tidak menampilkan aplikasi development |
+
 ## 2. Login dan hak akses
 
 | # | Langkah | Lulus bila |
@@ -32,15 +40,23 @@ Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). 
 
 | # | Langkah | Lulus bila |
 |---|---|---|
-| 3.1 | Isi Kategori & Pilihan: satu Asal kelas, satu Angkatan, tiga Expertise, satu Bidang keahlian | Tersimpan dan urutannya bisa diubah |
+| 3.1 | Isi Kategori & Pilihan, persis: Asal kelas `AKBS`; Angkatan `Angkatan Uji 1`; Expertise `Keuangan Syariah`, `Pemasaran`, `SDM`; Bidang keahlian `Perdagangan` | Tersimpan dan urutannya bisa diubah. Nama lain membuat berkas uji di Bagian 4 ditolak |
 | 3.2 | Tambah satu konsultan fiktif | Kode `CIC-K-0001`; akunnya Nonaktif; provinsi dan kota tampil |
 | 3.3 | Ubah, arsipkan, lalu pulihkan konsultan itu | Setiap perubahan ada di Riwayat Aktivitas, tanpa email atau WA |
 | 3.4 | Buka konsultan itu sebagai QA | Email, WA, dan catatan tidak tampil |
 | 3.5 | Tautkan akun penguji Konsultan, lalu masuk dengan akun itu | Hanya ada Profil Saya; ketersediaan bisa diubah; alamat `/app/konsultan` tidak menampilkan data |
+| 3.6 | Di HP: masuk, cari konsultan, buka rinciannya, lalu ubah ketersediaan di Profil Saya | Tidak ada gulir mendatar; menu bawah dan tombol mudah ditekan |
+| 3.7 | Saring Riwayat Aktivitas menurut kejadian dan tanggal | Hasilnya sesuai, jamnya WIB, tanpa email atau WA |
 
 ## 4. Impor dan ekspor dengan data fiktif
 
-🟨 Claude menyiapkan berkas `konsultan-uji.csv` berisi 210 konsultan fiktif sesuai kode dari langkah 3.1. Satu baris berisi aktivitas `Mengajar;=1+1;x`.
+Berkas uji dibuat di komputer pengembangan, tanpa menyentuh database mana pun:
+
+```sh
+node scripts/create-sample-consultants.mjs > konsultan-uji.csv
+```
+
+Isinya 210 konsultan fiktif: email `@contoh.test` dan nomor WA berawalan `+6200`, yang tidak dimiliki siapa pun. Data baru masuk ke database hanya lewat layar Impor, pada langkah 4.1. Satu baris berisi aktivitas `Mengajar;=1+1;x`. Berkasnya jangan di-commit. Di PowerShell 5, jalankan lewat Git Bash supaya hurufnya tidak rusak.
 
 | # | Langkah | Lulus bila |
 |---|---|---|

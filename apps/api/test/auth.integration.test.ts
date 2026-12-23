@@ -111,6 +111,49 @@ describe("login Google", () => {
   });
 });
 
+describe("development dan production di domain yang sama", () => {
+  const DEV = "https://dev.coreisecconsulting.my.id";
+  const PRODUCTION = "https://coreisecconsulting.my.id";
+
+  it("Google diminta kembali ke alamat yang sedang dibuka", async () => {
+    const seen: string[] = [];
+    const site = createApp({
+      authServices: (bindings, request) => ({
+        ...authServices(bindings, request),
+        google: {
+          authorizationUrl: async (_, redirectUri) => {
+            seen.push(redirectUri);
+            return "https://google.test/";
+          },
+          fetchProfile: async () => ana,
+        },
+      }),
+    });
+    const start = await site.request(`${DEV}/auth/google/start`, {}, env);
+    expect(seen).toEqual([`${DEV}/auth/google/callback`]);
+    // Tanpa Domain, cookie tidak pernah terkirim ke production atau subdomain lain.
+    expect(start.headers.getSetCookie().join()).toMatch(/^__Host-/);
+    expect(start.headers.getSetCookie().join()).not.toMatch(/domain=/i);
+  });
+
+  it.each([
+    ["penanda browser same-site", { "Sec-Fetch-Site": "same-site" }],
+    ["Origin production", { Origin: PRODUCTION }],
+    ["tanpa penanda apa pun", {}],
+  ])("menolak penulisan dari alamat lain: %s", async (_, headers) => {
+    const cookie = cookiesOf(await loginAs(ana));
+    const logout = (extra: Record<string, string>) =>
+      app.request(
+        `${DEV}/auth/logout`,
+        { method: "POST", headers: { Cookie: cookie, ...extra } },
+        env,
+      );
+    expect((await logout(headers)).status).toBe(403);
+    expect((await me(cookie)).status).toBe(200);
+    expect((await logout({ Origin: DEV })).status).toBe(204);
+  });
+});
+
 describe("sesi", () => {
   it("mati seketika setelah keluar", async () => {
     const cookie = cookiesOf(await loginAs(ana));

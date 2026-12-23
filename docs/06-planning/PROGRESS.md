@@ -16,6 +16,11 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 24 Desember 2026 — Domain development
+
+- Alamat development menjadi `https://dev.coreisecconsulting.my.id`, diatur lewat `wrangler.jsonc`; `workers.dev` dimatikan. Menunggu zona aktif di registrar. Belum ada yang dipasang.
+- Skrip data uji `scripts/create-sample-consultants.mjs` dan rencana UAT dengan data fiktif sudah siap.
+
 ### 24 Desember 2026 — Phase 3 ditutup, persiapan deploy development
 
 - **Tinjauan diterima** pemilik proyek sebagai gerbang untuk rilis development yang terkendali: [PR #53](https://github.com/coreisecconsulting/MIS-CIC/pull/53#issuecomment-8006654848) (`a13b579`) dan [PR #54](https://github.com/coreisecconsulting/MIS-CIC/pull/54#issuecomment-8006655849) (`ef00bf7`), keduanya GO tanpa penahan keamanan. Peninjaunya Claude dengan konteks baru yang dijalankan dari sesi penulisnya. **Ini bukan persetujuan keamanan eksternal dan bukan persetujuan production.**
