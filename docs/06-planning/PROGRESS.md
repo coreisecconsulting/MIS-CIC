@@ -15,6 +15,16 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — T1 fondasi Modul Konsultan
+
+- Diambil alih dari Codex (`feature/consultant-foundation`, commit `e46405e`): aturan domain, port, kontrak, dan test yang sudah ada dipakai apa adanya.
+- Migration `0006_consultants.sql`: tabel `consultants`, `consultant_options`, `consultant_service_areas` dengan constraint dan index, serta 15 izin konsultan sesuai persetujuan (termasuk `consultants.private.read`).
+- Kelompok pilihan `class_origin` ("Asal kelas") di Kategori & Pilihan; tidak perlu migration karena `set_key` tidak dibatasi CHECK.
+- `identity/public.ts`: akun nonaktif baru beserta peran Konsultan dan audit, penautan eksplisit akun internal yang ada (dijaga versi akun), perubahan nama dan WA, serta terjemahan bentrokan email dan WA tanpa menyebut pemiliknya.
+- Repository konsultan: membaca profil dan referensi dalam satu batch, dan membuat profil secara atomik (akun, peran, nomor `CIC-K-0001`, profil, pilihan, wilayah, audit). Batch yang gagal tidak memakai nomor urut.
+- Nomor WA: satu aturan E.164 internasional di `packages/contracts/src/phone.ts`, menggantikan aturan awalan 62 di kontrak awal.
+- Belum ada route atau layar; mulai T2.
+
 ### 23 Desember 2026 — Riwayat Aktivitas
 
 - Menu **Riwayat Aktivitas** (`/app/riwayat-aktivitas`) dan `GET /api/v1/admin/audit-logs`, hanya untuk izin baru `audit-logs.read` (Super Admin). Hanya baca; tidak ada route ubah atau hapus.

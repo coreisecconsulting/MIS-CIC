@@ -20,6 +20,7 @@ const OPTION_SETS: Record<string, string> = {
   expertise: "Expertise",
   business_sector: "Bidang usaha",
   batch: "Angkatan",
+  class_origin: "Asal kelas",
 };
 
 function readObject(json: string | null): Record<string, unknown> {

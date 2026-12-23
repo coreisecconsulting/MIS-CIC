@@ -18,6 +18,7 @@ const setLabels: Record<OptionSet, string> = {
   expertise: "Expertise",
   business_sector: "Bidang usaha",
   batch: "Angkatan",
+  class_origin: "Asal kelas",
 };
 const sets = optionSetSchema.options.map((value) => ({ value, label: setLabels[value] }));
 
