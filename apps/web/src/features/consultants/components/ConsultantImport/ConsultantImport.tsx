@@ -17,7 +17,9 @@ import { applyResults, countOf, type TrackedRow, trackRows } from "./import-rows
 const SHOWN_ISSUES = 100;
 const TEMPLATE = `\uFEFF${CONSULTANT_IMPORT_COLUMNS.map(({ header }) => header).join(",")}\r\n`;
 
-type Phase = "idle" | "checking" | "saving";
+type Phase = "idle" | "reading" | "checking" | "saving";
+/** Baris yang tampil, terikat pada pemilihan berkasnya. `selection` berbeda setiap kali memilih. */
+type Dataset = { selection: object; name: string; rows: TrackedRow[] };
 
 /** Isi berkas hanya hidup di dialog ini, dan hilang saat ditutup atau akunnya berganti. */
 export function ConsultantImport() {
@@ -34,91 +36,103 @@ export function ConsultantImport() {
 }
 
 function ImportDialog({ onClose }: { onClose: () => void }) {
-  const [rows, setRows] = useState<TrackedRow[]>([]);
+  const [dataset, setDataset] = useState<Dataset | null>(null);
   const [fileProblems, setFileProblems] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Proses yang sedang berjalan. Diganti atau dikosongkan berarti proses lama harus berhenti. */
-  const run = useRef<object | null>(null);
-  const mounted = useRef(true);
+  /**
+   * Pemilihan berkas yang berlaku. Berkas baru menggantinya, dan menutup dialog mengosongkannya;
+   * jawaban atau bacaan milik pemilihan lain diabaikan. Ref, bukan state, supaya kejadian yang
+   * datang sebelum layar digambar ulang pun memakai nilai terbaru.
+   */
+  const selected = useRef<object | null>(null);
+  const saving = useRef(false);
+  const stop = useRef(false);
   const write = useImportConsultants();
   useEffect(() => {
-    mounted.current = true;
     return () => {
-      mounted.current = false;
-      run.current = null;
+      selected.current = null;
     };
   }, []);
 
   /** Mengirim potongan satu per satu; hasil setiap potongan langsung tercatat di layar. */
-  async function process(dryRun: boolean, all: TrackedRow[]) {
-    const request = {};
-    run.current = request;
-    const isCurrent = () => run.current === request && write.isCurrent();
+  async function send(dryRun: boolean, { selection, name, rows }: Dataset) {
+    const isCurrent = () => selected.current === selection && write.isCurrent();
+    if (!isCurrent() || saving.current) return;
+    saving.current = !dryRun;
+    stop.current = false;
     setPhase(dryRun ? "checking" : "saving");
     setError(null);
-    let current = all;
-    const wanted = all.filter((row) => row.status === (dryRun ? "unchecked" : "ready"));
+    let current = rows;
+    const wanted = rows.filter((row) => row.status === (dryRun ? "unchecked" : "ready"));
+    let problem: string | null = null;
     try {
       for (let start = 0; start < wanted.length; start += CONSULTANT_IMPORT_CHUNK) {
-        if (!isCurrent()) break;
+        if (stop.current) break;
         const sent = wanted.slice(start, start + CONSULTANT_IMPORT_CHUNK);
         const data = sent.flatMap((row): ConsultantImportRow[] => (row.data ? [row.data] : []));
         const results = await write.send(dryRun, data);
-        // Potongan yang terlanjur tersimpan tetap dicatat walau proses diminta berhenti.
-        if (!write.isCurrent()) return;
+        if (!isCurrent()) return;
         current = applyResults(current, sent, results);
-        setRows(current);
+        setDataset({ selection, name, rows: current });
       }
     } catch (cause) {
-      if (write.isCurrent())
-        setError(cause instanceof ApiError ? cause.message : "Sambungan terputus. Coba lagi.");
+      problem = cause instanceof ApiError ? cause.message : "Sambungan terputus. Coba lagi.";
+    } finally {
+      if (!dryRun) saving.current = false;
     }
-    if (!write.isCurrent()) return;
-    run.current = null;
+    if (!isCurrent()) return;
+    setError(problem);
     setStopping(false);
     setPhase("idle");
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
-    if (!file) return;
-    setRows([]);
+    // Selama menyimpan, berkas tidak bisa diganti: hasil yang sedang masuk harus tetap terlihat.
+    if (!file || saving.current) return;
+    const selection = {};
+    selected.current = selection;
+    setDataset(null);
     setError(null);
     setFileProblems([]);
+    const fail = (problems: string[]) => {
+      setFileProblems(problems);
+      setPhase("idle");
+    };
     // Satu karakter UTF-8 paling banyak empat byte, jadi berkas sebesar ini pasti melewati batas.
-    if (file.size > MAX_IMPORT_CHARACTERS * 4) {
-      setFileProblems(["Berkas terlalu besar. Bagi menjadi beberapa berkas."]);
-      return;
-    }
-    const text = await file.text();
-    // Dialog bisa ditutup selagi berkas dibaca; isinya tidak boleh terkirim sesudah itu.
-    if (!mounted.current || !write.isCurrent()) return;
+    if (file.size > MAX_IMPORT_CHARACTERS * 4)
+      return fail(["Berkas terlalu besar. Bagi menjadi beberapa berkas."]);
+    setPhase("reading");
+    const text = await file.text().catch(() => null);
+    // Berkas lain bisa dipilih, atau dialog ditutup, selagi berkas ini dibaca.
+    if (selected.current !== selection || !write.isCurrent()) return;
+    if (text === null) return fail(["Berkas tidak bisa dibaca. Pilih berkasnya lagi."]);
     const preview = previewConsultantImport(text);
-    if (!preview.ok) {
-      setFileProblems(
+    if (!preview.ok)
+      return fail(
         preview.problems.map(({ line, message }) => (line ? `Baris ${line}: ${message}` : message)),
       );
-      return;
-    }
-    const tracked = trackRows(preview.rows);
-    setRows(tracked);
-    await process(true, tracked);
+    const next = { selection, name: file.name, rows: trackRows(preview.rows) };
+    setDataset(next);
+    await send(true, next);
   }
 
   /** Saat menyimpan, menutup berarti berhenti sesudah potongan ini, supaya hasilnya tetap terlihat. */
   function close() {
-    if (phase !== "saving") return onClose();
-    run.current = null;
+    if (!saving.current) return onClose();
+    stop.current = true;
     setStopping(true);
   }
 
+  const rows = dataset?.rows ?? [];
   const busy = phase !== "idle";
   const ready = countOf(rows, "ready");
   const unchecked = countOf(rows, "unchecked");
   const saved = countOf(rows, "imported");
   const failed = rows.filter((row) => row.status === "failed");
+  const archived = rows.filter((row) => row.status === "archived");
 
   return (
     <Dialog title="Impor konsultan" onClose={close}>
@@ -131,7 +145,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
           type="file"
           accept=".csv,text/csv"
           aria-label="Berkas CSV"
-          disabled={busy}
+          disabled={phase === "saving"}
           // Dikosongkan supaya berkas yang sama bisa dipilih lagi setelah diperbaiki.
           onClick={(event) => {
             event.currentTarget.value = "";
@@ -157,11 +171,28 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
           {saved > 0 && " Baris yang sudah masuk tetap tersimpan."}
         </p>
       )}
-      {rows.length > 0 && (
+      {phase === "reading" && (
         <p role="status" className="mb-3 text-sm">
+          Membaca berkas…
+        </p>
+      )}
+      {dataset && (
+        <p role="status" className="mb-3 text-sm wrap-anywhere">
+          <strong>{dataset.name}:</strong>{" "}
           {phase === "checking" && `Memeriksa ${rows.length} baris… `}
           {phase === "saving" && (stopping ? "Berhenti setelah potongan ini… " : "Menyimpan… ")}
           <Summary rows={rows} />
+        </p>
+      )}
+      {archived.length > 0 && (
+        <p className="mb-3 text-sm text-ink-soft">
+          Konsultan terarsip tidak dipulihkan oleh impor: baris{" "}
+          {archived
+            .slice(0, SHOWN_ISSUES)
+            .map(({ line }) => line)
+            .join(", ")}
+          {archived.length > SHOWN_ISSUES && ` dan ${archived.length - SHOWN_ISSUES} lainnya`}.
+          Pulihkan lewat rinciannya bila perlu.
         </p>
       )}
       {failed.length > 0 && (
@@ -191,11 +222,11 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         <Button variant="secondary" onClick={close} disabled={stopping}>
           {phase === "saving" ? "Hentikan" : "Tutup"}
         </Button>
-        {!busy && unchecked > 0 && (
-          <Button onClick={() => process(true, rows)}>Periksa lagi</Button>
+        {dataset && !busy && unchecked > 0 && (
+          <Button onClick={() => send(true, dataset)}>Periksa lagi</Button>
         )}
-        {ready > 0 && unchecked === 0 && phase !== "checking" && (
-          <Button disabled={busy} onClick={() => process(false, rows)}>
+        {dataset && ready > 0 && unchecked === 0 && phase !== "checking" && (
+          <Button disabled={busy} onClick={() => send(false, dataset)}>
             Impor {ready} konsultan
           </Button>
         )}
@@ -209,6 +240,7 @@ function Summary({ rows }: { rows: readonly TrackedRow[] }) {
     [countOf(rows, "imported"), "masuk"],
     [countOf(rows, "ready"), "siap diimpor"],
     [countOf(rows, "exists"), "sudah ada"],
+    [countOf(rows, "archived"), "terarsip"],
     [countOf(rows, "failed"), "perlu diperbaiki"],
     [countOf(rows, "unchecked"), "belum diperiksa"],
   ] as const;

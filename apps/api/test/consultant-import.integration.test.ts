@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
 import {
   CONSULTANT_IMPORT_CHUNK,
+  CONSULTANT_IMPORT_MAX_BYTES,
   type ConsultantImportResult,
   type ConsultantImportRow,
   consultantImportResponseSchema,
   EXPECTED_ACTOR_HEADER,
+  errorResponseSchema,
   type Permission,
   type Scope,
 } from "@cic/contracts";
@@ -79,7 +81,7 @@ async function expectNothingSaved() {
   expect(await count("consultants")).toBe(0);
   expect(await count("users", "id <> 'ops'")).toBe(0);
   expect(await count("number_sequences")).toBe(0);
-  expect(await count("audit_logs")).toBe(0);
+  expect(await count("audit_logs", "action <> 'consultant.import-checked'")).toBe(0);
 }
 
 beforeEach(async () => {
@@ -164,7 +166,6 @@ describe("menyimpan", () => {
 describe("aman diulang", () => {
   it("permintaan yang sama dilaporkan sudah ada, tanpa tulisan baru", async () => {
     await run(rows(3));
-    const before = await count("audit_logs");
     const again = await run([row(1, { email: "ORANG1@contoh.test" }), row(2), row(3)]);
     expect(again.map(({ status, code }) => `${status} ${code}`)).toEqual([
       "exists CIC-K-0001",
@@ -172,7 +173,7 @@ describe("aman diulang", () => {
       "exists CIC-K-0003",
     ]);
     expect(await count("consultants")).toBe(3);
-    expect(await count("audit_logs")).toBe(before);
+    expect(await count("audit_logs", "action = 'consultant.imported'")).toBe(1);
   });
 
   it("tetap sudah ada walau urutan kode berbeda atau pilihannya kini nonaktif", async () => {
@@ -323,6 +324,7 @@ describe("data berubah di antara pemeriksaan dan penyimpanan", () => {
     return createImportConsultants({
       store: {
         loadImportReferences: (list) => store.loadImportReferences(list),
+        recordCheck: (...check) => store.recordCheck(...check),
         createMany: async (entries, actor, at) => {
           await between();
           return store.createMany(entries, actor, at);
@@ -349,7 +351,7 @@ describe("data berubah di antara pemeriksaan dan penyimpanan", () => {
     expect(statuses(results)).toEqual(["ready", "ready", "failed"]);
     expect(await count("consultants")).toBe(0);
     expect(await count("number_sequences")).toBe(0);
-    expect(await count("audit_logs")).toBe(0);
+    expect(await count("audit_logs", "action <> 'consultant.import-checked'")).toBe(0);
   });
 
   it("bentrok yang sudah hilang saat diperiksa ulang tidak dilaporkan berhasil", async () => {
@@ -357,6 +359,7 @@ describe("data berubah di antara pemeriksaan dan penyimpanan", () => {
     const run = createImportConsultants({
       store: {
         loadImportReferences: (list) => store.loadImportReferences(list),
+        recordCheck: (...check) => store.recordCheck(...check),
         createMany: async () => {
           throw new StaleVersionError();
         },
@@ -401,7 +404,177 @@ it("potongan penuh dengan pilihan terbanyak tetap satu batch tulis", async () =>
   const list = rows(CONSULTANT_IMPORT_CHUNK).map((item) => ({ ...item, expertiseCodes: many }));
   const results = await run(operations, { dryRun: false, rows: list });
   expect(new Set(statuses(results))).toEqual(new Set(["imported"]));
-  expect(results.at(-1)?.code).toBe("CIC-K-0020");
+  expect(results.at(-1)?.code).toBe("CIC-K-0010");
   expect(calls).toBe(2);
   expect(written[0]).toBe(0);
+});
+
+describe("konsultan terarsip", () => {
+  beforeEach(async () => {
+    await run([row(1)]);
+    await env.DB.exec("UPDATE consultants SET archived_at = 5");
+  });
+
+  it("data yang sama dilaporkan terarsip, tidak dipulihkan, dan tidak menahan baris lain", async () => {
+    const results = await run([row(1), row(2)]);
+    expect(results.map(({ status, code }) => `${status} ${code}`)).toEqual([
+      "archived CIC-K-0001",
+      "imported CIC-K-0002",
+    ]);
+    expect(await count("consultants", "archived_at = 5")).toBe(1);
+    expect(await count("users", "email = 'orang1@contoh.test' AND status = 'disabled'")).toBe(1);
+  });
+
+  it("data berbeda ditolak dengan alasan yang menyebut arsip", async () => {
+    const [result] = await run([row(1, { name: "Nama Lain" })]);
+    expect(messages(result)).toBe(
+      "email: Sudah menjadi konsultan terarsip dengan data berbeda. Pulihkan lewat rinciannya.",
+    );
+    expect(await count("users", "full_name = 'Orang 1'")).toBe(1);
+  });
+});
+
+describe("catatan pemeriksaan kontak", () => {
+  const checks = async () =>
+    (
+      await env.DB.prepare(
+        "SELECT actor_user_id AS actor, entity_id AS id, metadata_json AS json FROM audit_logs WHERE action = 'consultant.import-checked' ORDER BY id",
+      ).all<{ actor: string; id: string | null; json: string }>()
+    ).results;
+
+  it("satu catatan per permintaan, hanya jumlah, tanpa kontak", async () => {
+    await run([row(1)]);
+    await run([row(1), row(2), row(3, { phoneE164: "+6281200000001" })], true);
+    const all = await checks();
+    expect(all).toEqual([{ actor: "ops", id: null, json: '{"rows":3,"inUse":2}' }]);
+  });
+
+  it("menyimpan yang ditolak atau tidak mengubah apa pun juga tercatat", async () => {
+    await run([row(1)]);
+    await run([row(1)]);
+    await run([row(1, { name: "Nama Lain" })]);
+    expect((await checks()).map(({ json }) => json)).toEqual([
+      '{"rows":1,"inUse":1}',
+      '{"rows":1,"inUse":1}',
+    ]);
+  });
+
+  it("pemeriksaan yang ditolak hak aksesnya tidak menjawab dan tidak dicatat", async () => {
+    const as = actorWith(["consultants.manage", "all"], ["consultants.read", "all"]);
+    expect((await send({ dryRun: true, rows: rows(1) }, { as })).status).toBe(403);
+    expect(await checks()).toEqual([]);
+  });
+
+  it("jawaban ditahan bila catatannya gagal disimpan", async () => {
+    const store = new D1ConsultantImportStore(env.DB, new D1ConsultantRepository(env.DB));
+    const failing = createImportConsultants({
+      store: {
+        loadImportReferences: (list) => store.loadImportReferences(list),
+        createMany: (...input) => store.createMany(...input),
+        recordCheck: async () => {
+          throw new Error("audit gagal");
+        },
+      },
+      newId: () => crypto.randomUUID(),
+      now: () => 1,
+    });
+    await expect(failing(operations, { dryRun: true, rows: rows(1) })).rejects.toThrow("audit");
+  });
+});
+
+describe("ukuran permintaan", () => {
+  const encoder = new TextEncoder();
+  /** Mengalir per 16 KB; `sent` menghitung byte yang benar-benar diminta server. */
+  function stream(total: number) {
+    const state = { sent: 0 };
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (state.sent >= total) return controller.close();
+        const part = encoder.encode(" ".repeat(Math.min(16_384, total - state.sent)));
+        state.sent += part.byteLength;
+        controller.enqueue(part);
+      },
+    });
+    return { state, body };
+  }
+  const post = (
+    body: BodyInit,
+    headers: Record<string, string> = {},
+    as: Actor | null = operations,
+  ) =>
+    createApp({ resolveActor: async () => as }).request(
+      "/api/v1/consultants/import",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": "same-origin",
+          [EXPECTED_ACTOR_HEADER]: "ops",
+          ...headers,
+        },
+        body,
+      },
+      env,
+    );
+  const expectTooLarge = async (response: Response) => {
+    expect(response.status).toBe(413);
+    expect(errorResponseSchema.parse(await response.json()).error).toMatchObject({
+      code: "PAYLOAD_TOO_LARGE",
+      message: "Data yang dikirim terlalu besar.",
+    });
+    await expectNothingSaved();
+  };
+
+  it.each<[string, Record<string, string>]>([
+    ["tanpa Content-Length", {}],
+    ["dengan Content-Length yang terlalu kecil", { "Content-Length": "10" }],
+    ["dengan Content-Length yang bukan angka", { "Content-Length": "banyak" }],
+  ])("aliran besar %s dihentikan sebelum terbaca seluruhnya", async (_, headers) => {
+    const { state, body } = stream(20 * CONSULTANT_IMPORT_MAX_BYTES);
+    await expectTooLarge(await post(body, headers));
+    expect(state.sent).toBeLessThan(2 * CONSULTANT_IMPORT_MAX_BYTES);
+  });
+
+  it("Content-Length yang terlalu besar ditolak tanpa membaca isinya", async () => {
+    const { state, body } = stream(20 * CONSULTANT_IMPORT_MAX_BYTES);
+    await expectTooLarge(await post(body, { "Content-Length": String(10 ** 9) }));
+    expect(state.sent).toBeLessThanOrEqual(16_384);
+  });
+
+  it("login dan izin diperiksa lebih dulu", async () => {
+    const big = " ".repeat(CONSULTANT_IMPORT_MAX_BYTES + 1);
+    expect((await post(big, {}, null)).status).toBe(401);
+    expect((await post(big, {}, actorWith(["consultants.read", "all"]))).status).toBe(403);
+    expect((await post(big, { [EXPECTED_ACTOR_HEADER]: "orang-lain" })).status).toBe(409);
+  });
+
+  it("tepat di batas masih dibaca, satu byte lebih ditolak", async () => {
+    const json = JSON.stringify({ dryRun: true, rows: rows(1) });
+    const padded = (size: number) => json + " ".repeat(size - json.length);
+    expect((await post(padded(CONSULTANT_IMPORT_MAX_BYTES))).status).toBe(200);
+    await expectTooLarge(await post(padded(CONSULTANT_IMPORT_MAX_BYTES + 1)));
+  });
+
+  it("potongan sah terbesar tetap muat", async () => {
+    const wide = (length: number, prefix = "") => prefix + "\u6f22".repeat(length - prefix.length);
+    const codes = (letter: string) =>
+      Array.from({ length: 20 }, (_, index) => wide(100, `${letter}${index}`));
+    const list = Array.from({ length: CONSULTANT_IMPORT_CHUNK }, (_, n) =>
+      row(n, {
+        email: `${"a".repeat(60)}@${`${"b".repeat(59)}.`.repeat(3)}contoh.test`,
+        name: wide(120),
+        nickname: wide(120),
+        classOriginCode: wide(100),
+        cohortCode: wide(100),
+        expertiseCodes: codes("a"),
+        businessSectorCodes: codes("b"),
+        serviceProvinceCodes: Array.from({ length: 38 }, (_, index) => String(11 + index)),
+        currentActivity: "\u0001".repeat(498).padStart(499, "x").padEnd(500, "x"),
+      }),
+    );
+    const json = JSON.stringify({ dryRun: true, rows: list });
+    expect(encoder.encode(json).byteLength).toBeLessThan(CONSULTANT_IMPORT_MAX_BYTES);
+    // Kodenya tidak ada, jadi gagal per baris; yang diuji adalah permintaannya diterima.
+    expect((await post(json)).status).toBe(200);
+  });
 });

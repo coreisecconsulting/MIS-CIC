@@ -23,7 +23,15 @@ export interface ConsultantImportStore {
    * tersimpan atau tidak ada. Gagal dengan StaleVersionError bila datanya berubah sejak diperiksa.
    */
   createMany(entries: readonly ImportEntry[], actor: Actor, at: number): Promise<string[]>;
+  /** Satu catatan per permintaan yang hanya memeriksa: jumlah saja, tanpa email atau WA. */
+  recordCheck(check: ImportCheckAudit, actor: Actor, at: number): Promise<void>;
 }
+
+export type ImportCheckAudit = {
+  rows: number;
+  /** Baris yang email atau WA-nya diketahui sudah dipakai sebuah akun. */
+  inUse: number;
+};
 
 type Dependencies = { store: ConsultantImportStore; newId: () => string; now: () => number };
 
@@ -32,7 +40,23 @@ export function createImportConsultants({ store, newId, now }: Dependencies) {
   const check = async (rows: readonly ConsultantImportRow[]) => {
     const references = await store.loadImportReferences(rows);
     const earlier = new Set<string>();
-    return rows.map((row) => checkImportRow(row, normalizeEmail(row.email), references, earlier));
+    return rows.map((row) => {
+      const email = normalizeEmail(row.email);
+      return {
+        ...checkImportRow(row, email, references, earlier),
+        inUse: references.accounts.has(email) || references.phones.has(row.phoneE164),
+      };
+    });
+  };
+
+  /**
+   * Jawaban pemeriksaan memberi tahu kontak mana yang sudah dipakai, jadi dicatat dulu sebelum
+   * dikirim. Permintaan yang menyimpan sudah punya catatannya sendiri di batch yang sama.
+   */
+  const recorded = async (checked: Awaited<ReturnType<typeof check>>, actor: Actor) => {
+    const inUse = checked.filter((row) => row.inUse).length;
+    await store.recordCheck({ rows: checked.length, inUse }, actor, now());
+    return checked.map(({ result }) => result);
   };
 
   return async (
@@ -42,9 +66,9 @@ export function createImportConsultants({ store, newId, now }: Dependencies) {
     assertManagesAll(actor);
     assertWritesPrivate(actor);
     const checked = await check(rows);
-    const results = checked.map(({ result }) => result);
     // Satu baris yang gagal menahan seluruh potongan; baris lain tetap berstatus "ready".
-    if (dryRun || results.some(({ status }) => status === "failed")) return results;
+    if (dryRun || checked.some(({ result }) => result.status === "failed"))
+      return recorded(checked, actor);
 
     const entries = checked.flatMap(({ draft }, index): ImportEntry[] => {
       const row = rows[index];
@@ -54,7 +78,7 @@ export function createImportConsultants({ store, newId, now }: Dependencies) {
         { draft: { ...draft, id: newId() }, account: { id: newId(), name, email, phoneE164 } },
       ];
     });
-    if (entries.length === 0) return results;
+    if (entries.length === 0) return recorded(checked, actor);
 
     let codes: string[];
     try {
@@ -62,12 +86,12 @@ export function createImportConsultants({ store, newId, now }: Dependencies) {
     } catch (error) {
       if (!(error instanceof StaleVersionError)) throw error;
       // Orang lain menyimpan bersamaan. Pemeriksaan ulang menunjukkan baris mana yang bentrok.
-      const again = (await check(rows)).map(({ result }) => result);
-      if (again.some(({ status }) => status !== "ready")) return again;
+      const again = await check(rows);
+      if (again.some(({ result }) => result.status !== "ready")) return recorded(again, actor);
       throw error;
     }
     let next = 0;
-    return results.map((result) =>
+    return checked.map(({ result }) =>
       result.status === "ready"
         ? { status: "imported", code: codes[next++] ?? null, issues: [] }
         : result,
