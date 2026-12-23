@@ -22,7 +22,7 @@ const profile = {
   expertiseIds: ["skill"],
   serviceProvinceCodes: ["32"],
 };
-const contact = { email: "contoh@example.test", phoneE164: `62${"8".padEnd(11, "0")}` };
+const contact = { email: "contoh@example.test", phoneE164: "+6281200000000" };
 const input = { ...profile, ...contact, name: "Nama Contoh" };
 
 describe("kontrak profil konsultan", () => {

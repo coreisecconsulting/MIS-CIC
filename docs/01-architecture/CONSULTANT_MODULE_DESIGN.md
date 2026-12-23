@@ -47,7 +47,8 @@ File spesifikasi asli tidak ada di repository. Kebutuhan di bawah berasal dari R
 - **Aktivasi:** hanya lewat Pengguna dengan izin `users.manage`, yang saat ini hanya dimiliki Super Admin. Sebelum aktif, orangnya tidak bisa login, dan Tim Pusat tetap bisa mengelola profilnya. Sesudah aktif, ia memakai profil sendiri (scope `own`).
 - **Akun nonaktif ditolak di semua jalur:** login Google ("akun-nonaktif"), login lokal (hanya daftar akun aktif), dan sesi yang sudah ada (pencarian sesi mensyaratkan `users.status = active`). Arsitektur sesi (token acak, cookie `HttpOnly`) tidak berubah.
 - **Tautan tidak bisa dilepas:** profil adalah orangnya. Ganti email lewat Pengguna. Penggabungan dua akun tidak didukung.
-- **Duplikat dicegah:** `users.email_normalized` unik, `consultants.user_id` unik, dan WA diperiksa aplikasi (tidak ada index unik pada `phone_e164`, dan menambahnya mengubah tabel identity).
+- **Duplikat dicegah oleh database:** `users.email_normalized` unik (semua akun, termasuk member), `ux_users_internal_phone` unik untuk WA akun internal (sudah ada sejak migration 0002), dan `consultants.user_id` unik. Bentrokan dijawab per isian ("Email ini sudah dipakai akun lain.", "Nomor WA ini sudah dipakai akun lain.") tanpa menyebut akun pemiliknya, dan seluruh batch batal.
+- **Format WA (disetujui 23 Desember 2026):** E.164 internasional dengan tanda +, misalnya `+6281234567890`. Satu aturan di `packages/contracts/src/phone.ts` (`phoneE164Schema`) dipakai semua isian: spasi, tanda hubung, titik, dan kurung dibuang; kode negara apa pun diterima; nomor lokal seperti `0812…` ditolak, bukan ditebak negaranya. Tidak ada data WA lama, jadi tidak perlu migration perubahan format.
 
 Pilihan yang ditolak saat diputuskan: `user_id` boleh kosong dengan nama, email, dan WA disalin ke profil (dua sumber kebenaran); `user_id` boleh kosong tanpa kontak (impor kehilangan email dan WA).
 

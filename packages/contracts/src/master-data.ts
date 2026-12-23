@@ -2,7 +2,7 @@ import { z } from "zod";
 import { listQuerySchema, pageSchema } from "./list";
 
 /** Kelompok pilihan yang bisa diatur dari layar Kategori & Pilihan. */
-export const optionSetSchema = z.enum(["expertise", "business_sector", "batch"]);
+export const optionSetSchema = z.enum(["expertise", "business_sector", "batch", "class_origin"]);
 export type OptionSet = z.infer<typeof optionSetSchema>;
 
 export const optionSchema = z.object({

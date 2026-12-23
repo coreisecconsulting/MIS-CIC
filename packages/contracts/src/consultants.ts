@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { listQuerySchema, pageSchema } from "./list";
+import { phoneE164Schema } from "./phone";
 import { cityCodeSchema, provinceCodeSchema } from "./regions";
 import { createUserSchema } from "./users";
 
@@ -7,10 +8,7 @@ const id = z.string().trim().min(1).max(100);
 const version = z.number().int().positive();
 const nickname = z.string().trim().min(1).max(120);
 const gender = z.enum(["male", "female"]);
-const phone = z
-  .string()
-  .trim()
-  .regex(/^62[0-9]{8,13}$/, "Gunakan nomor WA dengan awalan 62.");
+const phone = phoneE164Schema;
 const activity = z.string().trim().max(500).nullable();
 const notes = z.string().trim().max(2000).nullable();
 const meeting = z
@@ -25,8 +23,15 @@ const selection = {
   cityCode: cityCodeSchema,
   classOriginOptionId: id,
   cohortOptionId: id,
-  expertiseIds: z.array(id).min(1, "Pilih minimal satu expertise.").refine(unique, duplicate),
-  businessSectorIds: z.array(id).refine(unique, duplicate),
+  expertiseIds: z
+    .array(id)
+    .min(1, "Pilih minimal satu expertise.")
+    .max(20, "Pilih paling banyak 20 expertise.")
+    .refine(unique, duplicate),
+  businessSectorIds: z
+    .array(id)
+    .max(20, "Pilih paling banyak 20 bidang keahlian.")
+    .refine(unique, duplicate),
   serviceProvinceCodes: z
     .array(provinceCodeSchema)
     .min(1, "Pilih minimal satu wilayah tugas.")

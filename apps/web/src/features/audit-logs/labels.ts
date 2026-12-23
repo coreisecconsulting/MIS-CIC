@@ -10,11 +10,14 @@ export const actionLabels: Record<AuditAction, string> = {
   "master-option.created": "Pilihan ditambahkan",
   "master-option.updated": "Pilihan diubah",
   "master-option.reordered": "Urutan pilihan diubah",
+  "consultant.created": "Profil konsultan dibuat",
+  "consultant.linked": "Profil konsultan ditautkan ke akun",
 };
 
 const targetLabels: Record<string, string> = {
   user: "Pengguna",
   "master-option": "Pilihan",
+  consultant: "Konsultan",
 };
 
 export const actionLabel = (action: string) =>

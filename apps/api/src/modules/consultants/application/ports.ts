@@ -1,4 +1,5 @@
 import type { ConsultantListQuery, ConsultantSummary, Page } from "@cic/contracts";
+import type { Actor } from "../../../kernel/actor";
 import type { AccountCandidate, Consultant } from "../domain/consultant";
 import type { ConsultantReferences, ConsultantSelection } from "../domain/selection";
 
@@ -17,4 +18,38 @@ export interface ConsultantListReader {
     query: ConsultantListQuery,
     scope: { searchContacts: boolean },
   ): Promise<Page<ConsultantSummary>>;
+}
+
+/** Data profil yang disimpan; kode, akun, dan waktu diisi saat penyimpanan. */
+export type ConsultantDraft = Omit<
+  Consultant,
+  | "code"
+  | "userId"
+  | "availabilityConfirmedAt"
+  | "availabilityPromptedAt"
+  | "archivedAt"
+  | "createdAt"
+  | "updatedAt"
+  | "version"
+>;
+
+/** Akun baru yang nonaktif, atau akun internal lama yang dipilih eksplisit. Tidak pernah dari email. */
+export type AccountChoice =
+  | {
+      kind: "new";
+      account: { id: string; name: string; email: string; phoneE164: string | null };
+    }
+  | { kind: "existing"; userId: string; userVersion: number };
+
+export interface ConsultantWriter {
+  /**
+   * Akun (baru atau tautan), peran Konsultan, nomor kode, profil, pilihan, wilayah tugas, dan
+   * audit dalam satu batch: semuanya tersimpan atau tidak ada yang tersimpan.
+   */
+  create(
+    draft: ConsultantDraft,
+    choice: AccountChoice,
+    actor: Actor,
+    at: number,
+  ): Promise<{ code: string; userId: string }>;
 }
