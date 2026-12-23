@@ -1,6 +1,6 @@
 # Daftar Periksa Deploy Development
 
-**Tanggal:** 23 Desember 2026 · **Status:** **DITAHAN.** Jangan mulai Bagian B sebelum semua syarat di Bagian A terpenuhi.
+**Diperbarui:** 24 Desember 2026 · **Status:** kode siap; **menunggu persetujuan dan langkah pemilik**. Bagian B boleh dikerjakan sekarang karena tidak memasang apa pun. Bagian D baru boleh sesudah Bagian A lengkap.
 
 Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yaitu tempat uji coba di internet. Isinya data fiktif, bukan data orang sungguhan. Production tidak dibahas di sini. Alasan dan rancangannya ada di [DEPLOYMENT_STRATEGY](DEPLOYMENT_STRATEGY.md).
 
@@ -14,13 +14,32 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 
 **Aturan rahasia:** kata sandi, token, *client secret*, dan kode cadangan tidak pernah dikirim lewat chat, email, atau tangkapan layar. Tempel langsung di kolom yang disebutkan.
 
+## Langkah tersisa
+
+| # | Langkah | Siapa | Rincian |
+|---|---|---|---|
+| 1 | Konfirmasi tertulis: repository memang sengaja **publik**, atau dijadikan privat | 🟩 | A |
+| 2 | Setujui deploy development secara tertulis, termasuk migration `0001`–`0006` ke D1 development | 🟩 | A |
+| 3 | Putuskan Workers Builds pada `mis-cic` | 🟦 | H |
+| 4 | Buat database `core-isec-dev`, lalu kirim **Database ID**-nya | 🟦 | B2 |
+| 5 | Periksa izin token Cloudflare tanpa membuka isinya | 🟦 | B3 |
+| 6 | Batasi Environment `development`, betulkan `DEVELOPMENT_URL`, pindahkan `DEPLOY_DEVELOPMENT` | 🟦 | B4 |
+| 7 | Siapkan login Google dan simpan kedua nilainya di pengelola kata sandi | 🟦 | B5 |
+| 8 | Siapkan PR berisi Database ID | 🟨 sesudah 4 | C |
+| 9 | Tinjau PR itu, nyalakan deploy, lalu gabungkan | 🟩 🟦 sesudah 1–8 | D |
+| 10 | Pasang secret Google dan buat Super Admin pertama | 🟦 | D3–D5 |
+| 11 | Jalankan [rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) | semua | E |
+
+Langkah 3 sampai 7 tidak saling menunggu. Akun GitHub yang dipakai Claude bukan admin, dan Claude tidak punya akses ke dashboard Cloudflare atau Google.
+
 ## A. Syarat sebelum mulai
 
 - [x] 🟩 **Tinjauan ulang keamanan independen menjawab GO**, dan hasilnya dicatat di GitHub. *Rangkaian temuan dari PR #34, #38, dan #40 ditutup PR #43 dengan [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/43#issuecomment-7996778822) pada 23 Desember 2026.*
-- [ ] 🟩 **Ekspor (T6) dan impor (T7) dijawab GO oleh tinjauan dari sesi baru.** *Keduanya sudah ada di `main` (PR #52), tetapi tinjauan [PR #50](https://github.com/coreisecconsulting/MIS-CIC/pull/50#issuecomment-8000239746) dan [PR #51](https://github.com/coreisecconsulting/MIS-CIC/pull/51#issuecomment-8000240765) menjawab NO-GO per 23 Desember 2026.*
+- [x] 🟩 **Ekspor (T6) dan impor (T7) dijawab GO** dan diterima pemilik proyek 24 Desember 2026, untuk rilis development saja: [PR #53](https://github.com/coreisecconsulting/MIS-CIC/pull/53#issuecomment-8006654848), [PR #54](https://github.com/coreisecconsulting/MIS-CIC/pull/54#issuecomment-8006655849). *Selesai sesudah kodenya digabung. Bukan tinjauan eksternal dan bukan persetujuan production.*
 - [ ] 🟦 **Integrasi Cloudflare Workers Builds dimatikan** untuk Worker `mis-cic`, supaya GitHub Actions menjadi satu-satunya jalan deploy. Integrasi itu berjalan di setiap Pull Request dan saat ini gagal.
 - [ ] 🟩 Pemilik proyek menyetujui deploy development secara tertulis.
-- [ ] 🟩 Pemilik proyek memastikan repository memang sengaja **publik**. Saat ini siapa pun bisa membaca kode dan dokumennya.
+- [ ] 🟩 Pemilik proyek memastikan repository memang sengaja **publik**. Saat ini siapa pun bisa membaca kode, dokumen, dan catatan celah keamanan yang sudah diperbaiki. **Belum dikonfirmasi.**
+- [ ] 🟩 Pemilik proyek tahu bahwa halaman depan development bisa dibuka siapa pun dan bisa muncul di mesin pencari. Dashboard sudah bertanda jangan diindeks, halaman depan belum. Bila tidak diinginkan, minta Claude menyiapkan perubahan kecil lebih dulu.
 - [ ] 🟦 Punya komputer dan sudah siap dengan akun yang akan dipakai seterusnya. Sebaiknya email lembaga.
 
 ## B. Persiapan akun
@@ -51,21 +70,21 @@ Token adalah kunci yang dipakai GitHub untuk memasang aplikasi ke Cloudflare.
 2. Pilih templat **Edit Cloudflare Workers**, lalu tambahkan izin **D1: Edit**. Batasi hanya untuk akun ini. Beri masa berlaku bila tersedia, dan catat tanggalnya.
 3. Token hanya tampil sekali. Biarkan halamannya terbuka, lalu langsung kerjakan B4.
 
+**Tokennya sudah ada di GitHub (23 Desember 2026), jadi cukup diperiksa:** di **Manage Account → Account API Tokens** (atau **My Profile → API Tokens** bila dibuat di sana), buka token itu dan lihat ringkasannya. Yang harus ada: **Account · Workers Scripts · Edit** dan **Account · D1 · Edit**, hanya untuk akun ini, dan belum kedaluwarsa. Isi tokennya tidak ditampilkan lagi dan tidak perlu dibuka. Bila izinnya kurang, ubah izinnya di sana; nilai tokennya tetap sama. Bila ragu token yang mana, buat baru dan ganti secret di GitHub.
+
 ### B4. GitHub 🟦
 
 Butuh peran **admin** di repository. Akun yang dipakai pengembangan sehari-hari bukan admin, jadi bagian ini dikerjakan pemegang akun pemilik repository.
 
-1. Buka repository, lalu **Settings → Environments → New environment**. Nama harus persis `development`.
-2. Di **Deployment branches**, pilih hanya branch `development`.
-3. Di Environment itu, isi:
+Environment `development` dan kedua secret-nya sudah ada. Yang perlu dibetulkan:
 
-| Jenis | Nama persis | Isi |
-|---|---|---|
-| Secret | `CLOUDFLARE_API_TOKEN` | Token dari B3 |
-| Secret | `CLOUDFLARE_ACCOUNT_ID` | Account ID dari B1 |
-| Variable | `DEVELOPMENT_URL` | Persis `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev`. Tanpa `https://` uji otomatis selalu gagal |
-
-   - [ ] Ketiganya terisi dengan benar. **Jangan** membuat `DEPLOY_DEVELOPMENT` dulu; itu sakelar deploy, dan letaknya di tingkat repository, bukan di Environment.
+1. Buka repository, lalu **Settings → Environments → development**.
+2. Di **Deployment branches and tags**, pilih **Selected branches and tags → Add deployment branch or tag rule**, ketik `development`, lalu simpan.
+3. Di **Environment variables**, ubah `DEVELOPMENT_URL` menjadi persis `https://core-isec-dashboard-dev.coreisec-consulting.workers.dev`. Tanpa `https://` uji otomatis selalu gagal.
+4. Masih di Environment itu, hapus variable `DEPLOY_DEVELOPMENT`. Di sana ia tidak berpengaruh dan bisa menyesatkan.
+5. Buka **Settings → Secrets and variables → Actions → tab Variables → New repository variable**. Nama `DEPLOY_DEVELOPMENT`, isi `false`. Ini sakelar deploy yang sebenarnya; biarkan `false` sampai Bagian D.
+6. Kembali ke **Settings → Environments**, lalu hapus Environment bernama `CLOUDFLARE_ACCOUNT_ID`. Isinya kosong dan tidak dipakai. Jangan tertukar dengan secret bernama sama di dalam `development`.
+   - [ ] Selesai. Claude bisa memeriksa langkah 2 sampai 6 dari GitHub tanpa melihat isi secret.
 
 ### B5. Login Google 🟦
 
@@ -85,7 +104,7 @@ Butuh peran **admin** di repository. Akun yang dipakai pengembangan sehari-hari 
 
 Lakukan saat pemilik akun dan pemilik proyek sama-sama bisa dihubungi.
 
-1. - [ ] 🟦 Di GitHub, buka **Settings → Secrets and variables → Actions → Variables**. Buat variable tingkat **repository** `DEPLOY_DEVELOPMENT` dengan isi `true`. Mulai saat ini, setiap penggabungan ke `development` memasang aplikasi dan menjalankan migration.
+1. - [ ] 🟦 Di GitHub, buka **Settings → Secrets and variables → Actions → Variables**. Ubah variable tingkat **repository** `DEPLOY_DEVELOPMENT` menjadi `true`. Mulai saat ini, setiap penggabungan ke `development` memasang aplikasi dan menjalankan migration.
 2. - [ ] 🟩 Gabungkan PR dari Bagian C. Di tab **Actions**, tunggu "Deploy ke development" berwarna hijau. Urutannya: build, migration `0001`–`0006`, pasang aplikasi, lalu uji otomatis.
 3. - [ ] 🟦 Di Cloudflare, buka **Workers & Pages → core-isec-dashboard-dev → Settings → Variables and Secrets**. Tambahkan dua nilai berjenis **Secret** sekaligus, lalu simpan satu kali: `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET`.
    - Bila hanya satu yang terisi, API aplikasi akan gagal.
@@ -97,21 +116,13 @@ Lakukan saat pemilik akun dan pemilik proyek sama-sama bisa dihubungi.
    ```
 
 5. - [ ] 🟦 Di Cloudflare, buka **D1 → core-isec-dev → Console**, tempel teks itu, lalu jalankan **satu kali**.
+6. - [ ] 🟦 Kembalikan `DEPLOY_DEVELOPMENT` menjadi `false`. Dengan begitu penggabungan berikutnya tidak langsung memasang versi baru atau menjalankan migration sebelum disetujui.
 
 ## E. Pemeriksaan sesudah deploy
 
 **Otomatis** (bagian dari D2): halaman depan, dashboard, halaman tidak ditemukan, kesehatan API dan database, serta penolakan tanpa login.
 
-**Manual** 🟩, dengan data fiktif:
-
-- [ ] Halaman masuk hanya menampilkan **Masuk dengan Google**. **Tidak ada daftar "Akun contoh"**. Bila ada, langsung lakukan Bagian F.
-- [ ] Super Admin bisa masuk. Akun Google yang tidak terdaftar ditolak.
-- [ ] **Kategori & Pilihan**: isi minimal satu Asal kelas, Angkatan, dan Expertise. Tanpa ini konsultan tidak bisa ditambah.
-- [ ] **Konsultan**: tambah satu konsultan fiktif. Provinsi dan kota muncul (migration `0004`), dan kodenya `CIC-K-0001` (`0006`).
-- [ ] **Riwayat Aktivitas** menampilkan kejadian tadi (`0005`).
-- [ ] **Pengguna**: konsultan baru berstatus Nonaktif. Pengguna QA melihat konsultan itu tanpa email, WA, dan catatan.
-- [ ] Tampilan rapi di HP, dan **Keluar** berfungsi.
-- [ ] 🟨 Claude memeriksa log GitHub Actions dan menjalankan `pnpm smoke <alamat>` sekali lagi.
+**Manual:** ikuti [DEVELOPMENT_VERIFICATION_PLAN](DEVELOPMENT_VERIFICATION_PLAN.md), dengan data fiktif. Bila halaman masuk menampilkan daftar "Akun contoh", langsung lakukan Bagian F.
 
 ## F. Bila ada masalah
 
@@ -132,6 +143,8 @@ Lakukan saat pemilik akun dan pemilik proyek sama-sama bisa dihubungi.
 
 ## G. Hasil pemeriksaan kesiapan, 23 Desember 2026
 
+Catatan saat itu; status terbaru ada di Bagian H.
+
 Hanya memeriksa yang berubah sejak penilaian 2B.5D (commit `aebaf8a`).
 
 | Hal | Hasil |
@@ -149,7 +162,7 @@ Hanya memeriksa yang berubah sejak penilaian 2B.5D (commit `aebaf8a`).
 
 Sumber: [batas D1](https://developers.cloudflare.com/d1/platform/limits/), [penegakan kuota D1](https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/), [token untuk GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [izin Workers](https://developers.cloudflare.com/workers/authorization/workers/), [pengguna uji Google](https://support.google.com/cloud/answer/15549945?hl=en), [Environment GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 
-## H. Status konfigurasi, 23 Desember 2026 malam
+## H. Status konfigurasi, diperiksa ulang 24 Desember 2026
 
 Menggantikan baris GitHub di Bagian G. "Terkonfirmasi" berarti dibaca langsung dari GitHub atau alamat publik. "Tidak bisa diperiksa" berarti hanya terlihat di dashboard pemilik akun, **bukan** berarti belum ada.
 
@@ -167,8 +180,8 @@ Menggantikan baris GitHub di Bagian G. "Terkonfirmasi" berarti dibaca langsung d
 | `database_id` di `wrangler.jsonc` | **Terkonfirmasi belum diisi** | Masih `BELUM_DIBUAT` |
 | Database D1 `core-isec-dev` | Tidak bisa diperiksa | |
 | Client Google OAuth | Tidak bisa diperiksa | Secret-nya baru bisa dipasang setelah Worker ada (D3) |
-| Keamanan ekspor konsultan (T6) | **Menahan deploy** | Tinjauan PR #50 NO-GO. Perbaikan di `fix/consultant-export-security-round2`, menunggu tinjauan dari sesi baru ([catatan](../03-security/REVIEW_HANDOVER_T6.md)) |
-| Impor konsultan (T7) | **Menahan deploy** | Tulis massal; menunggu tinjauan independen. Ukur CPU dan jumlah query satu potongan di development |
+| Kode yang akan dipasang | Terkonfirmasi | `development` `a38f0f8` dan `main` `6d23ade` berisi kode yang sama; CI hijau, deploy dilewati karena sakelarnya mati |
+| Repository | Terkonfirmasi **publik** | Persetujuannya belum tercatat |
 
 **Nama Worker:** aplikasi memakai `core-isec-dashboard-dev` sesuai `wrangler.jsonc` dan rancangan pemisahan lingkungan. `mis-cic` tidak diganti menjadi aplikasi, karena namanya tidak menunjukkan lingkungannya.
 
