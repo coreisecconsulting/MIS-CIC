@@ -1,6 +1,6 @@
 # Desain Modul Konsultan (Phase 3)
 
-**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). Belum ada kode atau migration yang dibuat.
+**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). T1 (fondasi) dan T2 (buat, tautkan, rincian) sudah dibuat; T3–T7 belum.
 
 **Sumber:** REQUIREMENTS_ANALYSIS (FR-CON-01–06, BR-03, BR-04, BR-06, BR-15), DATA_DICTIONARY, DATABASE_DESIGN, MODULE_BOUNDARIES, AUTHORIZATION_MATRIX, PROTOTYPE_ANALYSIS (C-03–C-06, K-02), prototipe privat (`konsultan()`), OPEN_QUESTIONS, serta kode `identity`, `master-data`, dan data wilayah C1.
 
@@ -56,6 +56,15 @@ Pilihan yang ditolak saat diputuskan: `user_id` boleh kosong dengan nama, email,
 
 `CIC-K-0001` dari `number_sequences` scope `consultant`, dinaikkan dalam batch yang sama dengan insert (DATABASE_DESIGN bagian 5). Batch yang gagal tidak memakai nomor. Tidak bisa diubah dan tidak dipakai ulang.
 
+**Constraint kode belum lengkap (temuan LOW, 23 Desember 2026).** `CHECK (code GLOB 'CIC-K-[0-9][0-9][0-9][0-9]*')` di migration `0006` hanya memeriksa empat angka pertama. Di SQLite, `*` cocok dengan teks apa pun, jadi `CIC-K-0001abc`, `CIC-K-0000`, dan `CIC-K-00001` lolos.
+
+- **Risiko rendah:** kode hanya ditulis oleh satu pernyataan di `D1ConsultantRepository.create`, dari `number_sequences`, dan tidak pernah berasal dari input. Kode tetap UNIQUE. Kontrak menolak bentuk yang salah saat dibaca layar.
+- **Migration `0006` tidak diubah.** Usulan bila pemilik proyek menghendaki, sebagai migration baru yang tidak membangun ulang tabel dan tidak menyentuh data lama: trigger `BEFORE INSERT` dan `BEFORE UPDATE OF code` yang memanggil `RAISE(ABORT, 'invalid consultant code')` bila salah satu benar:
+  - `substr(NEW.code, 7) GLOB '*[^0-9]*'` (ada selain angka);
+  - `length(NEW.code) > 10 AND substr(NEW.code, 7, 1) = '0'` (nol di depan pada lima angka atau lebih);
+  - `NEW.code = 'CIC-K-0000'`.
+- Sebelum diterapkan, periksa data lama dengan syarat yang sama dan pastikan hasilnya kosong.
+
 ## 5. Daftar pilihan dan wilayah tugas
 
 | Isian | Kelompok | Label di layar | Wajib |
@@ -66,7 +75,7 @@ Pilihan yang ditolak saat diputuskan: `user_id` boleh kosong dengan nama, email,
 | Angkatan | `batch` | "Angkatan" | Ya |
 | Wilayah tugas | `provinces` (C1) | "Wilayah tugas" | Minimal satu; formulir mengisi provinsi domisili lebih dulu |
 
-Hanya pilihan aktif yang bisa dipilih; pilihan yang dinonaktifkan tetap terbaca di profil lama. Provinsi domisili selalu diturunkan dari kode kota, tidak disimpan terpisah. Isi daftar tidak dibuat aplikasi.
+Hanya pilihan aktif yang bisa dipilih; pilihan yang dinonaktifkan tetap terbaca di profil lama. Aturan ini diperiksa dua kali: sebelum menyimpan, untuk pesan per isian, dan di dalam batch penyimpanan, supaya pilihan yang dinonaktifkan di antaranya membatalkan seluruh batch. Provinsi domisili selalu diturunkan dari kode kota, tidak disimpan terpisah. Isi daftar tidak dibuat aplikasi.
 
 ## 6. Status dan ketersediaan
 
@@ -119,9 +128,10 @@ L = lihat, U = ubah, – = tidak dikirim dan tidak di-`SELECT`.
 - Email, WA, dan catatan internal profil lain hanya dikirim bila aktor punya `consultants.read` scope all **dan** `consultants.private.read` scope all. Izin dasar dan scope tetap diperiksa lebih dulu.
 - Akses kolom **tidak pernah** diturunkan dari `consultants.manage` atau `consultants.export`. Memberi ekspor atau hak kelola ke peran lain tidak membuka kolom pribadi.
 - Berlaku di server untuk rincian, daftar, pencarian, filter, dan ekspor. Kolom tanpa izin tidak di-`SELECT`.
-- Hak ubah kontak dan catatan: `consultants.manage` scope all **dan** `consultants.private.read` (tidak bisa mengubah yang tidak bisa dilihat).
+- Hak ubah kontak dan catatan: `consultants.manage` scope all **dan** `consultants.private.read` (tidak bisa mengubah yang tidak bisa dilihat). Aturan ini juga berlaku di server saat membuat profil dengan akun baru, karena isinya memuat kontak (disetujui pemilik proyek 23 Desember 2026). Semua peran yang punya `consultants.manage` scope all saat ini juga punya `consultants.private.read`.
 - Konsultan melihat dan mengubah kontaknya sendiri lewat endpoint profil sendiri (scope own) tanpa `consultants.private.read`, dan tidak pernah menerima catatan internal.
 - Nama, email, dan WA disimpan lewat modul `identity` (bagian 1).
+- **`is_hidden_on_landing` bukan persetujuan publikasi (syarat pemilik proyek, 23 Desember 2026).** Bawaan `false` hanya diterima selama publikasi profil konsultan nonaktif. Nilai `false` berarti "Tim Pusat tidak menyembunyikan", tidak pernah berarti konsultan setuju data pribadinya dipublikasikan. Tidak ada endpoint atau halaman publik yang boleh memakai kolom ini sebagai dasar tampil sebelum Q-04 diputuskan.
 - Test wajib di implementasi: setiap peran pada rincian, daftar, pencarian, dan ekspor; peran dengan ekspor tanpa `consultants.private.read` tidak menerima kolom pribadi; konsultan tidak menerima catatan.
 
 ## 11. Impor dan ekspor CSV
@@ -167,6 +177,7 @@ Koreksi dari usulan sebelumnya: perkiraan "100 baris per 10% kuota tulis" salah.
 | `POST /api/v1/consultants` | manage all | Buat profil beserta akun nonaktif baru |
 | `POST /api/v1/consultants/link` | manage all | Buat profil untuk akun internal yang sudah ada, dipilih eksplisit |
 | `GET /api/v1/consultants/linkable-users?q=` | manage all | Daftar akun internal tanpa profil untuk tindakan tautkan |
+| `GET /api/v1/consultants/form-options` | manage all | Hanya pilihan aktif dari `expertise`, `business_sector`, `batch`, dan `class_origin`, dengan `id`, `set`, dan `label`. Kelompok master data lain tidak dikirim. Disetujui pemilik proyek 23 Desember 2026: `/admin/options` butuh `master-data.manage` yang hanya dimiliki Super Admin, sedangkan Operasional juga membuat profil |
 | `PATCH /api/v1/consultants/:id` | manage all | Ubah, dengan `version`; profil terarsip ditolak |
 | `POST /api/v1/consultants/:id/archive`, `/restore` | manage all | Dengan `version` |
 | `GET`, `PATCH /api/v1/me/consultant-profile` | read own, manage own | Profil sendiri; kolom terbatas |

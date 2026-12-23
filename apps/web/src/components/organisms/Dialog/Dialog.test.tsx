@@ -115,6 +115,18 @@ describe("Dialog", () => {
     );
   });
 
+  it("panel samping punya nama dan tombol Tutup", () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog title="Rincian konsultan" placement="side" onClose={onClose}>
+        <p>Isi</p>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog", { name: "Rincian konsultan" })).toBeTruthy();
+    screen.getByRole("button", { name: "Tutup" }).click();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("menonaktifkan tombol konfirmasi saat sibuk", () => {
     render(
       <ConfirmDialog

@@ -33,7 +33,7 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | `Pagination` | Tidak dibuat | - | - | - | - | Tetap bagian dari `DataTable`; dipisah hanya bila dipakai di luar tabel | - |
 | `FilterBar` | Tidak dibuat | - | - | - | - | `Toolbar`, `SearchInput`, dan `FilterSelect` sudah memenuhi | - |
 | `Dialog`, `ConfirmDialog`, `DialogActions` | Ada | Modal tengah; bottom sheet di HP | Sama | `<dialog>` bawaan browser | Fokus terkunci oleh `showModal`; Esc menutup | `components/Dialog.tsx` | Ada |
-| `DetailDrawer` | Baru | Panel samping dari kanan; bottom sheet di HP | `title`, `onClose`, `children`, `footer?` | Pola yang sama dengan `Dialog` (`<dialog>` dan `showModal`) | Sama dengan `Dialog`; animasi `motion-safe` | `components/DetailDrawer.tsx` | 3 |
+| `DetailDrawer` | Dibuat di T2 sebagai `Dialog placement="side"`, supaya aturan fokus tidak ditulis dua kali | Panel samping dari kanan; bottom sheet di HP | `title`, `onClose`, `children`, `footer?` | Pola yang sama dengan `Dialog` (`<dialog>` dan `showModal`) | Sama dengan `Dialog`; animasi `motion-safe` | `components/DetailDrawer.tsx` | 3 |
 | `toast` (`useToast`) | Lengkapi | Pesan singkat setelah tindakan | Sama | - | `role="status"`. Prototipe 2,8 detik; kode 5 detik. Usulan tetap 5 detik agar sempat terbaca | `components/toast.tsx` | Ada |
 | `ErrorNotice` | Ada | Pesan gagal dengan Coba lagi | Sama | `ApiError` | `role="alert"` | `components/ErrorNotice.tsx` | Ada |
 | `EmptyState` | Baru | Keadaan kosong dengan ajakan tindakan | `message`, `action?` | - | Teks biasa, tanpa ikon sebagai satu-satunya isi | `components/EmptyState.tsx` | 2B |
@@ -104,7 +104,7 @@ Semua prop yang ada tetap berlaku; tambahan bersifat opsional. Halaman yang mema
 **Ditunda dari rencana 2B.2** (disetujui pemilik proyek; belum ada pemakainya; dibuat bersama fitur pertama):
 
 - `DataTable.onRowClick`: dibuat di Phase 3 bersama daftar konsultan. Utamakan link atau tombol yang jelas di dalam baris, misalnya nama sebagai link ke detail, daripada seluruh baris yang bisa diklik, karena barisnya berisi tombol lain.
-- `TextAreaField`: belum ada form yang memakainya.
+- `TextAreaField`: dibuat di Phase 3 T2 untuk catatan internal konsultan.
 - Pemilih ukuran halaman **di halaman** Pengguna serta Kategori & Pilihan: `DataTable` sudah mendukungnya lewat `onPageSizeChange`; menyambungkannya ke `useListParams` termasuk 2B.4. **Selesai di 2B.4A** (bagian 8).
 
 **Test:** 31 test komponen baru di `components/controls.test.tsx` dan `components/display.test.tsx` (30 ditambah 1 test regresi untuk fokus cadangan `Dialog`), ditambah 20 test halaman yang ada.

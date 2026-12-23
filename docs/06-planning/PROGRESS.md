@@ -11,9 +11,29 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
-| 3 sampai 11, dan R | Belum dimulai |
+| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). T3–T7 belum dimulai |
+| 4 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 23 Desember 2026 — Perbaikan keamanan konsultan (tinjauan T1 dan T2)
+
+Tinjauan independen menjawab NO-GO dengan satu HIGH, satu MEDIUM, dan dua LOW. **T3 dan deploy ditahan** sampai tinjauan ulang selesai. Branch `fix/consultant-security-hardening`, tanpa migration, izin, atau dependency baru.
+
+- **HIGH, akun tersembunyi ikut ditautkan: diperbaiki.** Pilihan akun dilepas saat pencarian atau cara pembuatan diganti, dan saat daftar terbaru tidak lagi memuat akun itu dengan versi yang sama. Akun terpilih ditampilkan di dekat tombol Simpan.
+- **MEDIUM, rincian pribadi tertinggal di cache: diperbaiki.** Rinciannya di [SECURITY_ARCHITECTURE](../03-security/SECURITY_ARCHITECTURE.md) bagian 5.
+- **LOW, pilihan berubah sesudah divalidasi: diperbaiki** dengan penjaga di dalam batch yang sama.
+- **LOW, constraint kode konsultan: didokumentasikan**, dengan usulan migration terpisah di [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 4. Migration `0006` tidak diubah.
+- Test regresi baru dijalankan juga pada kode lama: 19 dari 20 gagal di sana. Satu lagi, tentang keluar, memang sudah aman dan dijaga supaya tetap begitu.
+
+### 23 Desember 2026 — T2 buat, tautkan, dan rincian konsultan
+
+- API: `POST /consultants`, `POST /consultants/link`, `GET /consultants/linkable-users`, `GET /consultants/form-options`, `GET /consultants/:id` ([API_STANDARDS](../05-development/API_STANDARDS.md) bagian 11). Memakai domain, port, repository, dan fungsi akun dari T1. Tanpa migration, izin, atau dependency baru.
+- Kolom pribadi (email, WA, link rapat, catatan internal, pilihan landing) hanya di-`SELECT` untuk pemegang `consultants.private.read`. Kontrak rincian ditambah nama asal kelas, bidang keahlian, dan wilayah tugas supaya peran yang hanya membaca tidak perlu daftar pilihan.
+- **Disetujui pemilik proyek (23 Desember 2026):** `form-options` ditambahkan ke desain, hanya pilihan aktif yang dipakai formulir. `/admin/options` hanya untuk Super Admin, jadi Operasional tidak bisa mengisi formulir tanpanya. Membuat profil dengan akun baru juga butuh `consultants.private.read`, karena isinya memuat kontak.
+- Layar: `/app/konsultan` (formulir **+ Konsultan**) dan `/app/konsultan/:id` (panel rincian). Belum ada menu; di komputer lokal ada link sementara di Beranda untuk Super Admin dan Operasional. Menu dan daftar menggantikannya di T3.
+- Data contoh lokal: dua pilihan Asal kelas.
+- Belum ada di formulir: pilihan "disembunyikan dari landing" (bawaan `false` diterima hanya selama publikasi konsultan nonaktif, dan bukan persetujuan publikasi; Q-04 tetap terbuka), foto (Phase 5), dan perubahan ketersediaan (T4, T5).
 
 ### 23 Desember 2026 — T1 fondasi Modul Konsultan
 
