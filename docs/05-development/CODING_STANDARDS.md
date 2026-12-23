@@ -46,6 +46,7 @@ Interface hanya dibuat di batas luar: database, layanan luar, waktu, dan ID. Jan
 | ForbiddenError | 403 | Tidak punya permission |
 | NotFoundError | 404 | Tidak ada, atau di luar scope |
 | ConflictError | 409 | Versi lama, slot terisi, data ganda |
+| PayloadTooLargeError | 413 | Isi permintaan melewati batas (`platform/http/body-limit.ts`) |
 | BusinessRuleError | 422 | Aturan bisnis menolak |
 | RateLimitedError | 429 | Terlalu sering |
 | ExternalServiceError | 502 | Layanan luar gagal pada operasi yang harus langsung |

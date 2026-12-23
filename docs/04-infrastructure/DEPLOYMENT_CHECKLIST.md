@@ -168,7 +168,7 @@ Menggantikan baris GitHub di Bagian G. "Terkonfirmasi" berarti dibaca langsung d
 | Database D1 `core-isec-dev` | Tidak bisa diperiksa | |
 | Client Google OAuth | Tidak bisa diperiksa | Secret-nya baru bisa dipasang setelah Worker ada (D3) |
 | Keamanan ekspor konsultan (T6) | **Menahan deploy** | Tiga temuan tinjauan PR #47 diperbaiki di PR #50 yang sudah digabung; menunggu tinjauan independen |
-| Impor konsultan (T7) | **Menahan deploy** | Tulis massal; menunggu tinjauan independen. Ukur CPU dan jumlah query satu potongan di development |
+| Impor konsultan (T7) | **Menahan deploy** | Tinjauan PR #51 [NO-GO](https://github.com/coreisecconsulting/MIS-CIC/pull/51#issuecomment-8000240765). Perbaikan di `fix/consultant-import-integrity`, menunggu tinjauan dari sesi baru ([catatan](../03-security/REVIEW_HANDOVER_T7.md)). Ukur CPU satu potongan di development sebelum impor sungguhan |
 
 **Nama Worker:** aplikasi memakai `core-isec-dashboard-dev` sesuai `wrangler.jsonc` dan rancangan pemisahan lingkungan. `mis-cic` tidak diganti menjadi aplikasi, karena namanya tidak menunjukkan lingkungannya.
 

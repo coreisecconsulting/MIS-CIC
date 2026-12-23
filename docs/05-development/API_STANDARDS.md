@@ -35,6 +35,7 @@
 | 400 | Input tidak valid |
 | 401, 403, 404 | Belum login, tidak punya izin, tidak ada atau di luar scope |
 | 409 | Konflik versi, slot, atau data ganda |
+| 413 | Isi permintaan terlalu besar |
 | 422 | Ditolak aturan bisnis |
 | 429 | Terlalu sering |
 | 500, 502 | Kesalahan server, layanan luar gagal |
