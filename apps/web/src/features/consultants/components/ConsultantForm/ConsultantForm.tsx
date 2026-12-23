@@ -1,5 +1,5 @@
 import type { LinkableUser, OptionSet } from "@cic/contracts";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/atoms/Button";
 import { LoadingSkeleton } from "@/components/atoms/Skeleton";
@@ -18,7 +18,12 @@ import { AccountPicker } from "./AccountPicker";
 import { emptyValues, resolver, toPayload, type Values } from "./form-values";
 
 export type Added = { id: string; notice: string };
-type Props = { onClose: () => void; onAdded: (added: Added) => void };
+type Props = {
+  /** Formulir ini menggantikan formulir akun atau izin sebelumnya, yang isinya dibuang. */
+  wasReset: boolean;
+  onClose: () => void;
+  onAdded: (added: Added) => void;
+};
 
 /** Tanpa isi di kelompok ini, formulir tidak mungkin disimpan. */
 const REQUIRED_SETS: [OptionSet, string][] = [
@@ -33,13 +38,22 @@ const withPlaceholder = (label: string, choices: { value: string; label: string 
   ...choices,
 ];
 
-export function ConsultantForm({ onClose, onAdded }: Props) {
+/** Pasang dengan `key` dari `useAuthorizationKey`, supaya isiannya tidak terbawa ke akun lain. */
+export function ConsultantForm({ wasReset, onClose, onAdded }: Props) {
   const options = useFormOptions();
   const provinces = useProvinces();
   const add = useAddConsultant();
   const [problem, setProblem] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
   const [linked, setLinked] = useState<LinkableUser | null>(null);
+  /** False setelah formulir ditutup atau diganti: jawaban yang terlambat diabaikan. */
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   /** Provinsi yang diisikan otomatis ke wilayah tugas, selama belum diubah pengguna. */
   const suggested = useRef("");
   const form = useForm<Values>({ resolver, defaultValues: emptyValues() });
@@ -90,6 +104,7 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
     setEmailTaken(false);
     try {
       const { data } = await add.mutateAsync(toPayload(values));
+      if (!active.current || !add.isCurrent()) return;
       onAdded({
         id: data.id,
         notice:
@@ -98,6 +113,9 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
             : "Profil konsultan dibuat dan ditautkan ke akun yang dipilih.",
       });
     } catch (error) {
+      if (!active.current || !add.isCurrent()) return;
+      // Akses ditolak: akun harus dipilih lagi dari daftar yang baru.
+      if (error instanceof ApiError && [401, 403].includes(error.status)) selectAccount(null);
       // Akun berubah, sudah punya profil, atau tidak ada lagi: pilihan lama tidak dipakai ulang.
       if (
         values.account === "link" &&
@@ -117,6 +135,11 @@ export function ConsultantForm({ onClose, onAdded }: Props) {
 
   return (
     <Dialog title="Konsultan baru" onClose={onClose}>
+      {wasReset && (
+        <p role="status" className="mb-3 rounded-control bg-accent-soft px-3 py-2 text-accent-ink">
+          Akun atau izin yang masuk berubah, jadi formulir dikosongkan. Isi dan pilih akunnya lagi.
+        </p>
+      )}
       {(options.isPending || provinces.isPending) && (
         <LoadingSkeleton label="Memuat formulir…" rows={8} />
       )}

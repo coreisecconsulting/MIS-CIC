@@ -8,11 +8,19 @@ import {
   createdConsultantResponseSchema,
   type LinkConsultant,
   linkableUserListSchema,
+  type MeResponse,
+  meResponseSchema,
   provinceListResponseSchema,
 } from "@cic/contracts";
-import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  type QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useCallback, useSyncExternalStore } from "react";
 import { ApiError, apiGet, apiSend } from "@/lib/api-client";
-import { useMe } from "@/session/session";
 
 const CONSULTANTS = ["consultants"];
 const LIST = [...CONSULTANTS, "list"];
@@ -24,10 +32,32 @@ const LINKABLE = [...CONSULTANTS, "linkable-users"];
  */
 const PRIVATE_DATA = { staleTime: 0, gcTime: 0, meta: { sensitive: true } } as const;
 
-/** Bagian kunci cache: pengguna dan izinnya, supaya data satu akun tidak terbaca akun lain. */
-function useAuthorizationKey(): string | null {
-  const { data: me } = useMe();
-  return me ? JSON.stringify([me.id, [...me.permissions].sort()]) : null;
+const authorizationKeyOf = (me: MeResponse["data"]) =>
+  JSON.stringify([me.id, [...me.permissions].sort()]);
+
+/**
+ * Pengguna dan izinnya. Dipakai di kunci cache dan sebagai `key` formulir, supaya data dan isian
+ * satu akun tidak terbawa ke akun lain, walau izinnya sama persis.
+ *
+ * Dibaca langsung dari cache `/me` (dimuat AppLayout), bukan lewat `useMe`: hasilnya berubah saat
+ * itu juga, dan menjadi null begitu cache dikosongkan saat keluar.
+ */
+export function useAuthorizationKey(): string | null {
+  const client = useQueryClient();
+  const subscribe = useCallback(
+    (notify: () => void) =>
+      // Hanya perubahan `/me`. Query lain juga memberi kabar saat React sedang menggambar.
+      client.getQueryCache().subscribe(({ type, query }) => {
+        if (query.queryKey[0] === "me" && (type === "updated" || type === "removed")) notify();
+      }),
+    [client],
+  );
+  return useSyncExternalStore(subscribe, () => currentAuthorization(client));
+}
+
+function currentAuthorization(client: QueryClient): string | null {
+  const me = client.getQueryData<MeResponse>(["me"]);
+  return me ? authorizationKeyOf(me.data) : null;
 }
 
 /** 404 termasuk, karena data di luar cakupan dijawab sama dengan data yang tidak ada. */
@@ -111,17 +141,22 @@ export function useFormOptions() {
 /** Akun internal yang belum punya profil. Hasilnya paling banyak 20, jadi pencarian mempersempitnya. */
 export function useLinkableUsers(q: string) {
   const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
   return useQuery({
     ...PRIVATE_DATA,
     queryKey: [...LINKABLE, authorization, q],
-    queryFn: ({ signal }) =>
-      apiGet(`/consultants/linkable-users?${new URLSearchParams({ q })}`, linkableUserListSchema, {
-        signal,
-      }),
+    // Tanpa placeholderData: hasil pencarian sebelumnya bisa muncul lagi setelah akses ditolak.
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, () =>
+        apiGet(
+          `/consultants/linkable-users?${new URLSearchParams({ q })}`,
+          linkableUserListSchema,
+          {
+            signal,
+          },
+        ),
+      ),
     select: (response) => response.data,
-    // Hasil lama hanya dipertahankan selama mengetik, tidak saat pengguna atau izin berganti.
-    placeholderData: (previous, query) =>
-      query?.queryKey[LINKABLE.length] === authorization ? previous : undefined,
     enabled: authorization !== null,
   });
 }
@@ -147,19 +182,46 @@ export function useCities(province: string) {
   });
 }
 
-/** Payload dengan `userId` menautkan akun yang dipilih; selain itu membuat akun baru. */
+/**
+ * Payload dengan `userId` menautkan akun yang dipilih; selain itu membuat akun baru.
+ *
+ * Cookie sesi dipakai bersama semua tab, jadi akun bisa berganti di tab lain tanpa diketahui tab
+ * ini. Karena itu `/me` diperiksa sekali tepat sebelum menyimpan, dan isian milik akun sebelumnya
+ * tidak dikirim atas nama akun yang baru.
+ */
 export function useAddConsultant() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: CreateConsultant | LinkConsultant) =>
-      apiSend(
+  const authorization = useAuthorizationKey();
+  const mutation = useMutation({
+    mutationFn: async (input: CreateConsultant | LinkConsultant) => {
+      const me = await apiGet("/me", meResponseSchema);
+      if (authorizationKeyOf(me.data) !== authorization) {
+        // Mengosongkan formulir dan membuang cache pribadi, seperti perubahan akun lainnya.
+        client.setQueryData(["me"], me);
+        throw new ApiError("Akun atau izin Anda berubah. Isi formulir lagi.", 409, "AUTH_CHANGED");
+      }
+      return apiSend(
         "POST",
         "userId" in input ? "/consultants/link" : "/consultants",
         input,
         createdConsultantResponseSchema,
-      ),
+      );
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: LIST }),
-    // Juga saat gagal, supaya versi akun terbaru langsung terlihat.
-    onSettled: () => client.invalidateQueries({ queryKey: LINKABLE }),
+    onError: (error) => {
+      if (isAccessError(error)) void client.invalidateQueries({ queryKey: ["me"], exact: true });
+    },
+    // Juga saat gagal, supaya versi akun terbaru langsung terlihat. Setelah ditolak, daftar lama
+    // dikosongkan dulu dan baru terisi oleh jawaban baru.
+    // Tidak ditunggu, supaya pesannya tidak tertahan oleh pemuatan daftar.
+    onSettled: (_data, error) => {
+      if (isAccessError(error)) void client.resetQueries({ queryKey: LINKABLE });
+      else void client.invalidateQueries({ queryKey: LINKABLE });
+    },
   });
+  return {
+    ...mutation,
+    /** False bila pengguna atau izin sudah berganti atau keluar: jawabannya bukan untuk layar ini. */
+    isCurrent: () => authorization !== null && currentAuthorization(client) === authorization,
+  };
 }
