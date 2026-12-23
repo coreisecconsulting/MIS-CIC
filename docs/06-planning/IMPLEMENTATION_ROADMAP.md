@@ -112,7 +112,7 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Prerequisites | Phase 2; Q-13. |
 | Dependencies (fase) | 2 |
 | Desain | [CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) (C2): modul, migration `0005`, izin, izin per kolom, impor dan ekspor CSV, tugas T1–T7 |
-| Kemajuan (23 Desember 2026) | T1–T5, peran gabungan, dan perbaikan keamanannya sudah di `development`. Sisa: T6 ekspor (fondasi dikerjakan Codex) dan T7 impor. Rinciannya di [PROGRESS](PROGRESS.md) |
+| Kemajuan (23 Desember 2026) | T1–T5, peran gabungan, dan perbaikan keamanannya sudah di `development`. T6 ekspor sudah digabung, tetapi tiga temuan tinjauannya perlu diperbaiki. T7 impor: fondasi pembacaan CSV di PR #49. Rinciannya di [PROGRESS](PROGRESS.md) |
 | Tasks | Komponen DataTable, FilterBar, DetailDrawer, ImportWizard; pembuatan akun bersama profil; adapter penyimpanan foto sementara memakai versi uji. |
 | Deliverables | Modul consultants; komponen tabel bersama. |
 | Acceptance criteria | 500 baris bisa diimpor dengan pratinjau; filter gabungan benar; konsultan hanya melihat profilnya; tampilan 375 px rapi. |

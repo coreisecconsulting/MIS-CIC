@@ -11,10 +11,25 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2 — Authentication, Authorization & Master Data | Sebagian: login, peran, pengguna, dan Kategori & Pilihan selesai di lokal |
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
-| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 digabung (PR #36). T4 digabung (PR #40). T5 digabung (PR #41) dan pemulihan konflik digabung (PR #43); peran gabungan digabung (PR #44). T6 (fondasi ekspor) dikerjakan Codex. T7 belum dimulai |
+| 3 — Modul Konsultan | T1 digabung (PR #30). T2 digabung (PR #32). Perbaikan keamanan digabung (PR #34). T3 digabung (PR #36). T4 digabung (PR #40). T5 digabung (PR #41) dan pemulihan konflik digabung (PR #43); peran gabungan digabung (PR #44). T6 digabung (PR #47) dengan **tiga temuan tinjauan yang belum diperbaiki**. T7: fondasi pembacaan CSV di PR #49; layar dan endpoint belum |
 | 4 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 23 Desember 2026 — T7 impor konsultan
+
+- Tim Pusat bisa mengimpor konsultan dari CSV: periksa dulu, lalu simpan per 20 baris. Setiap baris membuat akun nonaktif, peran, profil, kode, dan audit; satu potongan tersimpan semua atau tidak sama sekali.
+- Mengirim berkas yang sama lagi dilaporkan "sudah ada". Akun lain tidak pernah ditautkan, dan profil lama tidak pernah ditimpa.
+- Tanpa migration, izin, atau dependency baru. **Tulis massal wajib ditinjau pihak independen** sebelum deploy.
+- Perbaikan T6 (PR #50) sudah digabung, tetapi tinjauan independennya belum ada. Penahan deploy tetap berlaku.
+
+### 23 Desember 2026 — T7 fondasi impor CSV (pembacaan dan pemeriksaan)
+
+- Codex kehabisan kuota; Claude menjadi satu-satunya pelaksana sampai ada pemberitahuan.
+- Parser CSV tanpa library dan pemeriksaan per baris di browser: judul kolom, kolom wajib, normalisasi, duplikat email dan WA di dalam berkas, rumus, dan kesalahan khas spreadsheet. Hasilnya terstruktur per baris dan kolom, tanpa memuat isi sel.
+- **Belum ada** layar, endpoint, pembuatan akun, atau penulisan ke database. Itu menunggu temuan T6 diperbaiki dan disetujui.
+- Kode pilihan, wilayah, dan email atau WA yang sudah dipakai akun lain belum diperiksa di sini; itu tugas server.
+- **Penahan deploy:** T6 (PR #47) digabung ke `development` dan `main` dua menit sebelum hasil tinjauannya tercatat, dan hasilnya **NO-GO** ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/47#issuecomment-7999003590)). Tiga temuan sedang: perlindungan formula rusak karena galat encoding, tiket audit bisa dipakai ulang, dan audit tidak mencatat filter serta jumlah baris.
 
 ### 23 Desember 2026 — T5 profil sendiri dan ketersediaan
 
@@ -27,6 +42,15 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - Pembuangan isian saat pengguna berganti memakai pemulihan bersama dari PR #43 (`useConsultantWrite`). Penanganan lokal T5 yang sementara dihapus di branch `fix/consultant-recovery-cleanup`, sesudah PR #44.
 - Ditunda: foto (Phase 5), rekap imbalan (Phase 10), dan apa pun tentang publikasi landing (Q-04).
 - **Peran gabungan (keputusan pemilik proyek):** pengelola yang juga Konsultan mendapat Database Konsultan dan Profil Saya. `/me` mengirim `ownPermissions` untuk menampilkannya; otorisasi server tidak berubah. Diuji untuk konsultan saja, pengelola saja, gabungan, dan member, serta dicoba di browser.
+
+### 23 Desember 2026 — Perbaikan keamanan ekspor konsultan (T6)
+
+> **Penahan deploy tetap ada.** PR #47 digabung sebelum tinjauannya tercatat, dan hasilnya NO-GO ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/47#issuecomment-7999003590)). Perbaikan di branch `fix/consultant-export-security` ditulis oleh peninjaunya sendiri, jadi butuh tinjauan independen dari pihak lain.
+
+- **Formula:** karakter lebar penuh di kode dan test rusak menjadi `?` karena encoding. Kini ditulis sebagai nomor Unicode, dan 13 test gagal pada kode lama.
+- **Audit bisa dihindari:** satu catatan lama bisa dipakai mengambil data lain. Kini setiap ekspor terikat pada satu konteks lewat sidik di catatan auditnya.
+- **Isi audit:** filter, urutan, hak kontak, dan jumlah profil yang cocok kini tercatat, dengan pembedaan antara dimulai dan halaman terakhir terkirim.
+- Tanpa migration, izin, atau dependency baru. Dicoba di Chrome dengan 210 profil fiktif (dua halaman) di 1280 dan 375 px.
 
 ### 23 Desember 2026 — T4 ubah, arsip, dan pulihkan konsultan
 

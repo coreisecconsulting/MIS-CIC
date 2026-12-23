@@ -107,7 +107,7 @@ Hanya pilihan aktif yang bisa dipilih; pilihan yang dinonaktifkan tetap terbaca 
 | `consultants.export` | all | all | all | – | – | – | – |
 | `consultants.private.read` | all | all | all | – | – | – | – |
 
-Definisi peran tidak berubah. Kode memeriksa izin dan scope, tidak memeriksa nama peran. Setiap ekspor dicatat di `audit_logs` (filter yang dipakai dan jumlah baris, tanpa isi data).
+Definisi peran tidak berubah. Kode memeriksa izin dan scope, tidak memeriksa nama peran. Setiap ekspor dicatat di `audit_logs` (filter yang dipakai dan jumlah profil yang cocok, tanpa isi data; bagian 11).
 
 ## 10. Izin per kolom
 
@@ -140,21 +140,39 @@ L = lihat, U = ubah, – = tidak dikirim dan tidak di-`SELECT`.
 Excel ditunda. CSV diolah di browser; Worker hanya memeriksa ulang dan menyimpan.
 
 **Ekspor**
-- `POST /api/v1/consultants/export` mengulang pencarian, filter, dan urutan daftar tanpa nomor atau ukuran halaman UI. Jika klien tidak memberi urutan, gunakan kode. Klien melanjutkan dengan kode baris terakhir dan ID audit dari respons, 200 baris per permintaan. Browser meminta halaman berurutan dan hanya mengunduh bila semua halaman berhasil.
-- Setiap halaman memeriksa `consultants.export` dan `consultants.read` dengan cakupan `all`, termasuk prasyarat aktor yang sama seperti penulisan konsultan lain. Audit `consultant.exported` dicatat sekali pada permintaan pertama, termasuk hasil kosong, tanpa nilai pencarian atau data baris. Halaman lanjutan hanya menerima ID audit ekspor milik aktor yang sama. POST ikut pemeriksaan CSRF.
+- `POST /api/v1/consultants/export` mengulang pencarian, filter, dan urutan daftar, 200 baris per permintaan. Tanpa urutan, dipakai kode. Browser meminta halaman berurutan dan CSV baru tersedia bila semua halaman berhasil.
+- Setiap halaman memeriksa ulang `consultants.export` dan `consultants.read` cakupan `all`, `consultants.private.read` untuk kontak, serta `X-Expected-Actor`. POST ikut pemeriksaan CSRF.
+- **Satu catatan audit hanya membuka satu ekspor.** Permintaan pertama membuat ID ekspor dan kunci acak 256 bit. Server menyimpan sidik SHA-256 dari ID, kunci, pengguna, sesi, hak kontak, pencarian, filter, dan urutan di catatan auditnya. Halaman lanjutan harus menghasilkan sidik yang sama, dari pengguna yang sama, paling lama 15 menit sejak dimulai. Selain itu ditolak 400 dan ekspor harus dimulai lagi. Sidik disimpan di server, bukan tanda tangan di klien, karena pengguna bisa membaca cookie sesinya sendiri dan memalsukan tanda tangan.
+- Mengulang halaman yang sama diizinkan dan tidak menambah catatan.
+- **Arti catatan audit:**
+
+| Kejadian | Kapan | Isi |
+|---|---|---|
+| `consultant.exported` ("Ekspor konsultan dimulai") | Sebelum data halaman pertama dikirim | Apakah email dan WA ikut, filter, urutan, apakah pencarian dipakai (tanpa isinya), `matchedRows`, `singlePage` |
+| `consultant.export-finished` ("Halaman terakhir ekspor konsultan terkirim") | Saat halaman terakhir dari ekspor beberapa halaman dikirim, paling banyak sekali | Tanpa rincian; dihubungkan lewat ID ekspor |
+
+  `matchedRows` adalah jumlah profil yang cocok **saat ekspor dimulai**, bukan jumlah yang terunduh. Server tidak bisa mengetahui apakah berkasnya diunduh atau disalin, jadi hal itu tidak pernah dinyatakan. Isi pencarian tidak dicatat, karena bisa berupa email atau nomor WA.
 - Header CSV dalam urutan: `kode_konsultan`, `email` (opsional), `nama_lengkap`, `wa` (opsional), `panggilan`, `jenis_kelamin`, `kode_kota`, `kode_asal_kelas`, `kode_angkatan`, `tanggal_bergabung`, `kode_expertise`, `kode_bidang_keahlian`, `kode_provinsi_wilayah_tugas`, `aktivitas`. Nilai jamak dipisah titik koma. File memakai UTF-8 BOM, koma, dan CRLF. Link rapat pribadi dan catatan internal tidak ikut.
-- Pengukuran lokal dengan 203 profil sintetis: halaman pertama urut nama dengan kontak, 201 baris SQL termasuk satu penanda lanjutan, memakai 2.814 baris baca D1 dan 5 ms durasi SQL di emulator, dengan 1 parameter dan SQL 1.455 byte. Halaman pertama memakai satu SELECT dan satu INSERT audit, berikutnya satu SELECT dan satu pemeriksaan audit, di luar autentikasi. Pencarian substring dan urutan lintas tabel bisa membaca lebih banyak daripada ukuran halaman. Durasi SQL lokal bukan CPU Worker. Ukur CPU produksi sebelum menaikkan ukuran halaman.
+- Terukur di D1 lokal dengan 500 profil, urut nama, dengan kontak: 2.803 sampai 3.708 baris dibaca per halaman. Ekspor tiga halaman membaca sekitar 9.900 baris dan menulis 10 baris (dua catatan beserta indexnya); ekspor satu halaman menulis 5. Dua atau tiga panggilan D1 per permintaan di luar autentikasi, ditambah satu SHA-256 atas teks pendek. Catatan audit sekitar 0,2 KB. CPU Worker belum diukur di Cloudflare.
 - Ekspor memakai data saat halaman dibaca. Perubahan profil, filter, atau nilai urutan di server selama proses dapat mengubah hasil halaman berikutnya. Untuk hasil yang konsisten, ulangi saat perubahan berhenti. Browser menyimpan potongan CSV sampai unduhan selesai.
 - Email dan WA hanya ikut bila pengekspor juga punya `consultants.private.read` (bagian 10). Catatan internal tidak pernah ada di ekspor CSV standar.
-- Perlindungan formula: sel yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return diberi awalan `'`.
+- Perlindungan formula: sel yang diawali `=`, `+`, `-`, `@`, bentuk lebar penuhnya (U+FF1D, U+FF0B, U+FF0D, U+FF20), atau tanda minus U+2212, juga sesudah spasi, dan sel yang diawali karakter kontrol, diberi awalan `'`. Karakternya ditulis sebagai nomor Unicode di kode. Pratinjau, salinan, dan unduhan memakai teks yang sama.
 
 **Impor**
 - Kolom template: email, nama lengkap, WA, panggilan, jenis kelamin, kode kota, kode asal kelas, kode angkatan, tanggal bergabung, kode expertise, kode bidang keahlian, kode provinsi wilayah tugas, aktivitas. Daftar kode dipisah titik koma. Kolom ini lebih banyak dari prototipe (5 kolom) karena kolom wajib profil harus terisi (Q-35, disetujui).
+- **Pembacaan dan pemeriksaan di browser** di `features/consultants/import/`, dengan bentuk baris di `packages/contracts/src/consultant-import.ts`. Layarnya `components/ConsultantImport`. Judul kolomnya: `email`, `nama_lengkap`, `wa`, `panggilan`, `jenis_kelamin`, `kode_kota`, `kode_asal_kelas`, `kode_angkatan`, `tanggal_bergabung`, `kode_expertise`, `kode_bidang_keahlian`, `kode_provinsi_wilayah_tugas`, `aktivitas`. Kolom `kode_konsultan` dari berkas ekspor diabaikan dan disebutkan; kolom lain ditolak.
+  - Pemisah koma, titik koma (Excel Indonesia), atau tab dikenali dari baris judul. Berkas yang bukan UTF-8, terlalu besar, atau berkutip rusak ditolak seluruhnya.
+  - Rumus dan galat spreadsheet ditolak per sel; awalan `'` dari ekspor dilepas. Tanggal hanya `TAHUN-BULAN-HARI`, karena `01/02/2026` bisa berarti dua tanggal.
+  - Batas 1.000 baris dan 2 juta karakter per berkas adalah batas teknis sementara, bukan keputusan bisnis.
 - Browser: parser RFC 4180 kecil tanpa library, schema zod yang sama dengan API, pratinjau dengan alasan per baris. Baris yang salah tidak dikirim.
 - Server: `POST /api/v1/consultants/import` dengan `dryRun`. Setiap permintaan berisi satu potongan baris (ukuran awal 20, konstanta). Server memeriksa ulang semuanya: format, pilihan aktif dan kelompoknya, kode kota dan provinsi C1, email belum dipakai akun mana pun (impor tidak pernah menautkan akun yang ada), WA belum dipakai, dan duplikat di dalam file. Setiap baris yang masuk membuat akun nonaktif beserta profilnya.
 - **Satu potongan = satu batch** (atomik): berhasil semua atau tidak ada yang tersimpan, dan nomor kode hanya terpakai bila berhasil.
 - **Aman diulang:** baris yang emailnya sudah menjadi profil konsultan dengan data yang sama dilaporkan "sudah ada" dan dilewati, jadi mengirim ulang file yang sama tidak membuat duplikat. Email yang dipakai akun lain tanpa profil gagal dengan alasan "email sudah dipakai akun lain; tautkan lewat formulir".
 - **Gagal sebagian:** hasil per baris adalah "masuk", "sudah ada", atau "gagal: alasan". Potongan yang gagal (misalnya bentrok email karena orang lain menyimpan bersamaan) tidak menyimpan apa pun dan bisa dikirim ulang setelah diperbaiki. Potongan lain tetap tersimpan.
+- **Alur di layar:** pilih berkas, browser memeriksa bentuknya, server memeriksa semua potongan dengan `dryRun`, lalu pengguna menekan "Impor N konsultan". Hanya baris yang lolos yang dikirim. "Hentikan" menunggu potongan yang sedang berjalan. Bila satu baris gagal saat menyimpan, baris lain di potongan itu tetap "siap diimpor" dan bisa dikirim lagi.
+- **Hak akses:** `consultants.manage`, `consultants.read`, dan `consultants.private.read`, semuanya cakupan `all`, serta `X-Expected-Actor`. Berlaku juga untuk `dryRun`, karena jawabannya menyebut email dan WA yang sudah dipakai.
+- **Audit:** setiap profil mencatat `user.created` dan `consultant.created` seperti formulir, ditambah satu `consultant.imported` per potongan dengan jumlah profil. `dryRun` tidak dicatat.
+- **Terukur di D1 lokal**, 20 profil dengan 4 pilihan dan 2 wilayah: 2 batch dan 1 pembacaan kode, sekitar 45 baris ditulis per profil (906 per potongan), 110 sampai 510 baris dibaca saat memeriksa dan sekitar 280 saat menyimpan. 500 orang memakai sekitar 23.000 baris tulis, 23% kuota harian. Batch simpannya berisi 181 pernyataan; dengan pilihan terbanyak lebih banyak lagi. Bahwa satu batch dihitung satu query, dan CPU di bawah 10 ms, **belum dibuktikan di Cloudflare**; ukur di development sebelum impor sungguhan.
 
 **Batas yang belum terbukti (diukur di T6 dan T7)**
 

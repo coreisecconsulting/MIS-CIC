@@ -2,10 +2,35 @@ import type { ConsultantExportRow } from "@cic/contracts";
 
 export const CSV_BOM = "\uFEFF";
 
-/** Lindungi formula, termasuk setelah spasi awal, sebelum escape RFC 4180. */
+/**
+ * Karakter yang membuat aplikasi spreadsheet menjalankan sel sebagai rumus. Ditulis sebagai nomor
+ * Unicode, bukan karakternya, supaya tidak rusak bila berkas ini tersimpan dengan encoding lain.
+ */
+const FORMULA_STARTS: ReadonlySet<number> = new Set([
+  0x3d, // =
+  0x2b, // +
+  0x2d, // -
+  0x40, // @
+  0xff1d, // = lebar penuh
+  0xff0b, // + lebar penuh
+  0xff0d, // - lebar penuh
+  0xff20, // @ lebar penuh
+  0x2212, // tanda minus
+]);
+
+/** Benar bila sel diawali karakter kontrol, atau rumus sesudah spasi di depannya. */
+function startsLikeFormula(text: string): boolean {
+  const first = text.codePointAt(0);
+  if (first === undefined) return false;
+  if (first < 0x20 || first === 0x7f) return true;
+  const visible = text.trimStart().codePointAt(0);
+  return visible !== undefined && FORMULA_STARTS.has(visible);
+}
+
+/** Lindungi formula dengan awalan apostrof, lalu escape RFC 4180. */
 export function csvCell(value: string | null): string {
   const text = value ?? "";
-  const safe = /^[\t\r\n]|^\s*[=+@????-]/u.test(text) ? `'${text}` : text;
+  const safe = startsLikeFormula(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 

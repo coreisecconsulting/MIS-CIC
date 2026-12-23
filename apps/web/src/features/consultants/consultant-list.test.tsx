@@ -238,7 +238,11 @@ describe("ekspor konsultan", () => {
   });
 
   it("memuat halaman berurutan memakai filter dan menghasilkan satu unduhan", async () => {
-    const cursor = { code: "CIC-K-0001", auditId: 1 };
+    const cursor = {
+      code: "CIC-K-0001",
+      exportId: "019b0000-0000-7000-8000-000000000001",
+      key: "k".repeat(43),
+    };
     const objectUrl = vi.fn(() => "blob:csv");
     vi.stubGlobal(
       "URL",
@@ -264,7 +268,7 @@ describe("ekspor konsultan", () => {
               }),
       });
       await userEvent.click(await exportButton());
-      expect(await screen.findByText("Mengekspor?")).toBeTruthy();
+      expect(await screen.findByText("Mengekspor…")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Unduh CSV" })).toBeNull();
       expect(downloads()).toHaveLength(1);
       await act(async () =>

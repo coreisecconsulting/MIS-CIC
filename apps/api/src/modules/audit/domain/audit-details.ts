@@ -42,6 +42,36 @@ const CONSULTANT_FIELDS: Record<string, string> = {
   isHiddenOnLanding: "Landing page",
 };
 
+const EXPORT_SORTS: Record<string, string> = {
+  "code:asc": "Kode",
+  "name:asc": "Nama A\u2013Z",
+  "name:desc": "Nama Z\u2013A",
+  "cohort:asc": "Angkatan",
+  "province:asc": "Provinsi",
+  "createdAt:desc": "Terbaru ditambahkan",
+};
+const EXPORT_AVAILABILITY: Record<string, string> = {
+  available: "Bersedia",
+  unavailable: "Tidak bersedia",
+  all: "Semua ketersediaan",
+};
+const EXPORT_STATUS: Record<string, string> = { active: "Aktif", archived: "Terarsip" };
+
+/** Filter yang dipakai, tanpa isi pencarian: isinya tidak pernah dicatat. */
+function exportFilters(metadata: Record<string, unknown>): string {
+  const filters = (metadata.filters ?? {}) as Record<string, unknown>;
+  return [
+    known(EXPORT_STATUS, filters.status),
+    known(EXPORT_AVAILABILITY, filters.availability),
+    typeof filters.province === "string" ? "satu provinsi" : undefined,
+    typeof filters.classOrigin === "string" ? "satu asal kelas" : undefined,
+    typeof filters.expertise === "string" ? "satu expertise" : undefined,
+    metadata.hasSearch === true ? "dengan pencarian" : undefined,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 function readObject(json: string | null): Record<string, unknown> {
   if (!json) return {};
   try {
@@ -100,6 +130,19 @@ export function auditDetails(
         add("Ketersediaan", metadata.isAvailable ? "Bersedia" : "Tidak bersedia");
       break;
     }
+    case "consultant.imported":
+      if (typeof metadata.created === "number") add("Profil dibuat", String(metadata.created));
+      break;
+    case "consultant.exported":
+      if (typeof metadata.includesContacts === "boolean")
+        add("Email dan WA", metadata.includesContacts ? "Ikut" : "Tidak ikut");
+      if (typeof metadata.matchedRows === "number")
+        add("Profil yang cocok saat dimulai", String(metadata.matchedRows));
+      add("Filter", exportFilters(metadata) || undefined);
+      add("Urutan", known(EXPORT_SORTS, metadata.sort));
+      if (typeof metadata.singlePage === "boolean")
+        add("Pengiriman", metadata.singlePage ? "Satu halaman" : "Beberapa halaman");
+      break;
     case "master-option.created":
       add("Kelompok", known(OPTION_SETS, metadata.set));
       add("Nama", shortText(metadata.label));

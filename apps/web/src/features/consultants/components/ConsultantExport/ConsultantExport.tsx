@@ -9,19 +9,8 @@ import { Button } from "@/components/atoms/Button";
 import { Dialog } from "@/components/organisms/Dialog";
 import { ApiError, apiSend } from "@/lib/api-client";
 import { useConsultantWrite } from "../../api";
+import { downloadCsv } from "../../csv-download";
 import { CSV_BOM, csvHeader, csvRows } from "./csv";
-
-function download(csv: string) {
-  const file = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "konsultan.csv";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
 
 type Result = { message: string; error?: boolean };
 type ExportRun = {
@@ -139,7 +128,7 @@ export function ConsultantExport({ query }: { query: string }) {
           <p className="mb-3 text-sm text-ink-soft">
             Sesuai filter dan urutan daftar saat ekspor dimulai.
           </p>
-          {write.isPending && <p role="status">Mengekspor?</p>}
+          {write.isPending && <p role="status">Mengekspor…</p>}
           {result && (
             <p role={result.error ? "alert" : "status"} className="mb-3 text-sm">
               {result.message}
@@ -165,7 +154,7 @@ export function ConsultantExport({ query }: { query: string }) {
                 <Button
                   onClick={() => {
                     if (!write.isCurrent()) return;
-                    download(csv);
+                    downloadCsv(csv, "konsultan.csv");
                     setResult({ message: "CSV diunduh." });
                   }}
                 >

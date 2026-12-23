@@ -10,6 +10,7 @@ import { ConsultantDetailPanel } from "./components/ConsultantDetail";
 import { ConsultantExport } from "./components/ConsultantExport";
 import { ConsultantFilters, defaultFilters } from "./components/ConsultantFilters";
 import { type Added, ConsultantForm } from "./components/ConsultantForm";
+import { ConsultantImport } from "./components/ConsultantImport";
 import { ConsultantTable } from "./components/ConsultantTable";
 
 /** Filter kosong tidak dikirim: API menolak kode provinsi atau pilihan yang kosong. */
@@ -49,6 +50,7 @@ function ConsultantsScreen() {
             {authorization && can("consultants.export", "all") && (
               <ConsultantExport key={authorization} query={withoutEmpty(query)} />
             )}
+            {authorization && canAdd && <ConsultantImport key={`import ${authorization}`} />}
             {canAdd && (
               <Button onClick={() => setAdding(authorization)}>
                 <Plus aria-hidden="true" className="size-4" />

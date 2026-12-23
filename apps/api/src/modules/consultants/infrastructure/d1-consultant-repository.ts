@@ -100,9 +100,15 @@ export class D1ConsultantRepository implements ConsultantRepository, ConsultantW
     };
   }
 
-  async create(draft: ConsultantDraft, choice: AccountChoice, actor: Actor, at: number) {
+  /** Semua pernyataan untuk satu profil. Dipakai formulir, dan impor untuk banyak profil sekaligus. */
+  addCreate(
+    work: D1UnitOfWork,
+    draft: ConsultantDraft,
+    choice: AccountChoice,
+    actor: Actor,
+    at: number,
+  ): void {
     const userId = choice.kind === "new" ? choice.account.id : choice.userId;
-    const work = new D1UnitOfWork(this.db);
     if (choice.kind === "new") {
       for (const statement of newConsultantAccount(this.db, choice.account, actor, at))
         work.add(statement);
@@ -172,7 +178,11 @@ export class D1ConsultantRepository implements ConsultantRepository, ConsultantW
         at,
       }),
     );
+  }
 
+  async create(draft: ConsultantDraft, choice: AccountChoice, actor: Actor, at: number) {
+    const work = new D1UnitOfWork(this.db);
+    this.addCreate(work, draft, choice, actor, at);
     try {
       await work.commit();
     } catch (error) {
@@ -187,7 +197,10 @@ export class D1ConsultantRepository implements ConsultantRepository, ConsultantW
       .prepare("SELECT code FROM consultants WHERE id = ? LIMIT 1")
       .bind(draft.id)
       .first<{ code: string }>();
-    return { code: saved?.code ?? "", userId };
+    return {
+      code: saved?.code ?? "",
+      userId: choice.kind === "new" ? choice.account.id : choice.userId,
+    };
   }
 
   /** Profil, pilihan, dan wilayah tugas dalam satu batch, tanpa query per baris. */
