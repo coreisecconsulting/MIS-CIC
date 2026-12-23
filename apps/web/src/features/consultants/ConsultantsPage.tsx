@@ -5,7 +5,7 @@ import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { useListParams } from "@/lib/list-params";
 import { useCan } from "@/session/session";
-import { useConsultants } from "./api";
+import { useAuthorizationKey, useConsultants } from "./api";
 import { ConsultantDetailPanel } from "./components/ConsultantDetail";
 import { ConsultantFilters, defaultFilters } from "./components/ConsultantFilters";
 import { type Added, ConsultantForm } from "./components/ConsultantForm";
@@ -23,7 +23,9 @@ export default function ConsultantsPage() {
   const can = useCan();
   const { params, query, update } = useListParams(defaultFilters);
   const consultants = useConsultants(withoutEmpty(query));
-  const [adding, setAdding] = useState(false);
+  const authorization = useAuthorizationKey();
+  /** Pengguna dan izin saat formulir dibuka; null berarti tertutup. */
+  const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<Added | null>(null);
   const seesPrivate = can("consultants.private.read");
   // Formulir berisi kontak, jadi butuh izin kolom juga. API memeriksa hal yang sama.
@@ -37,7 +39,7 @@ export default function ConsultantsPage() {
         description="Alumni AKBS dan kelas CORe ISEC."
         actions={
           canAdd && (
-            <Button onClick={() => setAdding(true)}>
+            <Button onClick={() => setAdding(authorization)}>
               <Plus aria-hidden="true" className="size-4" />
               Konsultan
             </Button>
@@ -52,11 +54,13 @@ export default function ConsultantsPage() {
         onPageChange={(page) => update({ page })}
         onPageSizeChange={(pageSize) => update({ pageSize })}
       />
-      {adding && canAdd && (
+      {adding && authorization && canAdd && (
         <ConsultantForm
-          onClose={() => setAdding(false)}
+          key={authorization}
+          wasReset={adding !== authorization}
+          onClose={() => setAdding(null)}
           onAdded={(result) => {
-            setAdding(false);
+            setAdding(null);
             setAdded(result);
             navigate(detailOf(result.id));
           }}

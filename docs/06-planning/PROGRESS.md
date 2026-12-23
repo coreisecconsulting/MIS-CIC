@@ -16,6 +16,14 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 23 Desember 2026 — Perbaikan pemilih akun (tinjauan ulang PR #34)
+
+Tinjauan ulang independen menjawab **NO-GO** pada `b0fe479` ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/34#issuecomment-7984638526)). Branch `fix/consultant-account-picker-security`, tanpa migration, izin, atau dependency baru. **Deploy tetap ditahan** sampai perbaikan ini ditinjau dan dijawab GO.
+
+- **HIGH, pilihan akun bertahan saat pengguna berganti: diperbaiki.** Formulir dikosongkan saat pengguna atau izin berganti, juga bila izinnya sama. Pergantian di tab lain diketahui lewat satu pemeriksaan `/me` saat menyimpan, tanpa polling.
+- **MEDIUM, daftar akun bertahan setelah ditolak: diperbaiki.** Memakai pembersihan cache yang sama dengan rincian konsultan.
+- 15 test baru; 13 di antaranya gagal pada kode lama, termasuk penautan yang terkirim atas nama pengguna baru. Rinciannya di [SECURITY_ARCHITECTURE](../03-security/SECURITY_ARCHITECTURE.md) bagian 5.
+
 ### 23 Desember 2026 — Persiapan deploy development
 
 - [DEPLOYMENT_CHECKLIST](../04-infrastructure/DEPLOYMENT_CHECKLIST.md): langkah untuk pemilik akun, pemilik proyek, dan Claude, beserta pemulihan dan hasil pemeriksaan sejak 2B.5D.

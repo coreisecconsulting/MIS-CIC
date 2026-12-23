@@ -16,7 +16,7 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 
 ## A. Syarat sebelum mulai
 
-- [ ] 🟩 **Tinjauan ulang keamanan independen PR #34 menjawab GO**, dan hasilnya dicatat di GitHub. *Per 23 Desember 2026 belum ada.*
+- [ ] 🟩 **Tinjauan ulang keamanan independen PR #34 menjawab GO**, dan hasilnya dicatat di GitHub. *Per 23 Desember 2026 hasilnya NO-GO; perbaikannya (`fix/consultant-account-picker-security`) menunggu tinjauan.*
 - [ ] 🟩 Pemilik proyek menyetujui deploy development secara tertulis.
 - [ ] 🟩 Pemilik proyek memastikan repository memang sengaja **publik**. Saat ini siapa pun bisa membaca kode dan dokumennya.
 - [ ] 🟦 Punya komputer dan sudah siap dengan akun yang akan dipakai seterusnya. Sebaiknya email lembaga.

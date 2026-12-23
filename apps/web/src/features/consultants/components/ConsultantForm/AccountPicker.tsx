@@ -16,8 +16,9 @@ type Props = {
  * Akun internal tanpa profil. Pengelola memilih sendiri; tidak ada yang dipilihkan dari email.
  *
  * Akun terpilih selalu ada di daftar yang sedang terlihat. Pilihan dilepas begitu pencarian
- * diubah, atau bila daftar terbaru tidak lagi memuat akun itu dengan versi yang sama, supaya
- * akun yang tidak terlihat tidak pernah ikut tersimpan.
+ * diubah, bila daftar terbaru tidak lagi memuat akun itu dengan versi yang sama, atau bila daftar
+ * gagal dimuat ulang, supaya akun yang tidak terlihat tidak pernah ikut tersimpan. Daftar hanya
+ * tampil dari jawaban terakhir yang berhasil.
  */
 export function AccountPicker({ selected, error, onSelect }: Props) {
   const [q, setQ] = useState("");
@@ -26,13 +27,15 @@ export function AccountPicker({ selected, error, onSelect }: Props) {
   const select = useRef(onSelect);
   select.current = onSelect;
 
-  const listed =
-    !selected ||
-    users.data === undefined ||
-    users.data.some((user) => user.id === selected.id && user.version === selected.version);
+  const listed = users.isSuccess ? users.data : null;
+  const released =
+    selected !== null &&
+    (users.isError ||
+      listed?.some((user) => user.id === selected.id && user.version === selected.version) ===
+        false);
   useEffect(() => {
-    if (!listed) select.current(null);
-  }, [listed]);
+    if (released) select.current(null);
+  }, [released]);
 
   function search(text: string) {
     select.current(null);
@@ -56,22 +59,20 @@ export function AccountPicker({ selected, error, onSelect }: Props) {
       </div>
       {users.isPending && <LoadingSkeleton label="Memuat akun…" />}
       {users.isError && <ErrorNotice error={users.error} onRetry={() => users.refetch()} />}
-      {users.data?.length === 0 && (
+      {listed?.length === 0 && (
         <p className="text-sm text-ink-soft">
           Tidak ada akun internal tanpa profil yang cocok. Untuk orang baru, pilih Buat akun baru.
         </p>
       )}
-      {users.data && users.data.length > 0 && (
+      {listed && listed.length > 0 && (
         <div className="max-h-52 divide-y divide-line overflow-y-auto rounded-control border border-line-strong px-3">
-          {users.data.map((user) => (
+          {listed.map((user) => (
             <label key={user.id} className="flex min-h-11 items-center gap-3 py-1.5">
               <input
                 type="radio"
                 name="linked-account"
                 className="size-5 shrink-0 accent-brand"
                 checked={user.id === selected?.id}
-                // Daftar lama selama pencarian baru dimuat tidak bisa dipilih.
-                disabled={users.isPlaceholderData}
                 onChange={() => onSelect(user)}
                 aria-invalid={Boolean(error)}
                 {...(error ? { "aria-describedby": errorId } : {})}
