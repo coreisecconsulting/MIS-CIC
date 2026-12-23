@@ -16,7 +16,8 @@
 | `0001_foundation.sql` | number_sequences | 1 (sudah ada) |
 | `0002_identity.sql` | users, roles, role_permissions, user_roles, sessions, audit_logs, beserta peran awal | 2 (sudah ada) |
 | `0003_master_options.sql` | master_options | 2 (sudah ada) |
-| `0004_files_and_consultants.sql` | provinces, cities, app_settings, files, consultants, consultant_options, consultant_service_areas, import_jobs | 3 |
+| `0004_regions.sql` | provinces, cities, beserta 38 provinsi dan 514 kabupaten/kota ([REGION_DATA](regions/REGION_DATA.md)) | 2 (sudah ada) |
+| `0005_files_and_consultants.sql` | app_settings, files, consultants, consultant_options, consultant_service_areas, import_jobs | 3 |
 | `0005_programs_and_clients.sql` | programs, members, crm_stages, intake_sources, clients, client_stage_history, client_followups, consultation_shifts, consultation_requests, consent_records | 4 |
 | `0006_documents_and_outbox.sql` | documents, document_versions, document_downloads, integration_jobs, integration_tokens, notifications | 5 |
 | `0007_projects.sql` | projects, project_members, client_delegations, client_delegation_groups, project_tasks, task_comments, task_files, drive_permissions, personal_todos | 6 |
@@ -52,7 +53,7 @@ SQLite hanya mendukung sebagian `ALTER TABLE`. Perubahan `CHECK`, tipe, atau for
 | Super Admin pertama | Email dari parameter saat perintah dijalankan, tidak disimpan di repository | Sekali per lingkungan |
 | Data contoh | Konsultan, klien, dan proyek fiktif | Hanya local dan development |
 
-Data produksi tidak pernah disalin ke development. Sumber resmi kode wilayah ditentukan di Phase 2.
+Data produksi tidak pernah disalin ke development. Sumber resmi kode wilayah: Kepmendagri 300.2.2-2138 Tahun 2025, lihat [REGION_DATA](regions/REGION_DATA.md).
 
 ## 6. Data awal dari sistem lama
 

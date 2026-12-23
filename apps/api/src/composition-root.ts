@@ -16,9 +16,12 @@ import type { IdentityServices } from "./modules/identity/presentation/identity.
 import { readSessionToken } from "./modules/identity/presentation/session-cookie";
 import { createCreateOption } from "./modules/master-data/application/create-option";
 import { createListOptions } from "./modules/master-data/application/list-options";
+import { createListCities, createListProvinces } from "./modules/master-data/application/regions";
 import { createUpdateOption } from "./modules/master-data/application/update-option";
 import { D1OptionRepository } from "./modules/master-data/infrastructure/d1-option-repository";
+import { D1RegionRepository } from "./modules/master-data/infrastructure/d1-region-repository";
 import type { MasterDataServices } from "./modules/master-data/presentation/master-data.routes";
+import type { RegionServices } from "./modules/master-data/presentation/regions.routes";
 import { createCheckHealth } from "./modules/system/application/check-health";
 import { D1DatabaseProbe } from "./modules/system/infrastructure/d1-database-probe";
 import type { SystemServices } from "./modules/system/presentation/system.routes";
@@ -75,5 +78,13 @@ export function masterDataServices(env: Env): MasterDataServices {
     listOptions: createListOptions({ options }),
     createOption: createCreateOption({ options, newId: uuidV7, now }),
     updateOption: createUpdateOption({ options, now }),
+  };
+}
+
+export function regionServices(env: Env): RegionServices {
+  const regions = new D1RegionRepository(env.DB);
+  return {
+    listProvinces: createListProvinces({ regions }),
+    listCities: createListCities({ regions }),
   };
 }
