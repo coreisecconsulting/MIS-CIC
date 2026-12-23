@@ -1,4 +1,11 @@
-import type { ConsultantListQuery, ConsultantSummary, Page } from "@cic/contracts";
+import type {
+  ConsultantDetail,
+  ConsultantFormOption,
+  ConsultantListQuery,
+  ConsultantSummary,
+  LinkableUser,
+  Page,
+} from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
 import type { AccountCandidate, Consultant } from "../domain/consultant";
 import type { ConsultantReferences, ConsultantSelection } from "../domain/selection";
@@ -18,6 +25,14 @@ export interface ConsultantListReader {
     query: ConsultantListQuery,
     scope: { searchContacts: boolean },
   ): Promise<Page<ConsultantSummary>>;
+}
+
+/** Baca untuk layar. Hak atas kolom pribadi diputuskan use case; tanpa hak, kolomnya tidak dibaca. */
+export interface ConsultantScreenReader {
+  findDetail(id: string, access: { includePrivate: boolean }): Promise<ConsultantDetail | null>;
+  /** Akun internal tanpa profil, paling banyak 20 baris. */
+  listLinkableUsers(q: string, access: { includeEmail: boolean }): Promise<LinkableUser[]>;
+  listFormOptions(): Promise<ConsultantFormOption[]>;
 }
 
 /** Data profil yang disimpan; kode, akun, dan waktu diisi saat penyimpanan. */

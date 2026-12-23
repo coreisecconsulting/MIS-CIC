@@ -3,7 +3,18 @@ import { uuidV7 } from "./kernel/uuid-v7";
 import { createListAuditLogs } from "./modules/audit/application/list-audit-logs";
 import { D1AuditLogReader } from "./modules/audit/infrastructure/d1-audit-log-reader";
 import type { AuditServices } from "./modules/audit/presentation/audit.routes";
+import {
+  createCreateConsultant,
+  createLinkConsultant,
+} from "./modules/consultants/application/create-consultant";
+import {
+  createGetConsultant,
+  createListFormOptions,
+  createListLinkableUsers,
+} from "./modules/consultants/application/read-consultant";
 import { D1ConsultantRepository } from "./modules/consultants/infrastructure/d1-consultant-repository";
+import { D1ConsultantScreenReader } from "./modules/consultants/infrastructure/d1-consultant-screen-reader";
+import type { ConsultantServices } from "./modules/consultants/presentation/consultants.routes";
 import { createDeviceServices } from "./modules/identity/application/devices";
 import {
   createLoginAsLocalUser,
@@ -107,8 +118,15 @@ export function auditServices(env: Env): AuditServices {
   return { listAuditLogs: createListAuditLogs({ logs: new D1AuditLogReader(env.DB) }) };
 }
 
-/** Fondasi T1. Use case dan route konsultan ditambahkan mulai T2 di atas dependensi ini. */
-export function consultantDependencies(env: Env) {
+export function consultantServices(env: Env): ConsultantServices {
   const consultants = new D1ConsultantRepository(env.DB);
-  return { consultants, writer: consultants, newId: uuidV7, now };
+  const reader = new D1ConsultantScreenReader(env.DB);
+  const writing = { consultants, writer: consultants, newId: uuidV7, now };
+  return {
+    createConsultant: createCreateConsultant(writing),
+    linkConsultant: createLinkConsultant(writing),
+    getConsultant: createGetConsultant({ reader }),
+    listLinkableUsers: createListLinkableUsers({ reader }),
+    listFormOptions: createListFormOptions({ reader }),
+  };
 }

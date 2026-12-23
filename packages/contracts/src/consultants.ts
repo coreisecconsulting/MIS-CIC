@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { listQuerySchema, pageSchema } from "./list";
+import { optionSchema } from "./master-data";
 import { phoneE164Schema } from "./phone";
 import { cityCodeSchema, provinceCodeSchema } from "./regions";
-import { createUserSchema } from "./users";
+import { createUserSchema, userStatusSchema } from "./users";
 
 const id = z.string().trim().min(1).max(100);
 const version = z.number().int().positive();
@@ -126,8 +127,12 @@ export const consultantSummarySchema = z.strictObject({
 export type ConsultantSummary = z.infer<typeof consultantSummarySchema>;
 export const consultantPageSchema = pageSchema(consultantSummarySchema);
 
+/** Label dan nama ikut dikirim, karena peran yang hanya membaca tidak punya akses ke daftar pilihan. */
 const detail = consultantSummarySchema.extend({
   ...selection,
+  classOriginLabel: z.string(),
+  businessSectors: z.array(z.string()),
+  serviceProvinces: z.array(z.string()),
   gender,
   joinedOn: z.iso.date(),
   currentActivity: activity,
@@ -141,3 +146,31 @@ export const privateConsultantSchema = ownConsultantSchema.extend({
 export const consultantDetailSchema = z.union([detail, privateConsultantSchema]);
 export type ConsultantDetail = z.infer<typeof consultantDetailSchema>;
 export type OwnConsultant = z.infer<typeof ownConsultantSchema>;
+export type PrivateConsultant = z.infer<typeof privateConsultantSchema>;
+export const consultantDetailResponseSchema = z.strictObject({ data: consultantDetailSchema });
+
+/** Jawaban setelah dibuat atau ditautkan. Rinciannya dibaca terpisah, sesuai izin kolom pembaca. */
+export const createdConsultantSchema = consultantSummarySchema.pick({ id: true, code: true });
+export type CreatedConsultant = z.infer<typeof createdConsultantSchema>;
+export const createdConsultantResponseSchema = z.strictObject({ data: createdConsultantSchema });
+
+/** Pilihan aktif untuk formulir konsultan, sesuai urutan di Kategori & Pilihan. */
+export const consultantFormOptionSchema = optionSchema.pick({ id: true, set: true, label: true });
+export type ConsultantFormOption = z.infer<typeof consultantFormOptionSchema>;
+export const consultantFormOptionsResponseSchema = z.strictObject({
+  data: z.array(consultantFormOptionSchema),
+});
+
+export const linkableUserQuerySchema = z.strictObject({ q: listQuerySchema.shape.q });
+export type LinkableUserQuery = z.infer<typeof linkableUserQuerySchema>;
+
+/** Akun internal tanpa profil. `email` hanya ada untuk pemegang consultants.private.read. */
+export const linkableUserSchema = z.strictObject({
+  id,
+  name: z.string(),
+  email: z.string().optional(),
+  status: userStatusSchema,
+  version,
+});
+export type LinkableUser = z.infer<typeof linkableUserSchema>;
+export const linkableUserListSchema = z.strictObject({ data: z.array(linkableUserSchema) });

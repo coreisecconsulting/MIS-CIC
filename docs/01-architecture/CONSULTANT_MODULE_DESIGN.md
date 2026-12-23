@@ -1,6 +1,6 @@
 # Desain Modul Konsultan (Phase 3)
 
-**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). Belum ada kode atau migration yang dibuat.
+**Status:** disetujui pemilik proyek 23 Desember 2026 (C2), termasuk Q-33, Q-34, dan Q-35. Izin kolom `consultants.private.read` disetujui pada hari yang sama (bagian 10). T1 (fondasi) dan T2 (buat, tautkan, rincian) sudah dibuat; T3–T7 belum.
 
 **Sumber:** REQUIREMENTS_ANALYSIS (FR-CON-01–06, BR-03, BR-04, BR-06, BR-15), DATA_DICTIONARY, DATABASE_DESIGN, MODULE_BOUNDARIES, AUTHORIZATION_MATRIX, PROTOTYPE_ANALYSIS (C-03–C-06, K-02), prototipe privat (`konsultan()`), OPEN_QUESTIONS, serta kode `identity`, `master-data`, dan data wilayah C1.
 
@@ -119,7 +119,7 @@ L = lihat, U = ubah, – = tidak dikirim dan tidak di-`SELECT`.
 - Email, WA, dan catatan internal profil lain hanya dikirim bila aktor punya `consultants.read` scope all **dan** `consultants.private.read` scope all. Izin dasar dan scope tetap diperiksa lebih dulu.
 - Akses kolom **tidak pernah** diturunkan dari `consultants.manage` atau `consultants.export`. Memberi ekspor atau hak kelola ke peran lain tidak membuka kolom pribadi.
 - Berlaku di server untuk rincian, daftar, pencarian, filter, dan ekspor. Kolom tanpa izin tidak di-`SELECT`.
-- Hak ubah kontak dan catatan: `consultants.manage` scope all **dan** `consultants.private.read` (tidak bisa mengubah yang tidak bisa dilihat).
+- Hak ubah kontak dan catatan: `consultants.manage` scope all **dan** `consultants.private.read` (tidak bisa mengubah yang tidak bisa dilihat). Di T2 aturan ini juga berlaku saat membuat profil dengan akun baru, karena isinya memuat kontak. Semua peran yang punya `consultants.manage` scope all saat ini juga punya `consultants.private.read`.
 - Konsultan melihat dan mengubah kontaknya sendiri lewat endpoint profil sendiri (scope own) tanpa `consultants.private.read`, dan tidak pernah menerima catatan internal.
 - Nama, email, dan WA disimpan lewat modul `identity` (bagian 1).
 - Test wajib di implementasi: setiap peran pada rincian, daftar, pencarian, dan ekspor; peran dengan ekspor tanpa `consultants.private.read` tidak menerima kolom pribadi; konsultan tidak menerima catatan.
@@ -167,6 +167,7 @@ Koreksi dari usulan sebelumnya: perkiraan "100 baris per 10% kuota tulis" salah.
 | `POST /api/v1/consultants` | manage all | Buat profil beserta akun nonaktif baru |
 | `POST /api/v1/consultants/link` | manage all | Buat profil untuk akun internal yang sudah ada, dipilih eksplisit |
 | `GET /api/v1/consultants/linkable-users?q=` | manage all | Daftar akun internal tanpa profil untuk tindakan tautkan |
+| `GET /api/v1/consultants/form-options` | manage all | Pilihan aktif untuk formulir. Ditambahkan di T2: `/admin/options` butuh `master-data.manage` yang hanya dimiliki Super Admin, sedangkan Operasional juga membuat profil |
 | `PATCH /api/v1/consultants/:id` | manage all | Ubah, dengan `version`; profil terarsip ditolak |
 | `POST /api/v1/consultants/:id/archive`, `/restore` | manage all | Dengan `version` |
 | `GET`, `PATCH /api/v1/me/consultant-profile` | read own, manage own | Profil sendiri; kolom terbatas |
