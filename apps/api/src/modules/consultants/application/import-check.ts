@@ -20,6 +20,7 @@ export type ExistingProfile = Pick<
   code: string;
   name: string;
   phoneE164: string | null;
+  isArchived: boolean;
   /** Expertise dan bidang keahlian; ID pilihan sudah unik antarkelompok. */
   optionIds: readonly string[];
   serviceProvinceCodes: readonly string[];
@@ -37,7 +38,7 @@ export type ImportReferences = {
 export const optionKey = (set: OptionSet, code: string) => `${set}:${code}`;
 
 export type CheckedRow =
-  | { result: ConsultantImportResult & { status: "exists" | "failed" }; draft: null }
+  | { result: ConsultantImportResult & { status: "exists" | "archived" | "failed" }; draft: null }
   | { result: ConsultantImportResult & { status: "ready" }; draft: Omit<ConsultantDraft, "id"> };
 
 const sameSet = (left: readonly string[], right: readonly string[]) =>
@@ -111,9 +112,18 @@ export function checkImportRow(
       existing.currentActivity === draft.currentActivity &&
       sameSet(existing.optionIds, [...draft.expertiseIds, ...draft.businessSectorIds]) &&
       sameSet(existing.serviceProvinceCodes, draft.serviceProvinceCodes);
-    if (same) return { draft: null, result: { status: "exists", code: existing.code, issues: [] } };
+    if (same) {
+      const status = existing.isArchived ? "archived" : "exists";
+      return { draft: null, result: { status, code: existing.code, issues: [] } };
+    }
   }
-  if (existing) add("email", "Sudah menjadi konsultan dengan data berbeda. Ubah lewat rinciannya.");
+  if (existing)
+    add(
+      "email",
+      existing.isArchived
+        ? "Sudah menjadi konsultan terarsip dengan data berbeda. Pulihkan lewat rinciannya."
+        : "Sudah menjadi konsultan dengan data berbeda. Ubah lewat rinciannya.",
+    );
   else if (existing === null)
     add("email", "Email sudah dipakai akun lain; tautkan lewat formulir.");
   // Pemilik nomor tidak disebut. Bila emailnya juga sudah dipakai, cukup satu alasan.

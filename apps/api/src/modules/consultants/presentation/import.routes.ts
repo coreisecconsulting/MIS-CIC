@@ -1,4 +1,5 @@
 import {
+  CONSULTANT_IMPORT_MAX_BYTES,
   type ConsultantImportRequest,
   type ConsultantImportResult,
   consultantImportRequestSchema,
@@ -6,6 +7,7 @@ import {
 import { Hono } from "hono";
 import type { Actor } from "../../../kernel/actor";
 import { requires } from "../../../platform/http/authenticate";
+import { bodyLimit } from "../../../platform/http/body-limit";
 import type { HttpEnv } from "../../../platform/http/http-env";
 import { validate } from "../../../platform/http/validate";
 import { sameActor } from "./same-actor";
@@ -24,6 +26,7 @@ export function createConsultantImportRoutes(
     "/",
     requires("consultants.manage"),
     sameActor,
+    bodyLimit(CONSULTANT_IMPORT_MAX_BYTES),
     validate("json", consultantImportRequestSchema),
     async (c) =>
       c.json({

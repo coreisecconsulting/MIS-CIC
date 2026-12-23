@@ -99,7 +99,7 @@ describe("ekspor yang sah", () => {
       json: null,
     });
     expect(JSON.parse(started?.json ?? "")).toEqual({
-      context: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      secret: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       includesContacts: true,
       hasSearch: false,
       filters: { availability: "available", status: "active" },
@@ -139,14 +139,14 @@ describe("ekspor yang sah", () => {
     ]);
   });
 
-  it("susunan JSON dan nilai bawaan yang ditulis eksplisit tidak membatalkan ekspor", async () => {
+  it("susunan JSON, spasi tepi, dan nilai bawaan yang ditulis eksplisit tidak membatalkan ekspor", async () => {
     const { nextCursor: cursor } = await page({ q: "nama" });
     const same = {
       cursor,
       status: "active",
       sort: "code:asc",
       availability: "available",
-      q: " NAMA ",
+      q: " nama ",
     };
     expect((await page(same)).data).toHaveLength(TOTAL - 200);
   });
@@ -170,20 +170,21 @@ describe("satu catatan tidak membuka ekspor lain", () => {
   it("ekspor kosong tidak bisa dipakai untuk mengambil semua data (temuan tinjauan)", async () => {
     await page({ q: "tidak-ada-yang-cocok" });
     const [start] = await audits();
-    const cursor = { code: "CIC-K-0001", exportId: start?.id, key: "A".repeat(43) };
+    const cursor = { code: "CIC-K-0001", exportId: start?.id, proof: "A".repeat(43) };
     await expectRefused(await send({ cursor }));
     await expectRefused(await send({ q: "tidak-ada-yang-cocok", cursor }));
   });
 
-  it("kunci atau ID dari ekspor lain, dan sidik dari catatan audit, ditolak", async () => {
+  it("tanda tangan atau ID dari ekspor lain, dan rahasia dari catatan audit, ditolak", async () => {
     const one = (await page({})).nextCursor;
     const two = (await page({})).nextCursor;
-    const context = JSON.parse((await audits())[0]?.json ?? "").context;
+    const { secret } = JSON.parse((await audits())[0]?.json ?? "");
+    expect(JSON.stringify(one)).not.toContain(secret);
     for (const cursor of [
-      { ...one, key: two?.key },
+      { ...one, proof: two?.proof },
       { ...one, exportId: two?.exportId },
       { ...one, exportId: crypto.randomUUID() },
-      { ...one, key: context },
+      { ...one, proof: secret },
     ])
       await expectRefused(await send({ cursor }));
   });
@@ -211,8 +212,8 @@ describe("satu catatan tidak membuka ekspor lain", () => {
 
   it.each([
     [{ code: "CIC-K-0001", auditId: 1 }],
-    [{ code: "CIC-K-0001", exportId: "x", key: "A".repeat(43) }],
-    [{ code: "salah", exportId: "019b0000-0000-7000-8000-000000000001", key: "A".repeat(43) }],
+    [{ code: "CIC-K-0001", exportId: "x", proof: "A".repeat(43) }],
+    [{ code: "salah", exportId: "019b0000-0000-7000-8000-000000000001", proof: "A".repeat(43) }],
   ])("bentuk posisi yang salah ditolak: %o", async (cursor) => {
     expect((await send({ cursor })).status).toBe(400);
   });
@@ -243,9 +244,7 @@ it("catatan audit tidak memuat isi pencarian, kontak, catatan, token, atau kunci
   const searches = ["u7@contoh.test", "+628120000007", "Nama 3"];
   const keys: string[] = [];
   for (const q of searches) await page({ q }, { session: "TOKEN-SESI" });
-  keys.push((await page({}, { session: "TOKEN-SESI" })).nextCursor?.key ?? "");
-  // ID pilihan yang sebenarnya teks bebas tidak ikut tersimpan.
-  await page({ expertise: "budi@contoh.test" });
+  keys.push((await page({}, { session: "TOKEN-SESI" })).nextCursor?.proof ?? "");
   const stored = JSON.stringify(await audits());
   for (const secret of [
     ...searches,
@@ -257,5 +256,106 @@ it("catatan audit tidak memuat isi pencarian, kontak, catatan, token, atau kunci
     "CIC-K-",
   ])
     expect(stored).not.toContain(secret);
-  expect(stored).toContain("tidak-dikenal");
+});
+
+describe("posisi halaman hanya dari server", () => {
+  const finished = async () =>
+    (await audits()).filter(({ action }) => action === "consultant.export-finished");
+
+  it.each(["CIC-K-9999", "CIC-K-0001", "CIC-K-0199", "CIC-K-0203"])(
+    "posisi %s yang tidak diterbitkan ditolak dan tidak tercatat selesai",
+    async (code) => {
+      const { nextCursor } = await page({});
+      expect(nextCursor?.code).toBe("CIC-K-0200");
+      await expectRefused(await send({ cursor: { ...nextCursor, code } }));
+      expect(await finished()).toEqual([]);
+      await page({ cursor: nextCursor });
+      expect(await finished()).toHaveLength(1);
+    },
+  );
+
+  it("tiga halaman: posisi kedua baru ada setelah halaman kedua, dan selesai hanya di akhir", async () => {
+    const numbers =
+      "WITH RECURSIVE n(i) AS (SELECT 204 UNION ALL SELECT i + 1 FROM n WHERE i < 450)";
+    await env.DB.batch([
+      env.DB.prepare(
+        `${numbers} INSERT INTO users (id, realm, email, email_normalized, full_name, created_at, updated_at)
+         SELECT 'u' || i, 'internal', 'u' || i, 'u' || i, 'N', 0, 0 FROM n`,
+      ),
+      env.DB.prepare(
+        `${numbers} INSERT INTO consultants (id, code, user_id, nickname, gender, city_code,
+           class_origin_option_id, cohort_option_id, joined_on, is_available,
+           availability_confirmed_at, created_at, updated_at)
+         SELECT 'c' || i, 'CIC-K-' || printf('%04d', i), 'u' || i, 'N', 'male', '3201', 'o', 'b',
+           '2026-01-01', 1, 0, i, 0 FROM n`,
+      ),
+    ]);
+    const first = await page({});
+    const second = await page({ cursor: first.nextCursor });
+    expect(second.nextCursor?.code).toBe("CIC-K-0400");
+    expect(second.nextCursor?.proof).not.toBe(first.nextCursor?.proof);
+    await expectRefused(
+      await send({ cursor: { ...second.nextCursor, proof: first.nextCursor?.proof } }),
+    );
+    expect(await finished()).toEqual([]);
+    // Mengulang halaman tengah dan akhir tetap sah dan tidak menambah catatan.
+    expect(await page({ cursor: first.nextCursor })).toEqual(second);
+    await page({ cursor: second.nextCursor });
+    await page({ cursor: second.nextCursor });
+    expect(await finished()).toHaveLength(1);
+  });
+});
+
+describe("pencarian terikat persis seperti yang dipakai database", () => {
+  const nfc = "\u00c9";
+  it.each([
+    ["huruf beraksen lain besar kecilnya", nfc, "\u00e9"],
+    ["bentuk Unicode terurai", nfc, "E\u0301"],
+    ["huruf ASCII lain besar kecilnya", "nama", "NAMA"],
+    ["huruf I Turki", "\u0130", "i\u0307"],
+  ])("%s ditolak", async (_, original, other) => {
+    await env.DB.prepare("UPDATE users SET full_name = 'nama ' || ? || full_name WHERE id <> 'ops'")
+      .bind(original)
+      .run();
+    const { nextCursor: cursor } = await page({ q: original });
+    expect(cursor).not.toBeNull();
+    await expectRefused(await send({ q: other, cursor }));
+    expect((await page({ q: original, cursor })).data).toHaveLength(TOTAL - 200);
+  });
+});
+
+describe("nilai filter di catatan audit", () => {
+  it.each([
+    ["mirip nomor WA", { classOrigin: "628120000007" }, "classOrigin"],
+    ["email", { expertise: "budi@contoh.test" }, "expertise"],
+    ["ID dari kelompok lain", { expertise: "o" }, "expertise"],
+    ["provinsi yang tidak ada", { province: "99" }, "province"],
+  ])("%s ditolak tanpa data dan tanpa catatan", async (_, filter, field) => {
+    const response = await send(filter);
+    expect(response.status).toBe(400);
+    const { error } = errorResponseSchema.parse(await response.json());
+    expect(error.fields).toEqual({ [field]: "Pilihan ini tidak dikenal." });
+    expect(await audits()).toEqual([]);
+  });
+
+  it("hanya isian yang ditentukan yang tersimpan, dan nilainya ID yang memang ada", async () => {
+    await page({ province: "32", classOrigin: "o", expertise: "e", q: "x" });
+    const stored = JSON.parse((await audits())[0]?.json ?? "");
+    expect(Object.keys(stored).sort()).toEqual([
+      "filters",
+      "hasSearch",
+      "includesContacts",
+      "matchedRows",
+      "secret",
+      "singlePage",
+      "sort",
+    ]);
+    expect(stored.filters).toEqual({
+      availability: "available",
+      status: "active",
+      province: "32",
+      classOrigin: "o",
+      expertise: "e",
+    });
+  });
 });

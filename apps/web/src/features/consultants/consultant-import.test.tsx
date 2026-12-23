@@ -84,15 +84,15 @@ describe("alur impor", () => {
   it("memeriksa dulu, lalu menyimpan per potongan setelah disetujui", async () => {
     const { client } = open();
     await openDialog();
-    pick(csv(45));
-    const button = await save(45);
+    pick(csv(25));
+    const button = await save(25);
     expect(calls().map((_, n) => [sentAt(n).dryRun, sentAt(n).rows.length])).toEqual([
-      [true, 20],
-      [true, 20],
+      [true, 10],
+      [true, 10],
       [true, 5],
     ]);
     await userEvent.click(button);
-    await summary("45 masuk");
+    await summary("25 masuk");
     expect(
       calls()
         .slice(3)
@@ -152,23 +152,23 @@ describe("gagal di tengah", () => {
   it("potongan yang sudah masuk tetap terhitung, sisanya bisa dilanjutkan", async () => {
     open((sent, n) => (n === 4 ? denied(500, "INTERNAL", "Terjadi kesalahan.") : normal(sent)));
     await openDialog();
-    pick(csv(25));
-    await userEvent.click(await save(25));
+    pick(csv(15));
+    await userEvent.click(await save(15));
     expect((await screen.findByRole("alert")).textContent).toContain("tetap tersimpan");
-    await summary("20 masuk, 5 siap diimpor");
+    await summary("10 masuk, 5 siap diimpor");
     await userEvent.click(await save(5));
-    await summary("25 masuk");
+    await summary("15 masuk");
     expect(sentAt(4).rows).toEqual(sentAt(3).rows);
   });
 
   it("pemeriksaan yang gagal bisa diulang, dan belum boleh menyimpan", async () => {
     open((sent, n) => (n === 2 ? denied(500, "INTERNAL", "Terjadi kesalahan.") : normal(sent)));
     await openDialog();
-    pick(csv(25));
+    pick(csv(15));
     await screen.findByRole("alert");
     expect(screen.queryByRole("button", { name: /^Impor \d/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Periksa lagi" }));
-    await save(25);
+    await save(15);
     expect(sentAt(2).rows).toHaveLength(5);
   });
 
@@ -176,11 +176,11 @@ describe("gagal di tengah", () => {
     const slow = later();
     open((sent) => (sent.dryRun ? normal(sent) : slow.promise));
     await openDialog();
-    pick(csv(25));
-    await userEvent.click(await save(25));
+    pick(csv(15));
+    await userEvent.click(await save(15));
     await userEvent.click(screen.getByRole("button", { name: "Hentikan" }));
     await slow.answer(normal(sentAt(2)));
-    await summary("20 masuk, 5 siap diimpor");
+    await summary("10 masuk, 5 siap diimpor");
     expect(calls()).toHaveLength(3);
   });
 });
@@ -200,8 +200,8 @@ describe("isi berkas dibuang", () => {
     const slow = later();
     const { client, server } = open((sent) => (sent.dryRun ? normal(sent) : slow.promise));
     await openDialog();
-    pick(csv(25));
-    await userEvent.click(await save(25));
+    pick(csv(15));
+    await userEvent.click(await save(15));
     server.me = () => Response.json({ data: meData("b", "Akun B", MANAGER) });
     await act(() => client.invalidateQueries({ queryKey: ["me"] }));
     await screen.findByRole("button", { name: "Menu akun Akun B" });
@@ -219,8 +219,8 @@ describe("isi berkas dibuang", () => {
       sent.dryRun ? normal(sent) : denied(status, code, "Ditolak."),
     );
     await openDialog();
-    pick(csv(25));
-    await userEvent.click(await save(25));
+    pick(csv(15));
+    await userEvent.click(await save(15));
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(calls()).toHaveLength(3);
     if (code === "CONFLICT") {
@@ -241,4 +241,147 @@ it.each([
   open(normal, grants);
   await screen.findByRole("heading", { name: "Database Konsultan" });
   expect(screen.queryByRole("button", { name: "Impor CSV" })).toBeNull();
+});
+
+/** Berkas yang selesai dibaca saat test memintanya, supaya urutannya pasti. */
+const slowFile = (name: string) => {
+  let finish: (text: string) => void = () => {};
+  let fail: () => void = () => {};
+  const text = new Promise<string>((resolve, reject) => {
+    finish = resolve;
+    fail = () => reject(new Error("berkas hilang"));
+  });
+  const file = Object.assign(new File(["x"], name), { text: () => text });
+  return {
+    file,
+    finish: (content: string) => act(async () => finish(content)),
+    fail: () => act(async () => fail()),
+  };
+};
+const choose = (file: File) =>
+  fireEvent.change(screen.getByLabelText("Berkas CSV"), { target: { files: [file] } });
+const of = (...lines: string[]) => [HEADER, ...lines].join("\r\n");
+const emails = (index: number) => sentAt(index).rows.map(({ email }) => email);
+
+describe("berkas diganti", () => {
+  it("bacaan lama yang selesai belakangan tidak pernah tampil atau tersimpan", async () => {
+    open();
+    await openDialog();
+    const old = slowFile("lama.csv");
+    const recent = slowFile("baru.csv");
+    choose(old.file);
+    choose(recent.file);
+    await recent.finish(of(line(8), line(9)));
+    await save(2);
+    await old.finish(of(line(1)));
+    await summary("baru.csv: 2 siap diimpor");
+    await userEvent.click(await save(2));
+    await summary("2 masuk");
+    expect(calls().map((_, n) => emails(n))).toEqual([
+      ["rahasia8@contoh.test", "rahasia9@contoh.test"],
+      ["rahasia8@contoh.test", "rahasia9@contoh.test"],
+    ]);
+  });
+
+  it("pemeriksaan lama yang dijawab belakangan diabaikan dan tidak dilanjutkan", async () => {
+    const slow = later();
+    open((sent, n) => (n === 1 ? slow.promise : normal(sent)));
+    await openDialog();
+    pick(csv(15));
+    await waitFor(() => expect(calls()).toHaveLength(1));
+    pick(of(line(31)));
+    await save(1);
+    await slow.answer(same("exists", sentAt(0)));
+    await summary("1 siap diimpor");
+    expect(calls()).toHaveLength(2);
+    await userEvent.click(await save(1));
+    await summary("1 masuk");
+    expect(emails(2)).toEqual(["rahasia31@contoh.test"]);
+  });
+
+  it("hasil lama langsung hilang, dan belum bisa menyimpan selama membaca dan memeriksa", async () => {
+    const slow = later();
+    open((sent, n) => (n === 2 ? slow.promise : normal(sent)));
+    await openDialog();
+    pick(of(line(1)));
+    await save(1);
+    const next = slowFile("baru.csv");
+    choose(next.file);
+    expect(screen.queryByRole("button", { name: /^Impor \d/ })).toBeNull();
+    await summary("Membaca berkas");
+    await next.finish(of(line(2)));
+    await summary("Memeriksa 1 baris");
+    expect(screen.queryByRole("button", { name: /^Impor \d/ })).toBeNull();
+    await slow.answer(normal(sentAt(1)));
+    await save(1);
+  });
+
+  it("berkas baru yang salah tidak menyisakan data berkas lama", async () => {
+    open();
+    await openDialog();
+    pick(of(line(1)));
+    await save(1);
+    pick("bukan,template\r\n1,2");
+    expect((await screen.findByRole("alert")).textContent).toContain("Kolom belum ada");
+    expect(screen.queryByRole("button", { name: /^Impor \d/ })).toBeNull();
+  });
+
+  it("selama menyimpan, pilihan berkas lain diabaikan dan hasilnya tetap terlihat", async () => {
+    const slow = later();
+    open((sent) => (sent.dryRun ? normal(sent) : slow.promise));
+    await openDialog();
+    pick(of(line(1)));
+    await userEvent.click(await save(1));
+    const input = screen.getByLabelText("Berkas CSV") as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    pick(of(line(2)));
+    await slow.answer(normal(sentAt(1)));
+    await summary("1 masuk");
+    expect(calls()).toHaveLength(2);
+    expect(input.disabled).toBe(false);
+  });
+
+  it("menekan Impor dua kali hanya menyimpan sekali", async () => {
+    const slow = later();
+    open((sent) => (sent.dryRun ? normal(sent) : slow.promise));
+    await openDialog();
+    pick(of(line(1)));
+    const button = await save(1);
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(calls()).toHaveLength(2));
+    await slow.answer(normal(sentAt(1)));
+    await summary("1 masuk");
+    expect(calls()).toHaveLength(2);
+  });
+
+  it("berkas yang tidak bisa dibaca disebutkan, lalu bisa memilih lagi", async () => {
+    open();
+    await openDialog();
+    const broken = slowFile("rusak.csv");
+    choose(broken.file);
+    await broken.fail();
+    expect((await screen.findByRole("alert")).textContent).toContain("tidak bisa dibaca");
+    pick(of(line(1)));
+    await save(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+it("konsultan terarsip disebutkan barisnya dan tidak dikirim untuk disimpan", async () => {
+  open((sent) =>
+    Response.json({
+      data: sent.rows.map((_, n) => ({
+        status: n === 1 ? "archived" : "ready",
+        code: n === 1 ? "CIC-K-0001" : null,
+        issues: [],
+      })),
+    }),
+  );
+  await openDialog();
+  pick(csv(2));
+  await summary("1 siap diimpor, 1 terarsip");
+  expect(screen.getByText(/tidak dipulihkan oleh impor: baris 3\./)).toBeTruthy();
 });

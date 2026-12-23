@@ -10,9 +10,15 @@ import {
   type ImportReferences,
   optionKey,
 } from "../application/import-check";
-import type { ConsultantImportStore, ImportEntry } from "../application/import-consultants";
+import type {
+  ConsultantImportStore,
+  ImportCheckAudit,
+  ImportEntry,
+} from "../application/import-consultants";
 import type { D1ConsultantRepository } from "./d1-consultant-repository";
 
+/** Untuk catatan yang menyangkut satu permintaan impor, bukan satu profil. */
+const ENTITY = "consultant-import";
 const list = (values: Iterable<string>) => JSON.stringify([...new Set(values)]);
 const split = (value: string | null) => (value ? value.split(",") : []);
 
@@ -52,7 +58,7 @@ export class D1ConsultantImportStore implements ConsultantImportStore {
         .prepare(
           `SELECT u.email_normalized, u.full_name, u.phone_e164, c.id, c.code, c.nickname, c.gender,
              c.city_code, c.class_origin_option_id, c.cohort_option_id, c.joined_on,
-             c.current_activity,
+             c.current_activity, c.archived_at,
              (SELECT group_concat(option_id) FROM consultant_options
                WHERE consultant_id = c.id) AS options,
              (SELECT group_concat(province_code) FROM consultant_service_areas
@@ -89,6 +95,17 @@ export class D1ConsultantImportStore implements ConsultantImportStore {
     };
   }
 
+  async recordCheck(check: ImportCheckAudit, actor: Actor, at: number): Promise<void> {
+    await auditLog(this.db, {
+      actor,
+      action: "consultant.import-checked",
+      entityType: ENTITY,
+      entityId: null,
+      metadata: check,
+      at,
+    }).run();
+  }
+
   async createMany(entries: readonly ImportEntry[], actor: Actor, at: number): Promise<string[]> {
     const work = new D1UnitOfWork(this.db);
     for (const { draft, account } of entries)
@@ -97,7 +114,7 @@ export class D1ConsultantImportStore implements ConsultantImportStore {
       auditLog(this.db, {
         actor,
         action: "consultant.imported",
-        entityType: "consultant-import",
+        entityType: ENTITY,
         entityId: null,
         metadata: { created: entries.length },
         at,
@@ -134,6 +151,7 @@ type AccountRow = {
   cohort_option_id: string;
   joined_on: string;
   current_activity: string | null;
+  archived_at: number | null;
   options: string | null;
   areas: string | null;
 };
@@ -149,6 +167,7 @@ const toProfile = (row: AccountRow): ExistingProfile => ({
   cohortOptionId: row.cohort_option_id,
   joinedOn: row.joined_on,
   currentActivity: row.current_activity,
+  isArchived: row.archived_at !== null,
   optionIds: split(row.options),
   serviceProvinceCodes: split(row.areas),
 });

@@ -50,6 +50,10 @@ export class BusinessRuleError extends AppError {
   readonly code = "BUSINESS_RULE";
 }
 
+export class PayloadTooLargeError extends AppError {
+  readonly code = "PAYLOAD_TOO_LARGE";
+}
+
 export class RateLimitedError extends AppError {
   readonly code = "RATE_LIMITED";
 }

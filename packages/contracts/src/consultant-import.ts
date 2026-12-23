@@ -56,8 +56,14 @@ export const consultantImportRowSchema = z.strictObject({
 }) satisfies z.ZodType<Record<ConsultantImportKey, unknown>>;
 export type ConsultantImportRow = z.infer<typeof consultantImportRowSchema>;
 
-/** Titik awal, bukan batas yang sudah terbukti (CONSULTANT_MODULE_DESIGN bagian 11). */
-export const CONSULTANT_IMPORT_CHUNK = 20;
+/** Dikecilkan dari 20 berdasarkan pengukuran CPU lokal (CONSULTANT_MODULE_DESIGN bagian 11). */
+export const CONSULTANT_IMPORT_CHUNK = 10;
+
+/**
+ * Batas ukuran satu permintaan. Potongan sah terbesar, dengan setiap isian sepanjang batasnya dan
+ * hurufnya tiga byte, sekitar 150 KB (diuji); potongan biasa sekitar 5 KB.
+ */
+export const CONSULTANT_IMPORT_MAX_BYTES = 192 * 1024;
 
 /** `dryRun` memeriksa semuanya tanpa menulis apa pun. */
 export const consultantImportRequestSchema = z.strictObject({
@@ -71,9 +77,10 @@ export type ConsultantImportRequest = z.infer<typeof consultantImportRequestSche
  * - `ready`: lolos pemeriksaan. Saat menyimpan, berarti belum tersimpan karena baris lain gagal.
  * - `imported`: tersimpan.
  * - `exists`: sudah menjadi konsultan dengan data yang sama; dilewati.
+ * - `archived`: sama seperti `exists`, tetapi profilnya terarsip. Tidak pernah dipulihkan di sini.
  */
 export const consultantImportResultSchema = z.strictObject({
-  status: z.enum(["ready", "imported", "exists", "failed"]),
+  status: z.enum(["ready", "imported", "exists", "archived", "failed"]),
   code: z.string().nullable(),
   issues: z.array(
     z.strictObject({

@@ -17,7 +17,7 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 ## A. Syarat sebelum mulai
 
 - [x] 🟩 **Tinjauan ulang keamanan independen menjawab GO**, dan hasilnya dicatat di GitHub. *Rangkaian temuan dari PR #34, #38, dan #40 ditutup PR #43 dengan [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/43#issuecomment-7996778822) pada 23 Desember 2026.*
-- [ ] 🟩 **Temuan tinjauan T6 diperbaiki dan dijawab GO.** *Ekspor konsultan (PR #47) sudah digabung, tetapi [tinjauannya NO-GO](https://github.com/coreisecconsulting/MIS-CIC/pull/47#issuecomment-7999003590) per 23 Desember 2026.*
+- [ ] 🟩 **Ekspor (T6) dan impor (T7) dijawab GO oleh tinjauan dari sesi baru.** *Keduanya sudah ada di `main` (PR #52), tetapi tinjauan [PR #50](https://github.com/coreisecconsulting/MIS-CIC/pull/50#issuecomment-8000239746) dan [PR #51](https://github.com/coreisecconsulting/MIS-CIC/pull/51#issuecomment-8000240765) menjawab NO-GO per 23 Desember 2026.*
 - [ ] 🟦 **Integrasi Cloudflare Workers Builds dimatikan** untuk Worker `mis-cic`, supaya GitHub Actions menjadi satu-satunya jalan deploy. Integrasi itu berjalan di setiap Pull Request dan saat ini gagal.
 - [ ] 🟩 Pemilik proyek menyetujui deploy development secara tertulis.
 - [ ] 🟩 Pemilik proyek memastikan repository memang sengaja **publik**. Saat ini siapa pun bisa membaca kode dan dokumennya.
@@ -167,7 +167,7 @@ Menggantikan baris GitHub di Bagian G. "Terkonfirmasi" berarti dibaca langsung d
 | `database_id` di `wrangler.jsonc` | **Terkonfirmasi belum diisi** | Masih `BELUM_DIBUAT` |
 | Database D1 `core-isec-dev` | Tidak bisa diperiksa | |
 | Client Google OAuth | Tidak bisa diperiksa | Secret-nya baru bisa dipasang setelah Worker ada (D3) |
-| Keamanan ekspor konsultan (T6) | **Menahan deploy** | Tiga temuan tinjauan PR #47 diperbaiki di PR #50 yang sudah digabung; menunggu tinjauan independen |
+| Keamanan ekspor konsultan (T6) | **Menahan deploy** | Tinjauan PR #50 NO-GO. Perbaikan di `fix/consultant-export-security-round2`, menunggu tinjauan dari sesi baru ([catatan](../03-security/REVIEW_HANDOVER_T6.md)) |
 | Impor konsultan (T7) | **Menahan deploy** | Tulis massal; menunggu tinjauan independen. Ukur CPU dan jumlah query satu potongan di development |
 
 **Nama Worker:** aplikasi memakai `core-isec-dashboard-dev` sesuai `wrangler.jsonc` dan rancangan pemisahan lingkungan. `mis-cic` tidak diganti menjadi aplikasi, karena namanya tidak menunjukkan lingkungannya.
