@@ -17,6 +17,11 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 24 Desember 2026 — Perpindahan halaman akun lama (tinjauan PR #71)
+
+- Tinjauan PR #71 menjawab NO-GO ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/71#issuecomment-8018267789)): halaman yang sedang dituju akun lama masih bisa terbuka di layar akun baru. Diperbaiki di `fix/account-switch-navigation`, tanpa migration, izin, atau dependency baru.
+- Tombol Kembali tidak lagi membuka pilihan atau pencarian akun lama selama tabnya belum dimuat ulang penuh. Batas sisanya diterima pemilik proyek.
+
 ### 24 Desember 2026 — Sisa tampilan akun lama (tinjauan PR #67)
 
 - Tinjauan PR #67 menjawab NO-GO ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/67#issuecomment-8016445098)): penulisannya aman, tetapi pesan dan dialog akun lama masih bisa terlihat sesudah akun berganti.

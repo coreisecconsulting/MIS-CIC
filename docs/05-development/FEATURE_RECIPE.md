@@ -40,7 +40,10 @@ INSERT INTO role_permissions (role_id, permission_key, scope) VALUES
 
 - API: pasang `sameActor` dari `platform/http` di setiap route tulis, sesudah `requires(...)` dan sebelum `validate(...)`.
 - Web, dari `@/session/private-data`: `PRIVATE_DATA` dan `usePrivateRead` untuk membaca, dengan `useAuthorizationKey()` di kunci cache; `useGuardedWrite` untuk menulis, dengan `headers` diteruskan ke `apiSend` atau `apiDelete`; dan `key={useAuthorizationKey()}` pada formulir.
-- **Semua** penulisan memakai `useGuardedWrite`, juga yang tanpa data pribadi. Bila `isActorMismatch(error)`, sampaikan `ACTOR_MISMATCH_MESSAGE` lewat `toast(..., { forAnyOwner: true })`; toast biasa hilang saat akun berganti. Dialog dan isian tidak perlu ditutup sendiri, karena `AccountBoundary` membuangnya. Periksa `isCurrent()` bila hasilnya tidak boleh diumumkan sesudah izin akun yang sama berubah.
+- **Semua** penulisan memakai `useGuardedWrite`, juga yang tanpa data pribadi.
+- Sesudah `await mutateAsync(...)`, **selalu** periksa `isCurrent()` sebelum menampilkan pesan, menutup layar, berpindah halaman, atau mengubah apa pun di luar komponennya. `AccountBoundary` membuang dialog dan isian akun lama, tetapi tidak menghentikan kode yang masih berjalan sesudah `await`. Pengecualiannya hanya toast biasa dan state komponen itu sendiri, bila hasilnya memang perlu diumumkan sesudah izin akun yang sama berubah.
+- Berpindah halaman lewat kode memakai `useAccountNavigate`, bukan `useNavigate`.
+- Bila `isActorMismatch(error)`, sampaikan `ACTOR_MISMATCH_MESSAGE` lewat `toast(..., { forAnyOwner: true })`; toast biasa hilang saat akun berganti.
 - Route tulis yang lupa `sameActor` menggagalkan `access.integration.test.ts`. Tidak ada daftar pengecualian.
 
 ## 3. Database

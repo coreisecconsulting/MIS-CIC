@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { type To, useNavigate } from "react-router";
 import { ApiError } from "@/lib/api-client";
 
 /**
@@ -42,6 +43,19 @@ export const useRecoveryKey = () => useMeCache(recoveryKey);
 
 /** ID pengguna yang masuk. Null bila belum diketahui, sudah keluar, atau sesinya berakhir. */
 export const useAccountId = () => useMeCache(currentActorId);
+
+/**
+ * Pengganti `useNavigate` untuk fitur. Tidak melakukan apa pun bila akun yang membuka layarnya sudah
+ * berganti, supaya tindakan yang selesai belakangan tidak memindahkan layar akun lain.
+ */
+export function useAccountNavigate(): (to: To) => void {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const account = useAccountId();
+  return (to) => {
+    if (account !== null && currentActorId(client) === account) void navigate(to);
+  };
+}
 
 function useMeCache(read: (client: QueryClient) => string | null): string | null {
   const client = useQueryClient();

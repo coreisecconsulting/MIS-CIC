@@ -6,6 +6,17 @@ import { AccountToasts } from "@/app/AccountBoundary";
 import { createQueryClient } from "@/app/query-client";
 import { routes } from "@/app/routes";
 
+// Halaman dimuat lazy. Tanpa ini, test pertama di setiap berkas ikut menanggung waktu memuat kodenya,
+// dan pernah melewati batas 5 detik saat komputer sibuk. AuditLogsPage tidak ikut, karena
+// app/account-navigation.test.tsx perlu menahannya di tengah pemuatan.
+await Promise.all([
+  import("@/features/consultants/ConsultantsPage"),
+  import("@/features/consultants/own-profile/OwnProfilePage"),
+  import("@/features/devices/DevicesPage"),
+  import("@/features/master-data/OptionsPage"),
+  import("@/features/users/UsersPage"),
+]);
+
 /** Jawaban palsu per `METHOD /alamat`, tanpa bagian setelah tanda tanya. */
 export type Replies = Record<string, () => Response | Promise<Response>>;
 

@@ -250,15 +250,21 @@ describe.each(SAVES)("%s", (_, path, route, save, done) => {
   });
 
   it("server menolak karena akunnya sudah berganti: ditutup, dijelaskan, tidak diulang", async () => {
+    // `/me` ditahan, supaya penjelasan milik layarnya terlihat sebelum digantikan milik batas akun.
+    const reading = later();
+    let asked = 0;
     const app = open(path, {
-      [route]: () => {
-        app.session.id = "b";
-        return denied(409, "ACTOR_MISMATCH", "Akun yang masuk sudah berganti.");
-      },
+      "GET /api/v1/me": () =>
+        asked++ === 0 ? Response.json({ data: meData("a", "Orang a", ALL) }) : reading.promise,
+      [route]: () => denied(409, "ACTOR_MISMATCH", "Akun yang masuk sudah berganti."),
     });
     await save();
+    expect(await screen.findByText(/jadi tidak ada yang disimpan/)).toBeTruthy();
+    await nothingLeft();
+    app.session.id = "b";
+    await reading.answer(Response.json({ data: meData("b", "Orang b", ALL) }));
     await screen.findByRole("button", { name: "Menu akun Orang b" });
-    expect(await screen.findByText(/Akun yang masuk berubah/)).toBeTruthy();
+    expect(screen.getByText(RESTARTED)).toBeTruthy();
     await nothingLeft();
     expect(writes()).toHaveLength(1);
   });
