@@ -40,7 +40,7 @@ Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). 
 
 | # | Langkah | Lulus bila |
 |---|---|---|
-| 3.1 | Isi Kategori & Pilihan, persis: Asal kelas `AKBS`; Angkatan `Angkatan Uji 1`; Expertise `Keuangan Syariah`, `Pemasaran`, `SDM`; Bidang keahlian `Perdagangan` | Tersimpan dan urutannya bisa diubah. Nama lain membuat berkas uji di Bagian 4 ditolak |
+| 3.1 | Isi Kategori & Pilihan, persis: Asal kelas `AKBS`; Angkatan `Angkatan Uji 1`; Expertise `Keuangan Syariah`, `Pemasaran`, `SDM`; Bidang usaha `Perdagangan` | Tersimpan dan urutannya bisa diubah. Nama lain membuat berkas uji di Bagian 4 ditolak |
 | 3.2 | Tambah satu konsultan fiktif | Kode `CIC-K-0001`; akunnya Nonaktif; provinsi dan kota tampil |
 | 3.3 | Ubah, arsipkan, lalu pulihkan konsultan itu | Setiap perubahan ada di Riwayat Aktivitas, tanpa email atau WA |
 | 3.4 | Buka konsultan itu sebagai QA | Email, WA, dan catatan tidak tampil |
