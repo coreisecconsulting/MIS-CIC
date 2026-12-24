@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01 digabung (PR #64). Keputusan bisnis untuk P4-03 sampai P4-09 **lengkap** (24 Desember 2026); P4-02 dan P4-03 menunggu perintah mulai. P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 selesai di lokal; P4-03 menunggu perbaikan integritas (migration `0009`) digabung. Keputusan bisnis untuk P4-04 sampai P4-09 **lengkap** (24 Desember 2026); P4-04 menunggu perintah mulai. P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -272,14 +272,15 @@ semua klien tidak terarsip
 
 **Izin baru** dan pembagian kolomnya ada di Bagian 2B. Member memakai peran sistem tersendiri dengan cakupan `own`.
 
-**Database.** Tabel mengikuti [DRAFT_SQL_SCHEMA](../02-database/DRAFT_SQL_SCHEMA.md) bagian 4, dalam empat migration yang hanya menambah:
+**Database.** Tabel mengikuti [DRAFT_SQL_SCHEMA](../02-database/DRAFT_SQL_SCHEMA.md) bagian 4, dalam lima migration yang hanya menambah:
 
 | Migration | Isi | Tugas |
 |---|---|---|
 | `0007_clients.sql` | crm_stages dan isinya, intake_sources, clients, client_stage_history, client_followups, izin klien | P4-03 |
 | `0008_client_notes_permissions.sql` | izin `clients.notes.read` dan `clients.notes.manage` | sesudah P4-03 |
-| `0009_members.sql` | members, consent_records, peran dan izin member | P4-11, P4-12 |
-| `0010_consultation_requests.sql` | programs, consultation_requests, `clients.member_id` | P4-14 |
+| `0009_client_integrity.sql` | trigger tambahan untuk klien, riwayat, dan daftar tahap | sesudah P4-03 |
+| `0010_members.sql` | members, consent_records, peran dan izin member | P4-11, P4-12 |
+| `0011_consultation_requests.sql` | programs, consultation_requests, `clients.member_id` | P4-14 |
 
 Berbeda dari rancangan tabel: ditambah `clients.created_by`, dan tanpa `owner_email`. `drive_folder_id`, `custom_fields_json`, `logo_file_id`, dan shift pilihan ditunda sampai fasenya. Kelompok pilihan baru hanya menambah nilai `set_key`.
 
@@ -296,7 +297,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-01 Perlindungan data pribadi untuk semua modul · M · **bisa dimulai tanpa keputusan**
 
 - **Tujuan:** perlindungan yang dibangun dan ditinjau di Phase 3 berlaku juga untuk klien, tanpa disalin. Mencegah data satu akun tersimpan atau terlihat oleh akun lain.
-- **Status:** digabung (PR #64), diperbaiki di PR #67, #71, dan #74. Tinjauan PR #74 terputus, tetapi buktinya menunjukkan tombol Kembali masih bisa membuka pilihan akun lama; diperbaiki di `fix/history-ownership`. P4-04 dan sesudahnya menunggu perbaikan itu disetujui dan digabung.
+- **Status:** **selesai.** Digabung lewat PR #64, #67, #71, #74, dan #77. Tinjauan terakhir (PR #77) menjawab GO tanpa temuan pemisahan akun yang terbuka.
 - **Cakupan:** memindahkan, bukan menulis ulang, dan tanpa abstraksi umum baru. API: `sameActor` ke `platform/http`. Web: `useAuthorizationKey`, kunci pemulihan, `usePrivateRead`, `PRIVATE_DATA`, dan `useConsultantWrite` (menjadi `useGuardedWrite`) dari `features/consultants/api.ts` ke `session/`.
 - **Database:** tidak ada. **Komponen baru:** tidak ada.
 - **Test:** test konsultan tetap memeriksa perilaku lengkapnya; ditambah test untuk bagian bersama di tempat barunya: akun berganti di tab lain, jawaban lama yang datang belakangan, izin dicabut, dan penulisan tanpa penanda pengguna.
@@ -321,10 +322,18 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Frontend:** kelompok baru di menu Kategori.
 - **Selesai bila:** migration berjalan dari nol dan di atas data Phase 3; setiap tahap punya kolom papan dan langkah portal sesuai 2A; semua pasangan perpindahan diuji, yang boleh dan yang ditolak; tahap 8, 9, dan 10 tidak pernah tercapai tanpa riwayat Akad, juga sesudah dibuka kembali; keempat kelompok data terpisah untuk setiap peran; rentang omzet terisi dengan kode tetap; pembagian izin diuji untuk ketujuh peran.
 - **Test:** semua pasangan tahap; semua peran terhadap semua kelompok data.
-- **Status:** digabung (PR #76). **Branch:** `feature/client-foundation`.
+- **Status:** digabung (PR #76), ditambah izin catatan (PR #78). Tinjauannya menjawab NO-GO karena lima celah di penjagaan database; diperbaiki di `fix/client-integrity` (migration `0009`).
 - **Berbeda dari rancangan tabel:** ditambah `crm_board_columns`, karena nama dan urutan kolom papan harus bisa diatur; tanpa `business_address` (Q-06 hanya menyebut kota) dan `crm_stages.is_active`. Perubahan tahap berjalan lewat riwayatnya, dijaga trigger.
 - **Catatan bebas [K]:** semula memakai `clients.identity.read`; pemilik proyek memutuskan izin tersendiri, ditambahkan di migration `0008`.
 - **Untuk P4-04:** definisi Drizzle dibuat bersama repository pertamanya. Nama rentang omzet masih bisa diganti lewat layar Kategori; larangan mengganti artinya (2E) baru berupa aturan kerja.
+- **Yang tidak boleh terlupa di P4-04 dan sesudahnya** (hasil tinjauan):
+  - Nomor klien, baris klien, riwayat pertama (`NULL` ke Lead masuk), dan audit disimpan dalam satu batch. Database menerima klien tanpa riwayat.
+  - Tahap hanya dipindahkan dengan menambah riwayat. `version` dan `updated_at` tidak ikut naik, jadi diubah lewat `addVersioned` di batch yang sama.
+  - Jangan memakai `OR REPLACE` atau `OR IGNORE`: yang pertama ditolak, yang kedua bisa melewatkan perpindahan tanpa galat.
+  - `meta.changes` sesudah menambah riwayat bernilai 2, jadi bukan ukuran keberhasilan.
+  - `id`, `code`, `created_by`, dan `created_at` tidak boleh ada di `UPDATE` mana pun, walau nilainya sama.
+  - "Pernah Akad" dihitung sejak terakhir dibuka dari Tidak lanjut, menurut `rowid`, bukan `changed_at`.
+  - Database tidak memeriksa bahwa sebuah pilihan berasal dari kelompok yang benar, atau bahwa `due_on` tanggal yang ada; use case yang memeriksanya.
 
 ### P4-04 Tambah dan rincian klien · L
 
@@ -386,7 +395,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-11 Pintu masuk member · L · **risiko tertinggi**
 
 - **Tujuan:** member dan Tim Pusat masuk lewat pintu berbeda dan tidak pernah tertukar.
-- **Database:** peran member di `0009`.
+- **Database:** peran member di `0010`.
 - **Backend:** pintu dipilih saat mulai login dan diikat ke tantangan OAuth; masa sesi member sendiri (Q-11); akun member ditolak di semua route internal, dan sebaliknya.
 - **Frontend:** dua tab di halaman masuk; kerangka `/portal`. Akun contoh member untuk uji lokal.
 - **Selesai bila:** akun yang salah pintu ditolak dengan arahan ke pintu yang benar; mengganti pintu di tengah login ditolak; satu test memeriksa seluruh route internal terhadap sesi member.
@@ -411,7 +420,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-14 Pengajuan konsultasi · L
 
 - **Tujuan:** pengajuan member langsung menjadi klien di CRM.
-- **Database:** migration `0010`.
+- **Database:** migration `0011`.
 - **Backend:** `GET` dan `POST /portal/requests`. Pengajuan pertama membuat satu klien di tahap awal dari data member; berikutnya memakai klien yang sama.
 - **Frontend:** beranda dan pengajuan di portal dengan langkah saat ini, serta tanda pengajuan di rincian klien.
 - **Keamanan:** pemilik diambil dari sesi; data member lain dijawab 404; portal tidak menampilkan catatan, kelayakan, atau follow up.
