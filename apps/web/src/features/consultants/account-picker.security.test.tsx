@@ -28,7 +28,7 @@ const later = () => {
 /** Pengguna yang disebut penulisan terakhir, seperti yang diperiksa server. */
 const expectedActor = () =>
   new Headers(vi.mocked(fetch).mock.calls.at(-1)?.[1]?.headers).get(EXPECTED_ACTOR_HEADER);
-const otherUser = () => denied(409, "CONFLICT", "Akun yang masuk sudah berganti.");
+const otherUser = () => denied(409, "ACTOR_MISMATCH", "Akun yang masuk sudah berganti.");
 
 /** `server` bisa diganti di tengah test, seperti sesi atau izin yang berubah di tempat lain. */
 async function openLinking() {

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/molecules/PageHeader";
 import { SearchInput } from "@/components/molecules/SearchField";
 import { Toolbar } from "@/components/organisms/Toolbar";
 import { useListParams } from "@/lib/list-params";
+import { useAuthorizationKey } from "@/session/private-data";
 import { useUsers } from "./api";
 import { UserForm } from "./components/UserForm";
 import { UserTable } from "./components/UserTable";
@@ -17,7 +18,12 @@ const statuses = [
   { value: "disabled", label: "Nonaktif" },
 ];
 
+/** Seluruh layar, termasuk formulir yang terbuka, dibuang saat pengguna atau izinnya berganti. */
 export default function UsersPage() {
+  return <UsersScreen key={useAuthorizationKey()} />;
+}
+
+function UsersScreen() {
   const { params, query, update } = useListParams({ status: "all" });
   const users = useUsers(query);
   const [editing, setEditing] = useState<User | "new" | null>(null);

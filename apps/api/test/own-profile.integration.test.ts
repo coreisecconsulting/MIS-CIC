@@ -255,7 +255,7 @@ describe("semua penulisan", () => {
     const before = await snapshot();
     for (const headers of [{ [EXPECTED_ACTOR_HEADER]: "budi" }, {}] as Record<string, string>[]) {
       const response = await send(ana, method, path, body, headers);
-      expect([response.status, (await errorOf(response)).code]).toEqual([409, "CONFLICT"]);
+      expect([response.status, (await errorOf(response)).code]).toEqual([409, "ACTOR_MISMATCH"]);
     }
     expect(await snapshot()).toBe(before);
   });

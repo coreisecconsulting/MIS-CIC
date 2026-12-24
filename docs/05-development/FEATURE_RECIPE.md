@@ -39,7 +39,9 @@ INSERT INTO role_permissions (role_id, permission_key, scope) VALUES
 **Fitur yang memuat data pribadi** (kontak, omzet, catatan) wajib memakai bagian yang sudah ada:
 
 - API: pasang `sameActor` dari `platform/http` di setiap route tulis, sesudah `requires(...)` dan sebelum `validate(...)`.
-- Web, dari `@/session/private-data`: `PRIVATE_DATA` dan `usePrivateRead` untuk membaca, dengan `useAuthorizationKey()` di kunci cache; `useGuardedWrite` untuk menulis; dan `key={useAuthorizationKey()}` pada formulir.
+- Web, dari `@/session/private-data`: `PRIVATE_DATA` dan `usePrivateRead` untuk membaca, dengan `useAuthorizationKey()` di kunci cache; `useGuardedWrite` untuk menulis, dengan `headers` diteruskan ke `apiSend` atau `apiDelete`; dan `key={useAuthorizationKey()}` pada formulir.
+- Sesudah `await mutateAsync(...)`, periksa `isCurrent()` sebelum menampilkan pesan atau menutup layar. Bila `isActorMismatch(error)`, sampaikan `ACTOR_MISMATCH_MESSAGE` lewat toast.
+- Route tulis yang lupa `sameActor` menggagalkan `access.integration.test.ts`. Pengecualian butuh alasan dan tidak boleh untuk data pribadi.
 
 ## 3. Database
 

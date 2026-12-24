@@ -1,7 +1,8 @@
 import { EXPECTED_ACTOR_HEADER } from "@cic/contracts";
+import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/query-client";
 import { denied, meData, openApp } from "../../../../test/render-app";
 
@@ -38,7 +39,7 @@ const profile = {
 const MANAGER = ["consultants.read", "consultants.manage", "consultants.private.read"];
 type Answer = Response | Promise<Response>;
 const json = (data: unknown) => Response.json({ data });
-const mismatch = () => denied(409, "CONFLICT", "Akun yang masuk sudah berganti.");
+const mismatch = () => denied(409, "ACTOR_MISMATCH", "Akun yang masuk sudah berganti.");
 const later = () => {
   let answer: (response: Response) => void = () => {};
   const promise = new Promise<Response>((resolve) => {
@@ -308,6 +309,54 @@ describe("sakelar Bersedia", () => {
     await screen.findByRole("link", { name: "Konsultan" });
     expect(screen.queryByRole("switch")).toBeNull();
     expect(requests("GET")).toHaveLength(1);
+  });
+});
+
+/** Sakelar di header tidak dibuat ulang saat akun berganti, jadi penjagaannya hanya di penulisannya. */
+describe("sakelar Bersedia saat akun berganti", () => {
+  afterEach(() => onlineManager.setOnline(true));
+  const DONE = "Anda tidak muncul di pilihan proyek baru.";
+  const other = (client: ReturnType<typeof createQueryClient>, permissions = CONSULTANT) =>
+    act(() => client.setQueryData(["me"], { data: meData("u2", "Orang Lain", permissions) }));
+
+  it("tertahan karena offline: tidak pernah terkirim atas nama akun baru", async () => {
+    const { client } = start("/app");
+    await toggle();
+    act(() => onlineManager.setOnline(false));
+    await userEvent.click(await toggle());
+    other(client);
+    await act(async () => onlineManager.setOnline(true));
+    expect(await screen.findByText(/Akun yang masuk berubah/)).toBeTruthy();
+    expect(writes()).toEqual([]);
+    expect(screen.queryByText(DONE)).toBeNull();
+  });
+
+  it.each([
+    ["peran sama", CONSULTANT],
+    ["peran lain", MANAGER],
+  ])(
+    "jawaban berhasil yang terlambat tidak diumumkan ke akun dengan %s",
+    async (_, permissions) => {
+      const { client, server } = start("/app");
+      const slow = later();
+      server.write = () => slow.promise;
+      await userEvent.click(await toggle());
+      await waitFor(() => expect(writes()).toHaveLength(1));
+      other(client, permissions);
+      await slow.answer(json({ id: "c1", version: 5 }));
+      expect(writes()).toHaveLength(1);
+      expect(writes()[0]?.actor).toBe("u1");
+      expect(screen.queryByText(DONE)).toBeNull();
+    },
+  );
+
+  it("tanpa pergantian akun tetap tersimpan dan diumumkan", async () => {
+    start("/app");
+    await userEvent.click(await toggle());
+    expect(await screen.findByText(DONE)).toBeTruthy();
+    expect(writes()).toEqual([
+      { url: "/availability", body: { version: 4, isAvailable: false }, actor: "u1" },
+    ]);
   });
 });
 

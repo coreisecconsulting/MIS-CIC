@@ -34,7 +34,7 @@
 | 200, 201, 204 | Berhasil, dibuat, berhasil tanpa isi |
 | 400 | Input tidak valid |
 | 401, 403, 404 | Belum login, tidak punya izin, tidak ada atau di luar scope |
-| 409 | Konflik versi, slot, atau data ganda |
+| 409 | Konflik versi, slot, atau data ganda, atau akun yang masuk berganti (`ACTOR_MISMATCH`) |
 | 413 | Isi permintaan terlalu besar |
 | 422 | Ditolak aturan bisnis |
 | 429 | Terlalu sering |
@@ -133,7 +133,7 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 | `GET /api/v1/consultants/form-options` | `consultants.manage` | Pilihan aktif empat kelompok yang dipakai formulir: `id`, `set`, `label` |
 | `GET /api/v1/consultants/{id}` | `consultants.read` | Rincian. Kolom pribadi hanya ada untuk pemegang `consultants.private.read` |
 
-- **Semua penulisan** wajib membawa header `X-Expected-Actor` berisi ID pengguna yang membuka layarnya. Berbeda atau tidak ada: 409 `CONFLICT`, tanpa menyimpan apa pun.
+- **Semua penulisan** wajib membawa header `X-Expected-Actor` berisi ID pengguna yang membuka layarnya. Berbeda atau tidak ada: 409 `ACTOR_MISMATCH`, tanpa menyimpan apa pun.
 - `PATCH /consultants/{id}`: `consultants.manage`, dengan `version` dan hanya kolom yang diubah. WA, link rapat, catatan, dan pilihan landing juga butuh `consultants.private.read`. Email, kode, dan akun tidak bisa diubah. Pilihan nonaktif yang sudah dipakai boleh tetap; yang baru harus aktif.
 - `POST /consultants/{id}/archive` dan `/restore`: `consultants.manage`, dengan `version`. Akun masuk tidak disentuh.
 - Ketiganya menjawab `{ id, version }`. Versi usang 409 `STALE_VERSION`; mengubah atau mengarsipkan profil terarsip, dan memulihkan profil aktif, 422.

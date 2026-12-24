@@ -7,6 +7,8 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiGet, apiSend } from "@/lib/api-client";
 import {
+  ACTOR_MISMATCH_MESSAGE,
+  isActorMismatch,
   PRIVATE_DATA,
   useAuthorizationKey,
   useGuardedWrite,
@@ -59,14 +61,10 @@ export function useOwnProfileWrite() {
   });
 }
 
-/** Penolakan karena pengguna berganti. Layarnya sudah dibuang, jadi pesannya lewat toast. */
-export const isActorMismatch = (error: unknown) =>
-  error instanceof ApiError && error.code === "CONFLICT";
-
+/** Bila pengguna berganti, layarnya sudah dibuang, jadi pemakainya menampilkan ini lewat toast. */
 export function ownProblem(error: unknown): string {
   if (!(error instanceof ApiError)) return "Terjadi kesalahan. Coba lagi.";
-  if (isActorMismatch(error))
-    return "Akun yang masuk berubah, jadi tidak ada yang disimpan. Buka lagi, lalu ulangi.";
+  if (isActorMismatch(error)) return ACTOR_MISMATCH_MESSAGE;
   return error.code === "STALE_VERSION"
     ? "Profil Anda baru saja diubah di tempat lain. Data terbaru sudah dimuat; coba lagi."
     : error.message;

@@ -8,6 +8,7 @@ import { CheckboxGroup, SelectField, TextField } from "@/components/molecules/Fo
 import { useToast } from "@/components/molecules/Toast";
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { applyServerErrors } from "@/lib/form-errors";
+import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useRoles, useSaveUser } from "../../api";
 
 type Props = { user: User | null; onClose: () => void };
@@ -15,6 +16,7 @@ type Values = { name: string; email: string; roleIds: string[]; status: User["st
 
 const createForm = createUserSchema.extend({ status: updateUserSchema.shape.status });
 
+/** Dipasang di layar yang ber-`key` pengguna dan izinnya, supaya isiannya tidak terbawa ke akun lain. */
 export function UserForm({ user, onClose }: Props) {
   const roles = useRoles();
   const save = useSaveUser(user?.id ?? null);
@@ -37,9 +39,12 @@ export function UserForm({ user, onClose }: Props) {
       await save.mutateAsync(
         user ? { name, roleIds, status, version: user.version } : { name, email, roleIds },
       );
+      if (!save.isCurrent()) return;
       toast(user ? "Perubahan disimpan." : "Pengguna ditambahkan.");
       onClose();
     } catch (error) {
+      // Formulirnya ikut dibuang saat akun berganti, jadi alasannya disampaikan lewat toast.
+      if (isActorMismatch(error)) return toast(ACTOR_MISMATCH_MESSAGE);
       setProblem(applyServerErrors(form, error));
     }
   });

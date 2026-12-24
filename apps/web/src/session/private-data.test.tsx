@@ -175,7 +175,7 @@ describe("menulis", () => {
     client.setQueryData(NOTES, "rahasia");
 
     const { result, start, sent, onSettled } = writer(async () => {
-      throw refused(409, "CONFLICT");
+      throw refused(409, "ACTOR_MISMATCH");
     });
     const before = result.current.recovery;
     cookie = me("b");
@@ -190,7 +190,7 @@ describe("menulis", () => {
 
   it("layar lama tetap batal walau pengguna yang sama kembali masuk", async () => {
     const { result, start } = writer(async () => {
-      throw refused(409, "CONFLICT");
+      throw refused(409, "ACTOR_MISMATCH");
     });
     const old = result.current.write;
     await act(() => start("isi"));
@@ -231,7 +231,7 @@ describe("menulis", () => {
     const first = start("1");
     const second = start("2");
     await act(async () => {
-      one.reject(refused(409, "CONFLICT"));
+      one.reject(refused(409, "ACTOR_MISMATCH"));
       await first;
       two.resolve("ok");
       await second;
