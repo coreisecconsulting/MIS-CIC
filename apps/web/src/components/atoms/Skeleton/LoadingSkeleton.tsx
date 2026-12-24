@@ -1,7 +1,8 @@
 type Props = {
   /** Diumumkan ke pembaca layar; kerangkanya sendiri disembunyikan. */
   label?: string;
-  variant?: "table" | "lines";
+  variant?: "table" | "lines" | "board";
+  /** Jumlah baris, atau jumlah kolom untuk `board`. */
   rows?: number;
 };
 
@@ -13,7 +14,20 @@ export function LoadingSkeleton({ label = "Memuat data…", variant = "lines", r
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">{label}</span>
-      {variant === "table" ? (
+      {variant === "board" ? (
+        <div
+          aria-hidden="true"
+          className="grid auto-cols-[minmax(220px,1fr)] grid-flow-col gap-3 overflow-hidden"
+        >
+          {items.map((index) => (
+            <div key={index} className="space-y-3 rounded-card bg-canvas p-3">
+              <div className={`${bar} h-4 w-2/3`} />
+              <div className={`${bar} h-16`} />
+              <div className={`${bar} h-16`} />
+            </div>
+          ))}
+        </div>
+      ) : variant === "table" ? (
         <div aria-hidden="true" className="rounded-card border border-line bg-surface">
           {items.map((index) => (
             <div key={index} className="flex gap-4 border-line px-4 py-4 not-last:border-b">

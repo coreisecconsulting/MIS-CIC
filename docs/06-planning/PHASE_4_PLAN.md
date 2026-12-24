@@ -293,7 +293,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-01 Perlindungan data pribadi untuk semua modul · M · **bisa dimulai tanpa keputusan**
 
 - **Tujuan:** perlindungan yang dibangun dan ditinjau di Phase 3 berlaku juga untuk klien, tanpa disalin. Mencegah data satu akun tersimpan atau terlihat oleh akun lain.
-- **Status:** digabung (PR #64). Tinjauan konteks baru menjawab NO-GO; diperbaiki di `fix/guarded-write-binding`. P4-04 dan sesudahnya menunggu perbaikan itu digabung.
+- **Status:** digabung (PR #64). Temuan tinjauannya diperbaiki di PR #67, yang sudah digabung sebelum tinjauan ulangnya selesai. P4-04 dan sesudahnya menunggu hasil tinjauan ulang itu.
 - **Cakupan:** memindahkan, bukan menulis ulang, dan tanpa abstraksi umum baru. API: `sameActor` ke `platform/http`. Web: `useAuthorizationKey`, kunci pemulihan, `usePrivateRead`, `PRIVATE_DATA`, dan `useConsultantWrite` (menjadi `useGuardedWrite`) dari `features/consultants/api.ts` ke `session/`.
 - **Database:** tidak ada. **Komponen baru:** tidak ada.
 - **Test:** test konsultan tetap memeriksa perilaku lengkapnya; ditambah test untuk bagian bersama di tempat barunya: akun berganti di tab lain, jawaban lama yang datang belakangan, izin dicabut, dan penulisan tanpa penanda pengguna.
@@ -307,8 +307,8 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Cakupan:** memakai `KanbanBoard` yang sudah ada di `feature/kanban-board`, ditambah `StatCard` sesuai [COMPONENT_INVENTORY](../07-prototype/COMPONENT_INVENTORY.md).
 - **Database, API, izin:** tidak ada.
 - **Selesai bila:** bisa dipakai dengan papan ketik; rapi di 375 px; tidak mengenal nama tahap.
-- **Status:** tidak dimulai otomatis; menunggu perintah.
-- **Tergantung:** tidak ada, tetapi sebaiknya digabung tepat sebelum P4-08 supaya tidak ada komponen tanpa pemakai. **Branch:** `feature/kanban-board`.
+- **Status:** selesai di lokal (24 Desember 2026), menunggu tinjauan. Latar kolom sama dengan latar halaman, jadi batas kolom tidak terlihat; P4-08 menentukan apakah papannya diletakkan di dalam `Panel`.
+- **Tergantung:** tidak ada, tetapi sebaiknya digabung tepat sebelum P4-08 supaya tidak ada komponen tanpa pemakai. **Branch:** `feature/kanban-stat-card`.
 
 ### P4-03 Fondasi klien · M
 
