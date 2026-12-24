@@ -9,7 +9,16 @@ const checks = [
   { path: "/halaman-tidak-ada", status: 404, includes: 'data-entry="not-found"' },
   { path: "/api/v1/health", status: 200, includes: '"status":"ok"' },
   { path: "/api/v1/me", status: 401, includes: '"code":"UNAUTHENTICATED"' },
+  { path: "/robots.txt", status: 200, includes: "User-agent: *" },
 ];
+/** Development tidak boleh muncul di mesin pencari; halaman depan lingkungan lain harus bisa. */
+const isDevelopment = await fetch(new URL("/api/v1/health", base), {
+  signal: AbortSignal.timeout(10_000),
+})
+  .then((response) => response.json())
+  .then(({ data }) => data.environment === "development")
+  // Tidak ditebak: pemeriksaan kesehatan di atas ikut gagal dan menyebutkan masalahnya.
+  .catch(() => false);
 
 let failed = 0;
 for (const check of checks) {
@@ -22,6 +31,9 @@ for (const check of checks) {
     if (response.status !== check.status)
       problem = `status ${response.status}, seharusnya ${check.status}`;
     else if (!body.includes(check.includes)) problem = `isi tidak memuat ${check.includes}`;
+    const hidden = response.headers.get("X-Robots-Tag")?.includes("noindex") ?? false;
+    if (isDevelopment && !hidden) problem ||= "tidak ada X-Robots-Tag: noindex";
+    if (!isDevelopment && hidden && check.path === "/") problem ||= "tertutup bagi mesin pencari";
   } catch (error) {
     problem = String(error);
   }

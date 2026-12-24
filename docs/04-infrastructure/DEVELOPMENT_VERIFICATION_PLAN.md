@@ -1,0 +1,111 @@
+# Rencana Pemeriksaan Deploy Development Pertama
+
+**Status:** siap dipakai; belum dijalankan · **Diperbarui:** 24 Desember 2026
+
+Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). Yang diperiksa hanya hal yang **tidak bisa dibuktikan di komputer pengembang**: login Google sungguhan, D1 dan Worker di Cloudflare, dan Excel. Aturan bisnis dan hak akses sudah diuji otomatis; di sini cukup contoh terpenting.
+
+**Aturan data:** hanya data fiktif beralamat `@contoh.test`, dan akun Google penguji yang disetujui pemilik proyek. Impor data konsultan sungguhan dan pemakaian berkas ekspor untuk pekerjaan **tetap dilarang** sampai Bagian 5 dinyatakan lulus.
+
+**Akun penguji:** tiga akun Google berbeda, terdaftar sebagai *test user*: Super Admin, QA, dan Konsultan. Satu akun Google lagi terdaftar sebagai *test user* tetapi sengaja tidak didaftarkan di aplikasi. Peran Operasional diuji dengan mengganti peran akun QA untuk sementara.
+
+## 1. Pemasangan
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 1.1 | 🟨 Baca log GitHub Actions | Migration `0001`–`0006` berhasil, dan 8 pemeriksaan otomatis lulus, termasuk `X-Robots-Tag: noindex` |
+| 1.2 | 🟨 Jalankan `pnpm smoke <alamat>` lagi 10 menit kemudian | 8 lulus |
+| 1.3 | 🟦 Di **D1 → core-isec-dev → Console**: `SELECT (SELECT COUNT(*) FROM provinces) AS provinsi, (SELECT COUNT(*) FROM cities) AS kota` | 38 dan 514 |
+| 1.4 | 🟩 Buka halaman depan dan halaman masuk di laptop dan HP | Rapi; hanya ada **Masuk dengan Google**, tanpa daftar "Akun contoh" |
+
+**Domain** (sesudah tabel di atas):
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 1.5 | 🟩 Buka `http://dev.coreisecconsulting.my.id` | Pindah sendiri ke `https://`, tanpa peringatan sertifikat |
+| 1.6 | 🟨 Buka alamat `workers.dev` milik aplikasi | Tidak menampilkan aplikasi |
+| 1.7 | 🟩 Buka `https://coreisecconsulting.my.id` | Tidak menampilkan aplikasi development |
+
+## 2. Login dan hak akses
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 2.1 | Super Admin masuk | Masuk; menu Pengguna, Kategori, dan Riwayat Aktivitas ada |
+| 2.2 | Masuk dengan akun Google yang menjadi *test user* tetapi tidak didaftarkan di aplikasi | Ditolak, dan penolakannya ada di Riwayat Aktivitas |
+| 2.3 | Tambah pengguna QA, lalu masuk dengan akun itu | Menu Konsultan ada; Pengguna dan Kategori tidak ada |
+| 2.4 | Super Admin mengganti peran QA menjadi Operasional; QA membuka halaman lain | Hak baru langsung berlaku tanpa masuk ulang |
+| 2.5 | Masuk dengan akun yang sama di dua perangkat, lalu keluarkan salah satunya dari daftar perangkat | Perangkat itu diminta masuk lagi pada tindakan berikutnya |
+| 2.6 | Super Admin menonaktifkan akun yang sedang masuk | Akun itu keluar pada tindakan berikutnya dan tidak bisa masuk lagi. Aktifkan kembali sesudahnya |
+
+## 3. Data acuan dan konsultan
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 3.1 | Isi Kategori & Pilihan, persis: Asal kelas `AKBS`; Angkatan `Angkatan Uji 1`; Expertise `Keuangan Syariah`, `Pemasaran`, `SDM`; Bidang keahlian `Perdagangan` | Tersimpan dan urutannya bisa diubah. Nama lain membuat berkas uji di Bagian 4 ditolak |
+| 3.2 | Tambah satu konsultan fiktif | Kode `CIC-K-0001`; akunnya Nonaktif; provinsi dan kota tampil |
+| 3.3 | Ubah, arsipkan, lalu pulihkan konsultan itu | Setiap perubahan ada di Riwayat Aktivitas, tanpa email atau WA |
+| 3.4 | Buka konsultan itu sebagai QA | Email, WA, dan catatan tidak tampil |
+| 3.5 | Tautkan akun penguji Konsultan, lalu masuk dengan akun itu | Hanya ada Profil Saya; ketersediaan bisa diubah; alamat `/app/konsultan` tidak menampilkan data |
+| 3.6 | Di HP: masuk, cari konsultan, buka rinciannya, lalu ubah ketersediaan di Profil Saya | Tidak ada gulir mendatar; menu bawah dan tombol mudah ditekan |
+| 3.7 | Saring Riwayat Aktivitas menurut kejadian dan tanggal | Hasilnya sesuai, jamnya WIB, tanpa email atau WA |
+
+## 4. Impor dan ekspor dengan data fiktif
+
+Berkas uji dibuat di komputer pengembangan, tanpa menyentuh database mana pun:
+
+```sh
+node scripts/create-sample-consultants.mjs > konsultan-uji.csv
+```
+
+Isinya 210 konsultan fiktif: email `@contoh.test` dan nomor WA berawalan `+6200`, yang tidak dimiliki siapa pun. Data baru masuk ke database hanya lewat layar Impor, pada langkah 4.1. Satu baris berisi aktivitas `Mengajar;=1+1;x`. Berkasnya jangan di-commit. Di PowerShell 5, jalankan lewat Git Bash supaya hurufnya tidak rusak.
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 4.1 | Impor berkas itu | 210 masuk; semua akun Nonaktif |
+| 4.2 | Impor berkas yang sama lagi | 210 "sudah ada"; tidak ada profil baru |
+| 4.3 | Ekspor semuanya | Dua halaman, 211 atau 212 baris sesuai jumlah profil; Riwayat Aktivitas mencatat mulai dan halaman terakhir |
+| 4.4 | Buka hasil ekspor di **Excel dengan pengaturan wilayah Indonesia**, dengan klik dua kali | Tidak ada sel berisi `2`; teksnya tampil sebagai `'=1+1`. Tidak ada peringatan rumus. Kolom boleh bergeser |
+| 4.5 | Di buku kerja kosong: **Data → Dari Teks/CSV**, pilih berkasnya, pemisah **Koma** | Kolom rapi; huruf beraksen benar; tidak ada sel yang menjadi rumus |
+| 4.6 | Impor lagi hasil ekspor yang belum disunting | 210 baris uji "sudah ada". Konsultan tanpa WA wajar ditolak, karena impor mewajibkan WA |
+
+## 5. Pengukuran
+
+**Tempat melihat 🟦:** CPU per permintaan ada di Cloudflare, **Workers & Pages → core-isec-dashboard-dev → Observability**, pada catatan setiap permintaan. Permintaan yang dihentikan tampil di **Metrics → Errors → Invocation Statuses** sebagai *Exceeded CPU Time Limits* ([dokumentasi](https://developers.cloudflare.com/workers/platform/limits/)). Baris dibaca dan ditulis ada di **D1 → core-isec-dev → Metrics**.
+
+**Permintaan pertama** berarti permintaan pertama sesudah aplikasi baru dipasang atau sesudah lama tidak dipakai. Ambil sedikitnya 5 contoh. **Permintaan biasa** sedikitnya 20 contoh; langkah 4.1 sampai 4.3 sudah menghasilkannya.
+
+| Yang diukur | Acuan lokal | Lulus bila |
+|---|---|---|
+| CPU membuka daftar konsultan dan `/me` | belum diukur | Tidak ada yang dihentikan; p95 di bawah 10 ms, sasaran 6 ms (NFR-02) |
+| CPU memeriksa dan menyimpan 10 baris impor | 1–2 ms biasa; sekitar 12 ms permintaan pertama (Node, bukan Worker) | Sama |
+| CPU ekspor 200 baris | belum diukur | Sama |
+| D1 menyimpan 10 baris | 455 ditulis, 510 dibaca | Selisih wajar, di bawah dua kali lipat |
+| D1 memeriksa 10 baris | 5 ditulis, 280 dibaca | Sama |
+| D1 satu halaman ekspor | 3.200–4.500 dibaca (500 profil) | Sama |
+| Waktu tunggu impor 210 baris | belum diukur | Selesai tanpa kegagalan jaringan |
+
+Bagian 4 seluruhnya memakai sekitar 10.000 baris tulis, 10% kuota harian.
+
+**Bila tidak lulus:** hanya permintaan pertama yang lewat batas → kecilkan `CONSULTANT_IMPORT_CHUNK`, atau ulangi otomatis. Permintaan biasa juga lewat → laporkan ke pemilik proyek; paket berbayar butuh persetujuan tertulis dan bukan pilihan bawaan.
+
+## 6. Rollback
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 6.1 | 🟦 Sebelum deploy pertama, pastikan database kosong | Belum ada tabel |
+| 6.2 | 🟦 Sesudah Bagian 4, buka **D1 → core-isec-dev → Time Travel** dan catat titik waktunya | Titik pemulihan tersedia. Jangan memulihkan tanpa persetujuan |
+| 6.3 | 🟦 Saat ada versi kedua, kembalikan ke versi pertama lewat **Deployments → Rollback**, lalu kembali ke versi terbaru dengan cara yang sama | 8 pemeriksaan otomatis lulus sesudah keduanya |
+
+**Langkah 6.2** memakai perintah `time-travel info` di [DEPLOYMENT_STRATEGY](DEPLOYMENT_STRATEGY.md#memulihkan-d1), bukan dashboard. Perintah itu hanya membaca. Rollback aplikasi tidak mengembalikan isi database.
+
+## 7. Hasil
+
+Diisi saat dijalankan. Selama belum lengkap, larangan di atas berlaku.
+
+| Bagian | Tanggal | Penguji | Hasil |
+|---|---|---|---|
+| 1 sampai 3 | | | |
+| 4 | | | |
+| 5 | | | |
+| 6 | | | |
+| Impor sungguhan diizinkan (butuh Bagian 4 dan 5, TD-05, TD-08) | | Pemilik proyek | |
+| Berkas ekspor dipakai untuk pekerjaan (butuh 4.4 sampai 4.6, 5, TD-04) | | Pemilik proyek | |

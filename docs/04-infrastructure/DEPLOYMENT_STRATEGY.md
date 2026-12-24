@@ -37,15 +37,67 @@ Langkah rilis production:
 5. Smoke test: halaman utama, `/api/v1/health`, login, dan satu query baca.
 6. Beri tag versi dan catatan rilis.
 
-## 3. Rollback
+## 3. Rollback dan pemulihan
+
+Mengembalikan **aplikasi** dan memulihkan **database** adalah dua tindakan terpisah. Yang satu tidak pernah ikut menjalankan yang lain.
+
+| | Rollback Worker | Pemulihan D1 |
+|---|---|---|
+| Yang kembali | Kode API dan halaman | Seluruh isi database |
+| Yang tidak berubah | Isi database, secret, dan akun Google | Kode aplikasi |
+| Data yang hilang | Tidak ada | **Semua perubahan sesudah titik pemulihan**, dari semua pengguna |
+| Caranya | Dashboard: **Workers & Pages → core-isec-dashboard-dev → Deployments**, tiga titik di versi tujuan, **Rollback** | Hanya lewat perintah; tidak ada cara dashboard yang didokumentasikan |
+| Persetujuan | Pemilik proyek | **Pemilik proyek, tertulis, sebelum setiap pemulihan** |
 
 | Masalah | Tindakan |
 |---|---|
-| Kode salah | `wrangler rollback` ke versi sebelumnya; tersedia 100 versi terbaru |
-| Migration salah, belum ada data baru | Restore ke bookmark |
+| Kode salah | Rollback Worker; tersedia 100 versi terbaru |
+| Migration gagal di tengah | Jangan memulihkan. File yang gagal dibatalkan utuh dan Worker tidak dipasang; perbaiki dengan file migration baru. *Terbukti di D1 lokal, belum di Cloudflare* |
+| Migration berhasil, pemasangan Worker gagal | Database lebih baru daripada aplikasi. Aman bila mengikuti pola expand lalu contract; perbaiki lalu pasang lagi |
+| Uji otomatis gagal | Versi baru **tetap berjalan**; tidak ada rollback otomatis |
 | Migration salah, sudah ada data baru | Perbaiki dengan migration maju |
+| Data rusak atau terhapus | Pemulihan D1, bila kehilangan data sesudah titik itu bisa diterima |
 
-Rollback Worker tidak mengembalikan isi D1. Karena itu migration selalu memakai pola expand lalu contract. Frontend memuat ulang halaman bila file bundle lama tidak ditemukan setelah rilis.
+Rollback Worker bisa ditolak bila D1 yang terhubung sudah dihapus atau diubah di antara kedua versi, dan kode lama bisa gagal bila bentuk datanya sudah berbeda. Karena itu migration selalu memakai pola expand lalu contract.
+
+**Deploy pertama.** Belum ada versi Worker sebelumnya, jadi rollback tidak tersedia. Titik database sebelum deploy adalah database kosong. Selama isinya hanya data fiktif, lebih sederhana menutup alamatnya (**Settings → Domains & Routes**, nonaktifkan `workers.dev`) lalu mengulang dengan database baru.
+
+### Memulihkan D1
+
+Dijalankan **pemilik akun Cloudflare**, bukan Claude dan bukan CI. D1 menyimpan riwayat otomatis (*Time Travel*) selama **7 hari** di paket Free. Titik yang lebih lama tidak bisa dipulihkan. Perintah di bawah selalu bekerja pada database sungguhan, dan dijalankan dari folder `apps/api` sesudah `pnpm exec wrangler login`.
+
+1. **Hentikan perubahan.** Pastikan `DEPLOY_DEVELOPMENT` bernilai `false`, dan minta semua orang berhenti memakai aplikasi. Permintaan yang sedang berjalan akan dibatalkan.
+2. **Pastikan databasenya benar.** ID yang tampil harus sama dengan `env.development` di `wrangler.jsonc`, dan keterangan versinya `production`:
+
+   ```sh
+   pnpm exec wrangler d1 info core-isec-dev --env development
+   ```
+
+3. **Catat titik sekarang**, untuk membatalkan pemulihan bila perlu:
+
+   ```sh
+   pnpm exec wrangler d1 time-travel info core-isec-dev --env development
+   ```
+
+4. **Tentukan titik tujuan:** tepat sebelum kejadian yang merusak. Waktunya bisa dilihat di Riwayat Aktivitas (WIB) atau di log deploy (UTC). Tulis zona waktunya, misalnya `+07:00` untuk WIB:
+
+   ```sh
+   pnpm exec wrangler d1 time-travel info core-isec-dev --env development --timestamp "2026-12-24T09:30:00+07:00"
+   ```
+
+5. **Minta persetujuan tertulis** pemilik proyek. Sebutkan nama dan ID database, titik tujuan, alasannya, dan data yang akan hilang.
+6. **Pulihkan.** Perintah ini **menimpa seluruh database**. Baca nama database di pertanyaannya sebelum menjawab `y`:
+
+   ```sh
+   pnpm exec wrangler d1 time-travel restore core-isec-dev --env development --bookmark "<bookmark dari langkah 4>"
+   ```
+
+7. **Simpan bookmark sebelumnya** yang dicetak perintah itu. Untuk membatalkan, jalankan langkah 6 lagi dengan bookmark itu.
+8. **Periksa** dengan `pnpm smoke <alamat>` dari folder utama. Sesi, peran, dan daftar migration ikut kembali ke titik itu, jadi periksa juga siapa yang masih punya akses.
+
+D1 belum bisa memulihkan ke salinan terpisah; pemulihan selalu menimpa database yang sama. Langkah ini dicocokkan dengan dokumentasi dan bantuan Wrangler yang terpasang, tetapi **belum pernah dijalankan**.
+
+Sumber: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [perintah D1](https://developers.cloudflare.com/d1/wrangler-commands/), [rollback Worker](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/).
 
 ## 4. CI/CD
 

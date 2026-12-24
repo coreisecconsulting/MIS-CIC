@@ -62,7 +62,7 @@ Hal yang perlu diperhatikan: papan CRM tidak punya kolom Assessment, sehingga kl
 |---|---|---|---|
 | Q-23 | Perlu Koordinator Wilayah? (D8) | Ditunda; model data sudah mendukung | setelah MVP |
 | Q-24 | Dua klien dengan inisial sama memakai urutan nomor undangan yang sama? | Ya, sesuai 4.25 "berurutan per kode per tahun" | Phase 8 |
-| Q-25 | Nama domain produksi dan alamat email pengirim | Diisi saat domain tersedia | go-live |
+| Q-25 | Nama domain produksi dan alamat email pengirim | **Domain diputuskan 24 Desember 2026:** production `coreisecconsulting.my.id`, development `dev.coreisecconsulting.my.id`; menunggu aktif di registrar. Alamat email pengirim **masih terbuka** | go-live |
 | Q-26 | Apakah klien menerima salinan notulensi sesi konsultasi? | Tidak, sampai ada keputusan | Phase 9 |
 | Q-27 | Apakah WhatsApp otomatis dibutuhkan? | Tidak pada MVP; tombol membuka chat WA biasa | setelah MVP |
 
