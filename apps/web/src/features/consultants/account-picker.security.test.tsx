@@ -127,6 +127,17 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
     expect((screen.getByLabelText("Nama panggilan") as HTMLInputElement).value).toBe("");
     expect((await radio()).checked).toBe(false);
     expect(screen.getByText(NONE)).toBeTruthy();
+    expect(links()).toHaveLength(0);
+  });
+
+  it("sesudah berganti, menyimpan tanpa memilih akun lagi ditolak", async () => {
+    const { client, server } = await openLinking();
+    await pick();
+    server.me = () => me("b");
+    await refresh(client, "me");
+    await expectRestarted();
+    await reopen();
+    await radio();
     await fillProfile();
     await save();
     expect(await screen.findByText("Pilih akun yang akan ditautkan.")).toBeTruthy();
