@@ -44,7 +44,7 @@
 
 Syarat persetujuan data wilayah: tanpa login tetap ditolak (401); kedua endpoint hanya membaca; jawabannya hanya kode dan nama wilayah, tanpa data bisnis atau data pribadi; definisi peran dan izin tidak berubah. Perubahan yang melanggar salah satu syarat ini butuh persetujuan baru.
 
-**Klien, CRM, dan member (24 Desember 2026):** pemilik proyek memutuskan hak paling kecil: QA tanpa kontak pemilik dan data keuangan, Marketing tanpa omzet dan modal serta tanpa arsip, pemulihan, dan ekspor, dan konsultan tanpa akses sampai modul delegasi ada. Matriks lengkapnya **menunggu persetujuan** di [PHASE_4_PLAN](../06-planning/PHASE_4_PLAN.md) bagian 2B. Bila berbeda dengan tabel di bawah, yang lebih ketat yang berlaku.
+**Klien, CRM, dan member (24 Desember 2026):** pemilik proyek memutuskan hak paling kecil: QA tanpa kontak pemilik dan data keuangan, Marketing tanpa omzet dan modal serta tanpa arsip, pemulihan, dan ekspor, dan konsultan tanpa akses sampai modul delegasi ada. Matriks lengkapnya **disetujui sementara** di [PHASE_4_PLAN](../06-planning/PHASE_4_PLAN.md) bagian 2B. Bila berbeda dengan tabel di bawah, yang lebih ketat yang berlaku.
 
 ## 1. System-level permissions
 
