@@ -79,7 +79,7 @@ Daftar dari Q-05, tidak diubah:
 
 - **Siapa:** Super Admin dan Operasional untuk semua perpindahan. Marketing hanya di antara tahap 1–7 dan dari sana ke 11. Setiap perpindahan yang berasal dari atau menuju tahap 8–10 butuh `clients.engagement.manage`, termasuk dari 7 ke 8 dan dari 9 ke 11.
 - **Membuka kembali** klien Selesai atau Tidak Lanjut selalu butuh `clients.reopen`, yang tidak dimiliki Marketing. Karena itu Tidak Lanjut tidak bisa dipakai sebagai jalan memutar ke tahap lain.
-- **Akad adalah syarat wajib [K]** sebelum tahap 8, 9, dan 10. Tidak bisa dilewati lewat loncatan, tarik-lepas, permintaan API langsung, atau membuka kembali. Klien yang dibuka kembali dari Tidak Lanjut masuk ke tahap 1–3 dan harus melewati Akad lagi.
+- **Akad adalah syarat wajib [K]** sebelum tahap 8, 9, dan 10. Tidak bisa dilewati lewat loncatan, tarik-lepas, permintaan API langsung, atau membuka kembali. Klien yang dibuka kembali dari Tidak Lanjut masuk ke tahap 1–3 dan harus melewati Akad lagi; melanjutkan pendampingan yang pernah disepakati ditunda (Q-39).
 - **Tidak lanjut** adalah akhir alternatif, bukan urutan ke-11 yang harus dilewati. Tersedia sebelum maupun sesudah Akad, sesuai izin pelakunya.
 - Semua aturan diperiksa di server. Tombol, pemilih tahap, atau tarik-lepas di layar hanya memanggil endpoint yang sama, dan tidak punya jalan lain.
 - **Kunci tahap tidak pernah berubah** dan terpisah dari namanya. Kode hanya memakai kunci; test memastikan mengganti nama tidak mengubah perilaku.
@@ -136,7 +136,7 @@ Yang tidak disebut berarti ditolak. Setiap peran mendapat izinnya sendiri; tidak
 
 **Empat kelompok yang dipisahkan [K]:** SDM, operasional, keuangan, dan kinerja punya izin lihat dan ubah masing-masing. Membuka satu kelompok untuk kebutuhan assessment nanti tidak ikut membuka yang lain. Spesifikasi asli menggabungkannya menjadi dua kelompok delegasi; di Phase 6, satu centang delegasi bisa memuat dua kelompok ini.
 
-Skema imbalan dianggap tidak peka karena isinya hanya jenis, tanpa angka **[U]**.
+**Skema imbalan [K]:** Marketing dan QA hanya melihat jenisnya. Besaran, persentase bagi hasil, isi kontrak, dan data keuangan perorangan karyawan tidak termasuk kelompok ini dan tidak disimpan di Phase 4. **Marketing tidak punya akses ke kelompok operasional [K].**
 
 **Aturan penegakan di server**
 
@@ -293,7 +293,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-01 Perlindungan data pribadi untuk semua modul · M · **bisa dimulai tanpa keputusan**
 
 - **Tujuan:** perlindungan yang dibangun dan ditinjau di Phase 3 berlaku juga untuk klien, tanpa disalin. Mencegah data satu akun tersimpan atau terlihat oleh akun lain.
-- **Status:** digabung (PR #64). Tinjauan keamanan konteks baru dicatat di Pull Request itu. Satu penguatan di luar pemindahan: jawaban penulisan kini terikat pada akun saat penulisan dimulai.
+- **Status:** digabung (PR #64). Tinjauan konteks baru menjawab NO-GO; diperbaiki di `fix/guarded-write-binding`. P4-04 dan sesudahnya menunggu perbaikan itu digabung.
 - **Cakupan:** memindahkan, bukan menulis ulang, dan tanpa abstraksi umum baru. API: `sameActor` ke `platform/http`. Web: `useAuthorizationKey`, kunci pemulihan, `usePrivateRead`, `PRIVATE_DATA`, dan `useConsultantWrite` (menjadi `useGuardedWrite`) dari `features/consultants/api.ts` ke `session/`.
 - **Database:** tidak ada. **Komponen baru:** tidak ada.
 - **Test:** test konsultan tetap memeriksa perilaku lengkapnya; ditambah test untuk bagian bersama di tempat barunya: akun berganti di tab lain, jawaban lama yang datang belakangan, izin dicabut, dan penulisan tanpa penanda pengguna.

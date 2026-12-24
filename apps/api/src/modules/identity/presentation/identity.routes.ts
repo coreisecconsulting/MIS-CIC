@@ -19,6 +19,7 @@ import type { Actor } from "../../../kernel/actor";
 import { NotFoundError } from "../../../kernel/app-error";
 import { requires } from "../../../platform/http/authenticate";
 import type { HttpEnv } from "../../../platform/http/http-env";
+import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
 import { clearSessionToken, readSessionToken } from "./session-cookie";
 
@@ -79,13 +80,19 @@ export function createIdentityRoutes(services: (env: Env) => IdentityServices): 
     .get("/admin/users", canManage, validate("query", userListQuerySchema), async (c) =>
       c.json(await services(c.env).listUsers(c.req.valid("query"))),
     )
-    .post("/admin/users", canManage, validate("json", createUserSchema), async (c) => {
+    .post("/admin/users", canManage, sameActor, validate("json", createUserSchema), async (c) => {
       const data = await services(c.env).createUser(c.get("actor"), c.req.valid("json"));
       return c.json({ data }, 201);
     })
-    .patch("/admin/users/:id", canManage, validate("json", updateUserSchema), async (c) => {
-      const { id } = c.req.param();
-      const data = await services(c.env).updateUser(c.get("actor"), id, c.req.valid("json"));
-      return c.json({ data });
-    });
+    .patch(
+      "/admin/users/:id",
+      canManage,
+      sameActor,
+      validate("json", updateUserSchema),
+      async (c) => {
+        const { id } = c.req.param();
+        const data = await services(c.env).updateUser(c.get("actor"), id, c.req.valid("json"));
+        return c.json({ data });
+      },
+    );
 }

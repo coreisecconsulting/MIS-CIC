@@ -5,7 +5,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api-client";
 
 /**
@@ -55,12 +55,18 @@ function useMeCache(read: (client: QueryClient) => string | null): string | null
   return useSyncExternalStore(subscribe, () => read(client));
 }
 
-const currentActorId = (client: QueryClient) =>
-  client.getQueryData<MeResponse>(["me"])?.data.id ?? null;
+/** Null juga setelah sesi berakhir: TanStack Query masih menyimpan `/me` lama di samping galatnya. */
+function currentMe(client: QueryClient): MeResponse["data"] | null {
+  const state = client.getQueryState<MeResponse>(["me"]);
+  const expired = state?.error instanceof ApiError && state.error.status === 401;
+  return expired ? null : (state?.data?.data ?? null);
+}
+
+const currentActorId = (client: QueryClient) => currentMe(client)?.id ?? null;
 
 function currentAuthorization(client: QueryClient): string | null {
-  const me = client.getQueryData<MeResponse>(["me"]);
-  return me ? JSON.stringify([authorizationKeyOf(me.data), recoveryKey(client)]) : null;
+  const me = currentMe(client);
+  return me ? JSON.stringify([authorizationKeyOf(me), recoveryKey(client)]) : null;
 }
 
 /** 404 termasuk, karena data di luar cakupan dijawab sama dengan data yang tidak ada. */
@@ -97,33 +103,67 @@ type WriteOptions<Input, Result> = {
 };
 
 /**
+ * Semua yang diikat pada saat penulisan dimulai. Dibawa di `variables`, karena hanya itu yang tidak
+ * diganti TanStack Query: fungsi di opsinya diambil dari gambar layar terakhir, dan bisa berjalan
+ * lama sesudahnya (misalnya setelah koneksi pulih). Tanpa ini, isian satu akun bisa terkirim atas
+ * nama akun lain, atau ke data yang sedang dibuka kemudian.
+ */
+type Bound<Input, Result> = {
+  input: Input;
+  actorId: string | null;
+  authorization: string | null;
+  options: WriteOptions<Input, Result>;
+};
+
+/** Pengguna yang masuk berganti, menurut server atau menurut tab ini sebelum mengirim. */
+export const isActorMismatch = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === "ACTOR_MISMATCH";
+
+/** Untuk toast, karena layar yang menampilkan galatnya sudah dibuang. */
+export const ACTOR_MISMATCH_MESSAGE =
+  "Akun yang masuk berubah, jadi tidak ada yang disimpan. Buka lagi, lalu ulangi.";
+
+/** Pengguna yang memulai penulisan, bila masih dia yang masuk. */
+function sameActorOrCancel(client: QueryClient, started: string | null): string {
+  const current = currentActorId(client);
+  if (started === null || current === null)
+    throw new ApiError("Sesi Anda sudah berakhir. Masuk lagi.", 401, "UNAUTHENTICATED");
+  if (current !== started) throw new ApiError(ACTOR_MISMATCH_MESSAGE, 409, "ACTOR_MISMATCH");
+  return started;
+}
+
+/**
  * Semua penulisan data pribadi lewat sini. Route-nya di server wajib memakai `sameActor`.
  *
  * Cookie sesi dipakai bersama semua tab, jadi akun bisa berganti di tab lain tanpa diketahui tab
  * ini. Setiap penulisan menyebut pengguna yang membuka layarnya, dan server menolaknya (409
- * `CONFLICT`) bila yang masuk orang lain. Isian dan cache dibuang sebelum `/me` dimuat ulang.
+ * `ACTOR_MISMATCH`) bila yang masuk orang lain. Isian dan cache dibuang sebelum `/me` dimuat ulang.
  *
- * Formulir tetap wajib dipasang dengan `key={useAuthorizationKey()}`. Fungsi ini menjaga pengiriman
- * dan jawabannya; `key` yang membuang isian akun lama dari layar.
+ * Penandanya bukan bukti identitas; server tetap memakai sesi. Bila akunnya sudah berganti sebelum
+ * terkirim, server tidak bisa membedakannya dari penulisan yang sah, jadi dibatalkan di sini.
+ *
+ * Formulir tetap wajib dipasang dengan `key={useAuthorizationKey()}`: fungsi ini menjaga pengiriman
+ * dan jawabannya, `key` membuang isian akun lama. Sesudah `await mutateAsync(...)`, periksa
+ * `isCurrent()` sebelum menampilkan apa pun.
  */
 export function useGuardedWrite<Input, Result>(options: WriteOptions<Input, Result>) {
   const client = useQueryClient();
   const authorization = useAuthorizationKey();
   const actorId = useActorId();
-  const isStill = (started: string | null | undefined) =>
-    started != null && currentAuthorization(client) === started;
-  const isCurrent = () => isStill(authorization);
+  const isStill = (started: string | null) =>
+    started !== null && currentAuthorization(client) === started;
   const mutation = useMutation({
     retry: false,
-    mutationFn: (input: Input) => options.send(input, { [EXPECTED_ACTOR_HEADER]: actorId ?? "" }),
-    // Diingat saat penulisan dimulai. TanStack Query memakai fungsi dari gambar layar terakhir, jadi
-    // tanpa ini jawaban untuk akun lama dianggap milik akun baru bila layarnya tidak dibuat ulang.
-    onMutate: () => authorization,
-    onSuccess: (_data, _input, started) => (isStill(started) ? options.onSuccess?.() : undefined),
-    onError: (error, _input, started) => {
-      if (!isStill(started)) return;
+    // Isian dan jawabannya tidak tertinggal di memori sesudah layarnya ditutup.
+    gcTime: 0,
+    mutationFn: async ({ input, actorId, options }: Bound<Input, Result>) =>
+      options.send(input, { [EXPECTED_ACTOR_HEADER]: sameActorOrCancel(client, actorId) }),
+    onSuccess: (_data, { authorization, options }) =>
+      isStill(authorization) ? options.onSuccess?.() : undefined,
+    onError: (error, { authorization }) => {
+      if (!isStill(authorization)) return;
       const me = { queryKey: ["me"], exact: true };
-      if (error instanceof ApiError && error.status === 409 && error.code === "CONFLICT") {
+      if (isActorMismatch(error)) {
         recoveryKeys.set(client, (recoveryKeys.get(client) ?? 0) + 1);
         client.removeQueries({ predicate: (query) => query.meta?.sensitive === true });
         // Hapus identitas lama dan batalkan pembacaan lama sebelum memuat identitas baru.
@@ -132,13 +172,28 @@ export function useGuardedWrite<Input, Result>(options: WriteOptions<Input, Resu
         void client.invalidateQueries(me);
       }
     },
-    onSettled: (_data, error, _input, started) => {
-      if (isStill(started)) options.onSettled?.(error);
+    onSettled: (_data, error, { authorization, options }) => {
+      if (isStill(authorization)) options.onSettled?.(error);
     },
   });
+
+  const { variables: last, reset } = mutation;
+  const isOwn = last !== undefined && isStill(last.authorization);
+  const isForeign = last !== undefined && !isOwn;
+  // Dilepas, bukan hanya disembunyikan, supaya hasil akun lama juga keluar dari memori.
+  useEffect(() => {
+    if (isForeign) reset();
+  }, [isForeign, reset]);
+
+  const bind = (input: Input) => ({ input, actorId, authorization, options });
   return {
-    ...mutation,
+    mutate: (input: Input) => mutation.mutate(bind(input)),
+    mutateAsync: (input: Input) => mutation.mutateAsync(bind(input)),
+    // Keadaan penulisan akun lain tidak pernah tampil, juga sebelum efek di atas sempat berjalan.
+    isPending: isOwn && mutation.isPending,
+    data: isOwn ? mutation.data : undefined,
+    error: isOwn ? mutation.error : null,
     /** False bila pengguna atau izin sudah berganti atau keluar: jawabannya bukan untuk layar ini. */
-    isCurrent,
+    isCurrent: () => isStill(authorization),
   };
 }

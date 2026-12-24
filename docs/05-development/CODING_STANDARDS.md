@@ -46,6 +46,7 @@ Interface hanya dibuat di batas luar: database, layanan luar, waktu, dan ID. Jan
 | ForbiddenError | 403 | Tidak punya permission |
 | NotFoundError | 404 | Tidak ada, atau di luar scope |
 | ConflictError | 409 | Versi lama, slot terisi, data ganda |
+| ActorMismatchError | 409 | Penulisan dikirim atas nama pengguna lain daripada yang masuk. Kodenya `ACTOR_MISMATCH`, terpisah dari konflik biasa |
 | PayloadTooLargeError | 413 | Isi permintaan melewati batas (`platform/http/body-limit.ts`) |
 | BusinessRuleError | 422 | Aturan bisnis menolak |
 | RateLimitedError | 429 | Terlalu sering |

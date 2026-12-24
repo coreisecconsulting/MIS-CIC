@@ -25,6 +25,8 @@ type RequestOptions = {
   acceptStatus?: number[];
 };
 
+const JSON_BODY = { "Content-Type": "application/json" };
+
 async function request(path: string, options: RequestOptions): Promise<unknown> {
   const { method = "GET", body, headers, signal, acceptStatus = [] } = options;
   let response: Response;
@@ -32,12 +34,11 @@ async function request(path: string, options: RequestOptions): Promise<unknown> 
     response = await fetch(path, {
       method,
       signal: signal ?? null,
-      ...(body === undefined
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      // Header tetap dikirim walau tanpa isi: penanda pengguna tidak boleh hilang diam-diam.
+      ...(body === undefined && !headers
         ? {}
-        : {
-            body: JSON.stringify(body),
-            headers: { "Content-Type": "application/json", ...headers },
-          }),
+        : { headers: { ...(body === undefined ? {} : JSON_BODY), ...headers } }),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -79,8 +80,8 @@ export async function apiSend<T>(
 }
 
 /** Menghapus, atau mencabut akses. */
-export async function apiDelete(path: string): Promise<void> {
-  await request(`/api/v1${path}`, { method: "DELETE" });
+export async function apiDelete(path: string, headers?: Record<string, string>): Promise<void> {
+  await request(`/api/v1${path}`, { method: "DELETE", ...(headers && { headers }) });
 }
 
 /** Route login berada di `/auth`, di luar `/api/v1`. */

@@ -1,3 +1,4 @@
+import { EXPECTED_ACTOR_HEADER } from "@cic/contracts";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -45,6 +46,37 @@ describe("Pengguna", () => {
     await screen.findByLabelText("Marketing");
     await userEvent.click(screen.getByRole("button", { name: "Simpan" }));
     expect((await screen.findByRole("alert")).textContent).toContain("akun sendiri");
+  });
+
+  const save = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Ubah Budi" }));
+    await screen.findByLabelText("Marketing");
+    await userEvent.click(screen.getByRole("button", { name: "Simpan" }));
+  };
+
+  it("menyebut pengguna yang membuka layar pada setiap penulisan", async () => {
+    open(() => Response.json({ data: user }));
+    await save();
+    await screen.findByText("Perubahan disimpan.");
+    const call = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(new Headers(call?.[1]?.headers).get(EXPECTED_ACTOR_HEADER)).toBe("u1");
+  });
+
+  it("akun berganti: formulir dibuang, alasannya disampaikan, dan tidak dikirim ulang", async () => {
+    open(() => denied(409, "ACTOR_MISMATCH", "Akun yang masuk sudah berganti."));
+    await save();
+    expect(await screen.findByText(/Akun yang masuk berubah/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(
+      1,
+    );
+  });
+
+  it("konflik biasa mempertahankan formulir dan isiannya", async () => {
+    open(() => denied(409, "CONFLICT", "Data bentrok."));
+    await save();
+    expect((await screen.findByRole("alert")).textContent).toContain("Data bentrok.");
+    expect((screen.getByLabelText("Nama lengkap") as HTMLInputElement).value).toBe("Budi");
   });
 
   describe("daftar", () => {

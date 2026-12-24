@@ -1,6 +1,7 @@
 import { Switch } from "@/components/atoms/Switch";
 import { useToast } from "@/components/molecules/Toast";
-import { isActorMismatch, ownProblem, useOwnProfile, useOwnProfileWrite } from "./api";
+import { isActorMismatch } from "@/session/private-data";
+import { ownProblem, useOwnProfile, useOwnProfileWrite } from "./api";
 
 /** Sakelar Bersedia di header (K-02). Tidak tampil tanpa profil atau bila profilnya terarsip. */
 export default function AvailabilitySwitch() {

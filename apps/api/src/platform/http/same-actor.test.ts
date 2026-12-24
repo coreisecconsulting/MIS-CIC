@@ -36,7 +36,7 @@ describe("sameActor", () => {
     save.mockClear();
     const response = await post(headers);
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ error: { code: "CONFLICT" } });
+    expect(await response.json()).toMatchObject({ error: { code: "ACTOR_MISMATCH" } });
     expect(save).not.toHaveBeenCalled();
   });
 });

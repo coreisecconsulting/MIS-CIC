@@ -8,9 +8,9 @@ import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { Panel } from "@/components/molecules/Panel";
 import { useToast } from "@/components/molecules/Toast";
-import { useAuthorizationKey } from "@/session/private-data";
+import { isActorMismatch, useAuthorizationKey } from "@/session/private-data";
 import { ConsultantCard } from "../components/ConsultantCard";
-import { isActorMismatch, ownProblem, useOwnProfile, useOwnProfileWrite } from "./api";
+import { ownProblem, useOwnProfile, useOwnProfileWrite } from "./api";
 import { OwnProfileForm } from "./OwnProfileForm";
 
 /** Profil Saya (K-07). Foto (Phase 5) dan rekap imbalan (Phase 10) menyusul bersama fiturnya. */
