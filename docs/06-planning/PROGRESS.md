@@ -12,7 +12,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
 | 3 — Modul Konsultan | **Implementasi dan tinjauan selesai** (T1–T7, 24 Desember 2026). Belum dibuktikan berjalan di Cloudflare: pemakaian sungguhan, CPU, dan Excel menunggu deploy development. Foto profil ditunda sampai penyimpanan file (Phase 5) |
-| 4 — Member, Klien, dan CRM | **P4-01 selesai** (tinjauan terakhir PR #77: GO). P4-02 (PR #69) dan P4-03 (PR #76, #78) digabung; perbaikan integritas P4-03 di `fix/client-integrity` menunggu digabung. P4-04 menunggu itu dan perintah mulai. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
+| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 siap dan menunggu perintah mulai. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
 | 5 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
@@ -22,6 +22,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - Tinjauan P4-03 menjawab NO-GO: aturan di aplikasi benar, tetapi penjagaan databasenya bisa dilewati lewat `OR REPLACE`, `rowid`, dan membuka klien langsung dari Tidak lanjut ke pendampingan. Belum ada endpoint atau data klien yang terdampak.
 - Migration `0009` menambah sepuluh trigger tanpa menyentuh tabel atau data. Lima temuan dan tujuh jalan sejenis kini ditolak dan menjadi test tetap; semua perpindahan yang diizinkan rencana tetap bisa.
 - Dicoba dari nol dan di atas salinan data Phase 3 dan P4-03: data lama tidak berubah. Cadangan bisa dipulihkan utuh. Belum pernah dijalankan di D1 jarak jauh.
+- **Tinjauan ulang menjawab GO** ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/80)), sesudah PR-nya digabung. Peninjaunya Claude dengan konteks baru yang dijalankan sesi penulisnya; bukan persetujuan eksternal.
 
 ### 24 Desember 2026 — Riwayat tab per akun (tinjauan PR #74)
 
