@@ -12,7 +12,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
 | 3 — Modul Konsultan | **Implementasi dan tinjauan selesai** (T1–T7, 24 Desember 2026). Belum dibuktikan berjalan di Cloudflare: pemakaian sungguhan, CPU, dan Excel menunggu deploy development. Foto profil ditunda sampai penyimpanan file (Phase 5) |
-| 4 — Member, Klien, dan CRM | P4-01 (PR #64, #67) dan P4-02 (PR #69) digabung. Tinjauan PR #67 menjawab NO-GO; perbaikannya di `fix/account-switch-display`, menunggu persetujuan. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). P4-03 menunggu perintah mulai; P4-04 menunggu perbaikan itu. Dikerjakan di lokal dengan deploy tetap mati |
+| 4 — Member, Klien, dan CRM | P4-01 (PR #64, #67, #71) dan P4-02 (PR #69) digabung. P4-03 (fondasi klien) selesai di lokal, menunggu tinjauan. P4-04 menunggu P4-03 dan perbaikan perpindahan akun disetujui dan digabung. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
 | 5 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
@@ -26,6 +26,12 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 - Tinjauan PR #67 menjawab NO-GO ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/67#issuecomment-8016445098)): penulisannya aman, tetapi pesan dan dialog akun lama masih bisa terlihat sesudah akun berganti.
 - Kini seluruh dashboard dibuat ulang saat akun berganti, toast terikat pada akunnya, dan semua penulisan memakai penjagaan yang sama tanpa pengecualian (TD-02 dan TD-11 selesai). Tanpa migration, izin, atau dependency baru.
+
+### 24 Desember 2026 — P4-03 fondasi klien
+
+- Migration `0007`: tahap dan kolom papan, klien, riwayat tahap, follow up, sumber, sembilan kelompok pilihan, dan izin klien. Aturan tahap dan kelompok data ada di modul `clients`. Belum ada endpoint atau layar klien.
+- Riwayat tahap tidak bisa diubah, dan Akad tidak bisa dilewati, juga bila aturan di aplikasi dilewati. Semua 121 pasangan tahap diuji.
+- Dicoba dari nol dan di atas salinan data Phase 3 lokal: data lama tidak berubah. Belum pernah dijalankan di D1 jarak jauh.
 
 ### 24 Desember 2026 — P4-02 papan dan kartu angka
 

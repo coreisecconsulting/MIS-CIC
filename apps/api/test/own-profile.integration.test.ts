@@ -302,5 +302,12 @@ it("/me mengirim cakupan terluas untuk setiap izin", async () => {
   const body = await (await send(both, "GET", "/api/v1/me")).json<{
     data: { scopes: Record<string, string> };
   }>();
-  expect(body.data.scopes).toEqual({ "consultants.read": "all", "consultants.manage": "own" });
+  expect(body.data.scopes).toEqual({
+    "consultants.read": "all",
+    "consultants.manage": "own",
+    // Hak QA atas klien sejak migration 0007 (PHASE_4_PLAN 2B).
+    "clients.read": "all",
+    "clients.staffing.read": "all",
+    "clients.operations.read": "all",
+  });
 });

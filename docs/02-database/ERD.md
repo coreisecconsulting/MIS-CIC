@@ -307,6 +307,8 @@ erDiagram
   consultants |o--o{ intake_sources : consultant_id
   users |o--o{ clients : pic_user_id
   intake_sources |o--o{ clients : intake_source_id
+  crm_board_columns |o--o{ crm_stages : board_column_key
+  users ||--o{ clients : created_by
   crm_stages ||--o{ clients : crm_stage_id
   master_options |o--o{ clients : capital_source_option_id
   master_options |o--o{ clients : revenue_range_option_id
@@ -348,15 +350,21 @@ erDiagram
     INTEGER created_at
     INTEGER updated_at
   }
+  crm_board_columns {
+    TEXT key PK
+    TEXT label
+    INTEGER sort_order
+    INTEGER version
+  }
   crm_stages {
     TEXT id PK
     TEXT key UK
     TEXT label
-    TEXT board_column_key
+    TEXT board_column_key FK
     TEXT portal_step_key
     TEXT client_status
     INTEGER sort_order
-    INTEGER is_active
+    INTEGER version
   }
   intake_sources {
     TEXT id PK
@@ -372,7 +380,6 @@ erDiagram
     TEXT member_id FK, UK
     TEXT owner_name
     TEXT owner_phone_e164
-    TEXT owner_email
     TEXT owner_position
     TEXT business_name
     TEXT ownership_option_id FK
@@ -380,7 +387,6 @@ erDiagram
     TEXT legal_form_option_id FK
     TEXT business_age_option_id FK
     TEXT city_code FK
-    TEXT business_address
     INTEGER employee_count
     INTEGER branch_count
     TEXT pay_scheme_option_id FK
@@ -397,6 +403,7 @@ erDiagram
     TEXT pic_user_id FK
     TEXT drive_folder_id
     TEXT custom_fields_json
+    TEXT created_by FK
     INTEGER archived_at
     INTEGER created_at
     INTEGER updated_at

@@ -19,6 +19,7 @@
 | `0004_regions.sql` | provinces, cities, beserta 38 provinsi dan 514 kabupaten/kota ([REGION_DATA](regions/REGION_DATA.md)) | 2 (sudah ada) |
 | `0005_audit_log_access.sql` | izin `audit-logs.read` untuk Super Admin, index `ix_audit_time` dan `ix_audit_action` (Riwayat Aktivitas) | 2 |
 | `0006_consultants.sql` | consultants (tanpa `photo_file_id` dan `custom_fields_json`), consultant_options, consultant_service_areas, izin konsultan ([CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 2) | 3 |
+| `0007_clients.sql` | crm_board_columns, crm_stages, intake_sources, clients, client_stage_history, client_followups, sembilan kelompok pilihan, izin klien (P4-03). Memakai trigger untuk riwayat tahap; belum dibuktikan di D1 jarak jauh | 4 |
 | Menyusul sesuai fitur | app_settings, files (beserta `consultants.photo_file_id`), import_jobs bila dibutuhkan | 3–5 |
 | `0005_programs_and_clients.sql` | programs, members, crm_stages, intake_sources, clients, client_stage_history, client_followups, consultation_shifts, consultation_requests, consent_records | 4 |
 | `0006_documents_and_outbox.sql` | documents, document_versions, document_downloads, integration_jobs, integration_tokens, notifications | 5 |
