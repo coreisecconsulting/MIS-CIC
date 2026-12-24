@@ -2,9 +2,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
+import { AccountToasts } from "@/app/AccountBoundary";
 import { createQueryClient } from "@/app/query-client";
 import { routes } from "@/app/routes";
-import { ToastProvider } from "@/components/molecules/Toast";
 
 /** Jawaban palsu per `METHOD /alamat`, tanpa bagian setelah tanda tanya. */
 export type Replies = Record<string, () => Response | Promise<Response>>;
@@ -38,9 +38,9 @@ export function openApp(path: string, replies: Replies, client = createQueryClie
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
-      <ToastProvider>
+      <AccountToasts>
         <RouterProvider router={router} />
-      </ToastProvider>
+      </AccountToasts>
     </QueryClientProvider>,
   );
   return router;

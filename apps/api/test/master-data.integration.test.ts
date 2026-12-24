@@ -1,5 +1,10 @@
 import { env } from "cloudflare:workers";
-import { errorResponseSchema, optionPageSchema, optionResponseSchema } from "@cic/contracts";
+import {
+  EXPECTED_ACTOR_HEADER,
+  errorResponseSchema,
+  optionPageSchema,
+  optionResponseSchema,
+} from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { addUser, admin } from "./fixtures";
@@ -13,7 +18,11 @@ const send = (method: string, path: string, body: unknown, site = "same-origin")
     path,
     {
       method,
-      headers: { "Content-Type": "application/json", "Sec-Fetch-Site": site },
+      headers: {
+        "Content-Type": "application/json",
+        "Sec-Fetch-Site": site,
+        [EXPECTED_ACTOR_HEADER]: admin.userId,
+      },
       body: JSON.stringify(body),
     },
     env,

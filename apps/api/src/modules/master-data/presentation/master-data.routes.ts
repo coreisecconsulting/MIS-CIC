@@ -14,6 +14,7 @@ import { Hono } from "hono";
 import type { Actor } from "../../../kernel/actor";
 import { requires } from "../../../platform/http/authenticate";
 import type { HttpEnv } from "../../../platform/http/http-env";
+import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
 
 export type MasterDataServices = {
@@ -30,22 +31,27 @@ export function createMasterDataRoutes(services: (env: Env) => MasterDataService
     .get("/options", canManage, validate("query", optionListQuerySchema), async (c) =>
       c.json(await services(c.env).listOptions(c.req.valid("query"))),
     )
-    .post("/options", canManage, validate("json", createOptionSchema), async (c) =>
+    .post("/options", canManage, sameActor, validate("json", createOptionSchema), async (c) =>
       c.json(
         { data: await services(c.env).createOption(c.get("actor"), c.req.valid("json")) },
         201,
       ),
     )
-    .post("/options/:id/move", canManage, validate("json", moveOptionSchema), async (c) =>
-      c.json({
-        data: await services(c.env).moveOption(
-          c.get("actor"),
-          c.req.param("id"),
-          c.req.valid("json"),
-        ),
-      }),
+    .post(
+      "/options/:id/move",
+      canManage,
+      sameActor,
+      validate("json", moveOptionSchema),
+      async (c) =>
+        c.json({
+          data: await services(c.env).moveOption(
+            c.get("actor"),
+            c.req.param("id"),
+            c.req.valid("json"),
+          ),
+        }),
     )
-    .patch("/options/:id", canManage, validate("json", updateOptionSchema), async (c) =>
+    .patch("/options/:id", canManage, sameActor, validate("json", updateOptionSchema), async (c) =>
       c.json({
         data: await services(c.env).updateOption(
           c.get("actor"),

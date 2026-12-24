@@ -10,6 +10,7 @@ import { useToast } from "@/components/molecules/Toast";
 import { ConfirmDialog } from "@/components/organisms/Dialog";
 import { Toolbar } from "@/components/organisms/Toolbar";
 import { useListParams } from "@/lib/list-params";
+import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useMoveOption, useOptions, useUpdateOption } from "./api";
 import { OptionForm } from "./components/OptionForm";
 import { OptionTable } from "./components/OptionTable";
@@ -39,14 +40,23 @@ export default function OptionsPage() {
   const [editing, setEditing] = useState<Option | "new" | null>(null);
   const [disabling, setDisabling] = useState<Option | null>(null);
 
-  const setActive = (option: Option, isActive: boolean) =>
-    toggle.mutate(
-      { id: option.id, isActive, version: option.version },
-      {
-        onSuccess: () => toast(isActive ? "Pilihan diaktifkan." : "Pilihan dinonaktifkan."),
-        onSettled: () => setDisabling(null),
-      },
+  /** Galat selain pergantian akun tampil di atas tabel. */
+  async function announce(write: Promise<unknown>, message: string) {
+    try {
+      await write;
+      toast(message);
+    } catch (error) {
+      if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
+    }
+  }
+
+  async function setActive(option: Option, isActive: boolean) {
+    await announce(
+      toggle.mutateAsync({ id: option.id, isActive, version: option.version }),
+      isActive ? "Pilihan diaktifkan." : "Pilihan dinonaktifkan.",
     );
+    setDisabling(null);
+  }
 
   return (
     <>
@@ -75,8 +85,8 @@ export default function OptionsPage() {
           onChange={(status) => update({ status })}
         />
       </Toolbar>
-      {toggle.isError && <ErrorNotice error={toggle.error} />}
-      {move.isError && <ErrorNotice error={move.error} />}
+      {toggle.error && <ErrorNotice error={toggle.error} />}
+      {move.error && <ErrorNotice error={move.error} />}
       {filtered && (
         <p className="text-sm text-ink-soft">
           Kosongkan pencarian dan pilih Semua status untuk mengubah urutan.
@@ -85,14 +95,14 @@ export default function OptionsPage() {
       <OptionTable
         moveDisabled={filtered || move.isPending || toggle.isPending}
         onMove={(option, direction, neighbor) =>
-          move.mutate(
-            {
+          announce(
+            move.mutateAsync({
               id: option.id,
               version: option.version,
               direction,
               ...(neighbor ? { neighbor: { id: neighbor.id, version: neighbor.version } } : {}),
-            },
-            { onSuccess: () => toast("Urutan pilihan disimpan.") },
+            }),
+            "Urutan pilihan disimpan.",
           )
         }
         setLabel={setLabels[set]}

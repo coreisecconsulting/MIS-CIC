@@ -29,16 +29,12 @@ const ANY_SIGNED_IN = new Set([
 ]);
 
 /**
- * Penulisan yang sengaja belum memakai `sameActor`, beserta alasannya. Route yang memuat data
- * pribadi tidak boleh masuk ke sini. Sisanya dicatat sebagai TD-11.
+ * Middleware di `app.ts`: empat untuk semua alamat, lalu `authenticate`. Hono mencatat `app.use` dan
+ * `app.all` dengan cara yang sama, jadi hanya daftar persis inilah yang bisa membedakannya.
  */
-const NOT_ACTOR_BOUND = new Map([
-  ["DELETE /api/v1/me/sessions/:id", "Hanya sesi milik pengguna yang masuk; ID orang lain 404"],
-  ["DELETE /api/v1/me/sessions", "Hanya sesi milik pengguna yang masuk"],
-  ["POST /api/v1/admin/options", "Kategori, tanpa data pribadi"],
-  ["PATCH /api/v1/admin/options/:id", "Kategori, tanpa data pribadi"],
-  ["POST /api/v1/admin/options/:id/move", "Kategori, tanpa data pribadi"],
-]);
+const MIDDLEWARE = ["/*", "/*", "/*", "/*", "/api/v1/*"];
+const allMethodPaths = (app: App) =>
+  app.routes.filter(({ method }) => method === "ALL").map(({ path }) => path);
 
 type App = ReturnType<typeof createApp>;
 const routesOf = (app: App) => [
@@ -102,8 +98,12 @@ describe("setiap penulisan terikat pada pengguna yang membuka layarnya", () => {
   const powerful = () =>
     createApp({ resolveActor: async () => ({ userId: "u", name: "Semua izin", permissions }) });
 
-  it("hanya pengecualian yang tercatat yang tidak memakainya", async () => {
-    expect(await unboundWrites(powerful())).toEqual([...NOT_ACTOR_BOUND.keys()].sort());
+  it("tanpa pengecualian, selain route publik untuk masuk dan keluar", async () => {
+    expect(await unboundWrites(powerful())).toEqual([]);
+    expect([...PUBLIC].filter((route) => !route.startsWith("GET "))).toEqual([
+      "POST /auth/local",
+      "POST /auth/logout",
+    ]);
   });
 
   it("route baru yang lupa memasangnya ketahuan, apa pun metodenya", async () => {
@@ -111,16 +111,21 @@ describe("setiap penulisan terikat pada pengguna yang membuka layarnya", () => {
     for (const method of ["POST", "PUT", "PATCH", "DELETE"])
       app.on(method, "/api/v1/clients/:id", (c) => c.json({ data: "tersimpan" }));
     app.post("/api/v1/clients", sameActor, (c) => c.json({ data: "tersimpan" }));
-    const found = (await unboundWrites(app)).filter((route) => !NOT_ACTOR_BOUND.has(route));
-    expect(found).toEqual(
+    expect(await unboundWrites(app)).toEqual(
       ["DELETE", "PATCH", "POST", "PUT"].map((method) => `${method} /api/v1/clients/:id`),
     );
   });
 
   it("tidak ada route yang menerima semua metode, karena akan lolos dari pemeriksaan ini", () => {
-    const open = createApp().routes.filter(
-      ({ method, path }) => method === "ALL" && !path.endsWith("*"),
-    );
-    expect(open.map(({ path }) => path)).toEqual([]);
+    expect(allMethodPaths(createApp())).toEqual(MIDDLEWARE);
   });
+
+  it.each(["/api/v1/invoices", "/api/v1/invoices/*", "/api/v1/*"])(
+    "`app.all` baru di %s ketahuan, juga yang memakai tanda bintang",
+    (path) => {
+      const app = createApp();
+      app.all(path, (c) => c.json({ data: "tersimpan" }));
+      expect(allMethodPaths(app)).not.toEqual(MIDDLEWARE);
+    },
+  );
 });

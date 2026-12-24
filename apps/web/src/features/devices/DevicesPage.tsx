@@ -8,6 +8,7 @@ import { useToast } from "@/components/molecules/Toast";
 import { type Column, DataTable } from "@/components/organisms/DataTable";
 import { ConfirmDialog } from "@/components/organisms/Dialog";
 import { ApiError } from "@/lib/api-client";
+import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useDevices } from "./api";
 
 const time = new Intl.DateTimeFormat("id-ID", {
@@ -25,12 +26,16 @@ export default function DevicesPage() {
   const { sessions, revoke } = useDevices(page);
   const toast = useToast();
 
-  function confirm() {
+  async function confirm() {
     if (!target || target.current || revoke.isPending) return;
-    revoke.mutate(target.id, {
-      onSuccess: () => toast("Sesi perangkat telah diakhiri."),
-      onSettled: () => setTarget(null),
-    });
+    try {
+      await revoke.mutateAsync(target.id);
+      toast("Sesi perangkat telah diakhiri.");
+    } catch (error) {
+      // Galat lain tampil di atas tabel lewat `revoke.error`.
+      if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
+    }
+    setTarget(null);
   }
 
   const columns: Column<SignedInDevice>[] = [
@@ -69,7 +74,7 @@ export default function DevicesPage() {
         Aktivitas dicatat saat masuk, lalu paling cepat 15 menit setelah catatan sebelumnya. Untuk
         mengakhiri sesi ini, pilih Keluar di menu akun.
       </p>
-      {revoke.isError &&
+      {revoke.error &&
         (revoke.error instanceof ApiError && revoke.error.status === 404 ? (
           <p role="status" className="mb-4">
             Sesi tidak ditemukan atau sudah berakhir.

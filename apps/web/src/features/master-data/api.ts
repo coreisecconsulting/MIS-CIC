@@ -1,12 +1,14 @@
 import {
   type CreateOption,
   type MoveOption,
+  type Option,
   optionPageSchema,
   optionResponseSchema,
   type UpdateOption,
 } from "@cic/contracts";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api-client";
+import { useGuardedWrite } from "@/session/private-data";
 
 const OPTIONS = ["options"];
 
@@ -18,30 +20,28 @@ export function useOptions(query: string) {
   });
 }
 
-export function useCreateOption() {
+/** Daftarnya dimuat ulang juga saat gagal, supaya versi terbaru langsung terlihat. */
+function useOptionWrite<Input>(
+  send: (input: Input, headers: Record<string, string>) => Promise<{ data: Option }>,
+) {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: CreateOption) =>
-      apiSend("POST", "/admin/options", input, optionResponseSchema),
-    onSettled: () => client.invalidateQueries({ queryKey: OPTIONS }),
+  return useGuardedWrite({
+    send,
+    onSettled: () => void client.invalidateQueries({ queryKey: OPTIONS }),
   });
 }
 
-export function useUpdateOption() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, ...input }: UpdateOption & { id: string }) =>
-      apiSend("PATCH", `/admin/options/${id}`, input, optionResponseSchema),
-    // Juga saat gagal, supaya versi terbaru langsung terlihat.
-    onSettled: () => client.invalidateQueries({ queryKey: OPTIONS }),
-  });
-}
+export const useCreateOption = () =>
+  useOptionWrite((input: CreateOption, headers) =>
+    apiSend("POST", "/admin/options", input, optionResponseSchema, headers),
+  );
 
-export function useMoveOption() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, ...input }: MoveOption & { id: string }) =>
-      apiSend("POST", `/admin/options/${id}/move`, input, optionResponseSchema),
-    onSettled: () => client.invalidateQueries({ queryKey: OPTIONS }),
-  });
-}
+export const useUpdateOption = () =>
+  useOptionWrite(({ id, ...input }: UpdateOption & { id: string }, headers) =>
+    apiSend("PATCH", `/admin/options/${id}`, input, optionResponseSchema, headers),
+  );
+
+export const useMoveOption = () =>
+  useOptionWrite(({ id, ...input }: MoveOption & { id: string }, headers) =>
+    apiSend("POST", `/admin/options/${id}/move`, input, optionResponseSchema, headers),
+  );

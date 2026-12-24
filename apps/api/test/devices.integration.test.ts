@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { sessionPageSchema } from "@cic/contracts";
+import { EXPECTED_ACTOR_HEADER, sessionPageSchema } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { hashToken } from "../src/modules/identity/application/tokens";
@@ -32,10 +32,10 @@ const token = (cookie: string) => cookie.slice(cookie.indexOf("=") + 1);
 const get = (Cookie: string, query = "") => app.request(url + query, { headers: { Cookie } }, env);
 const list = async (cookie: string) =>
   sessionPageSchema.parse(await (await get(cookie)).json()).data;
-const remove = (Cookie: string, id: string, site = "same-origin") =>
+const remove = (Cookie: string, id: string, site = "same-origin", as = "ana") =>
   app.request(
     `${url}/${id}`,
-    { method: "DELETE", headers: { Cookie, "Sec-Fetch-Site": site } },
+    { method: "DELETE", headers: { Cookie, "Sec-Fetch-Site": site, [EXPECTED_ACTOR_HEADER]: as } },
     env,
   );
 const me = (Cookie: string) =>
@@ -100,7 +100,10 @@ describe("perangkat milik pengguna tanpa peran", () => {
       (
         await app.request(
           `${url}/${current.id}`,
-          { method: "DELETE", headers: { Cookie: own, Origin: "https://asing.test" } },
+          {
+            method: "DELETE",
+            headers: { Cookie: own, Origin: "https://asing.test", [EXPECTED_ACTOR_HEADER]: "ana" },
+          },
           env,
         )
       ).status,

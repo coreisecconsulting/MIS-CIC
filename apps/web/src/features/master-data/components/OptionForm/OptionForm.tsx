@@ -7,6 +7,7 @@ import { TextField } from "@/components/molecules/FormField";
 import { useToast } from "@/components/molecules/Toast";
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { applyServerErrors } from "@/lib/form-errors";
+import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useCreateOption, useUpdateOption } from "../../api";
 
 type Props = {
@@ -38,6 +39,10 @@ export function OptionForm({ set, setLabel, option, onClose }: Props) {
       toast(option ? "Perubahan disimpan." : "Pilihan ditambahkan.");
       onClose();
     } catch (error) {
+      if (isActorMismatch(error)) {
+        toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
+        return;
+      }
       setProblem(applyServerErrors(form, error));
     }
   });

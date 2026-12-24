@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { EXPECTED_ACTOR_HEADER, errorResponseSchema } from "@cic/contracts";
+import { EXPECTED_ACTOR_HEADER, errorResponseSchema, sessionPageSchema } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { hashToken } from "../src/modules/identity/application/tokens";
@@ -18,6 +18,8 @@ const TABLES = [
   "consultant_options",
   "consultant_service_areas",
   "number_sequences",
+  "master_options",
+  "sessions",
   "audit_logs",
 ];
 /** Isi seluruh tabel yang bisa berubah, supaya perubahan sekecil apa pun ketahuan. */
@@ -31,8 +33,8 @@ const snapshot = async () =>
     ),
   );
 
-async function signIn(userId: string) {
-  const token = `sesi-${userId}`;
+async function signIn(userId: string, device = "") {
+  const token = `sesi-${userId}${device}`;
   await env.DB.prepare(
     "INSERT INTO sessions (id_hash, user_id, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?)",
   )
@@ -41,11 +43,13 @@ async function signIn(userId: string) {
   return `__Host-cic_session=${token}`;
 }
 let cookies: Record<string, string>;
+/** Sesi kedua milik pengguna yang masuk, seperti HP-nya. */
+let otherSession: string;
 
 /** `cookie`: yang masuk menurut server. `marker`: yang membuka layarnya. */
 const send = (write: Write, cookie: string, marker: string | null) =>
   app.request(
-    `/api/v1${write.path}`,
+    `/api/v1${write.path.replace(":sesi", otherSession)}`,
     {
       method: write.method,
       headers: {
@@ -60,7 +64,7 @@ const send = (write: Write, cookie: string, marker: string | null) =>
   );
 
 type Write = {
-  method: "POST" | "PUT" | "PATCH";
+  method: "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
   body: object;
   /** Catatan yang wajib ada bila penulisannya sah, atas nama pengguna yang masuk. */
@@ -169,6 +173,39 @@ const WRITES: Record<string, Write> = {
     body: { name: "Bebas", roleIds: ["role-super-admin"], status: "active", version: 1 },
     audit: ["user.updated"],
   },
+  "menambah pilihan": {
+    method: "POST",
+    path: "/admin/options",
+    body: { set: "expertise", label: "Rahasia Milik A" },
+    audit: ["master-option.created"],
+  },
+  "mengubah pilihan": {
+    method: "PATCH",
+    path: "/admin/options/o-ahli",
+    body: { label: "Rahasia Milik A", version: 1 },
+    audit: ["master-option.updated"],
+  },
+  "mengurutkan pilihan": {
+    method: "POST",
+    path: "/admin/options/o-ahli/move",
+    body: { version: 1, direction: "down", neighbor: { id: "o-ahli-2", version: 1 } },
+    audit: ["master-option.reordered"],
+  },
+  "mengakhiri satu sesi": {
+    method: "DELETE",
+    path: "/me/sessions/:sesi",
+    body: {},
+    audit: ["session.revoked"],
+    people: ["kon-a", "kon-b"],
+  },
+  "keluar dari semua perangkat": {
+    method: "DELETE",
+    path: "/me/sessions",
+    body: {},
+    // Belum dicatat, dan belum dipakai layar mana pun (TD-12).
+    audit: [],
+    people: ["kon-a", "kon-b"],
+  },
 };
 
 beforeEach(async () => {
@@ -179,10 +216,11 @@ beforeEach(async () => {
   await addUser({ id: "bebas" });
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO master_options (id, set_key, code, label, created_at, updated_at) VALUES
-         ('o-asal', 'class_origin', 'asal', 'Asal', 0, 0),
-         ('o-angkatan', 'batch', 'angkatan', 'Angkatan', 0, 0),
-         ('o-ahli', 'expertise', 'ahli', 'Ahli', 0, 0)`,
+      `INSERT INTO master_options (id, set_key, code, label, sort_order, created_at, updated_at) VALUES
+         ('o-asal', 'class_origin', 'asal', 'Asal', 1, 0, 0),
+         ('o-angkatan', 'batch', 'angkatan', 'Angkatan', 1, 0, 0),
+         ('o-ahli', 'expertise', 'ahli', 'Ahli', 1, 0, 0),
+         ('o-ahli-2', 'expertise', 'ahli-2', 'Ahli 2', 2, 0, 0)`,
     ),
     ...[
       ["c-a", "CIC-K-9001", "kon-a", null],
@@ -199,6 +237,14 @@ beforeEach(async () => {
   ]);
   cookies = {};
   for (const id of ["admin-a", "admin-b", "kon-a", "kon-b"]) cookies[id] = await signIn(id);
+  await signIn("kon-b", "-hp");
+  const sessions = await app.request(
+    "/api/v1/me/sessions",
+    { headers: { Cookie: cookies["kon-b"] ?? "" } },
+    env,
+  );
+  const { data } = sessionPageSchema.parse(await sessions.json());
+  otherSession = data.find((session) => !session.current)?.id ?? "";
 });
 
 describe.each(Object.entries(WRITES))("%s", (_, write) => {
@@ -231,6 +277,6 @@ describe.each(Object.entries(WRITES))("%s", (_, write) => {
       "SELECT action, actor_user_id AS actor FROM audit_logs ORDER BY id",
     ).all<{ action: string; actor: string }>();
     expect(results.map(({ action }) => action)).toEqual(write.audit);
-    expect(new Set(results.map(({ actor }) => actor))).toEqual(new Set([current]));
+    expect(results.filter(({ actor }) => actor !== current)).toEqual([]);
   });
 });
