@@ -146,6 +146,18 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
     await expectRestarted();
   });
 
+  it("izin akun yang sama berubah: isian dan akun terpilih dibuang, dan dijelaskan (PR #71, R2)", async () => {
+    const { client, server } = await openLinking();
+    await pick();
+    await userEvent.click(screen.getByLabelText("Nama panggilan"));
+    await userEvent.paste("Farhan P");
+    server.me = () => me("a", [...MANAGER, "consultants.export"]);
+    await refresh(client, "me");
+    expect(await screen.findByText(/formulir dikosongkan/)).toBeTruthy();
+    expect((screen.getByLabelText("Nama panggilan") as HTMLInputElement).value).toBe("");
+    expectNoAccount(client);
+  });
+
   it("pengguna berganti di tab lain: server menolak dan formulir ditutup", async () => {
     const { client, router, server } = await openLinking();
     await pick();

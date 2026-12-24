@@ -1,10 +1,10 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { useListParams } from "@/lib/list-params";
-import { useAuthorizationKey, useRecoveryKey } from "@/session/private-data";
+import { useAccountNavigate, useAuthorizationKey, useRecoveryKey } from "@/session/private-data";
 import { useCan } from "@/session/session";
 import { useConsultants } from "./api";
 import { ConsultantDetailPanel } from "./components/ConsultantDetail";
@@ -27,7 +27,7 @@ export default function ConsultantsPage() {
 function ConsultantsScreen() {
   const { id } = useParams();
   const { search } = useLocation();
-  const navigate = useNavigate();
+  const navigate = useAccountNavigate();
   const can = useCan();
   const { params, query, update } = useListParams(defaultFilters);
   const consultants = useConsultants(withoutEmpty(query));

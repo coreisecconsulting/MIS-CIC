@@ -1,7 +1,7 @@
 import { cruise, type ICruiseResult } from "dependency-cruiser";
 import extractDepcruiseConfig from "dependency-cruiser/config-utl/extract-depcruise-config";
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 // Test ini memakai aturan dan opsi yang sama dengan `pnpm boundaries`, supaya terbukti aturannya
 // benar-benar menolak. Contoh pelanggaran ada di test/boundary-fixtures, yang dikecualikan dari
@@ -33,6 +33,19 @@ async function cruiseWebSource(baseDir: string) {
   return result.output as ICruiseResult;
 }
 
+/**
+ * Memindai seluruh kode adalah bagian yang lambat, jadi dikerjakan sekali di `beforeAll` dan dipakai
+ * bersama. Batas 5 detik setiap test tetap untuk pemeriksaannya sendiri.
+ */
+let source: ICruiseResult;
+let examples: ICruiseResult;
+beforeAll(async () => {
+  source = await cruiseWebSource(repoRoot());
+});
+beforeAll(async () => {
+  examples = await cruiseWebSource(fixtures());
+});
+
 const violationsOf = (output: ICruiseResult) =>
   output.summary.violations.map(({ rule, from, to }) => `${rule.name}: ${from} -> ${to}`).sort();
 
@@ -40,7 +53,7 @@ const ui = "apps/web/src/components";
 
 describe("aturan komponen di dependency-cruiser", () => {
   it("menolak tepat pelanggaran yang disengaja, lewat alias, relatif, maupun import type", async () => {
-    expect(violationsOf(await cruiseWebSource(fixtures()))).toEqual(
+    expect(violationsOf(examples)).toEqual(
       [
         // Arah level
         `web-atoms-only-primitives: ${ui}/atoms/UpAlias/index.ts -> ${ui}/organisms/Section/index.ts`,
@@ -60,7 +73,7 @@ describe("aturan komponen di dependency-cruiser", () => {
   });
 
   it("mengizinkan impor lewat index, impor dalam satu family, dan test di samping komponen", async () => {
-    const output = await cruiseWebSource(fixtures());
+    const output = examples;
     const unresolved = output.modules.flatMap(({ source, dependencies }) =>
       dependencies.filter((d) => d.couldNotResolve).map((d) => `${source} -> ${d.module}`),
     );
@@ -78,7 +91,7 @@ describe("aturan komponen di dependency-cruiser", () => {
   });
 
   it("memeriksa setiap berkas sumber yang sebenarnya, tanpa pelanggaran", async () => {
-    const output = await cruiseWebSource(repoRoot());
+    const output = source;
     expect(violationsOf(output)).toEqual([]);
     // Daftar berkas dari Vite; hanya nama yang dibaca, modulnya tidak dimuat.
     const onDisk = Object.keys(import.meta.glob(["./**/*.ts", "./**/*.tsx"])).map(
@@ -90,28 +103,48 @@ describe("aturan komponen di dependency-cruiser", () => {
   });
 });
 
-describe("penulisan ke server", () => {
-  it("hanya lewat useGuardedWrite, selain masuk dan keluar", () => {
-    const sources = import.meta.glob<string>(["./**/*.ts", "./**/*.tsx", "!./**/*.test.*"], {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    });
+/**
+ * Pemeriksaan teks, jadi hanya mencegah lupa. Yang benar-benar menolak penulisan tanpa penanda adalah
+ * server (`access.integration.test.ts`).
+ */
+describe("fitur memakai pintu yang mengenal akun", () => {
+  const sources = import.meta.glob<string>(["./**/*.ts", "./**/*.tsx", "!./**/*.test.*"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  });
+  const using = (pattern: RegExp) =>
+    Object.keys(sources)
+      .filter((file) => pattern.test(sources[file] ?? ""))
+      .sort();
+
+  it("useMutation langsung hanya untuk masuk dan keluar", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(50);
-    const direct = Object.keys(sources).filter((file) =>
-      /\buseMutation\b/.test(sources[file] ?? ""),
-    );
-    expect(direct.sort()).toEqual([
+    expect(using(/\buseMutation\b/)).toEqual([
       "./features/login/LoginPage.tsx",
       "./session/private-data.ts",
       "./session/session.ts",
+    ]);
+  });
+
+  it("setiap berkas yang mengirim perubahan memakai useGuardedWrite", () => {
+    const guarded = using(/\buseGuardedWrite\b/);
+    const sending = using(/\bapi(Send|Delete)\b/).filter((file) => file !== "./lib/api-client.ts");
+    expect(sending.length).toBeGreaterThan(3);
+    expect(sending.filter((file) => !guarded.includes(file))).toEqual([]);
+  });
+
+  it("useNavigate langsung hanya di batas akun dan useAccountNavigate", () => {
+    expect(using(/\buseNavigate\b/)).toEqual([
+      "./app/AccountBoundary.tsx",
+      "./session/private-data.ts",
     ]);
   });
 });
 
 describe("landing page publik", () => {
   it("tidak memuat sesi, kerangka dashboard, klien API, TanStack Query, atau router", async () => {
-    const output = await cruiseWebSource(repoRoot());
+    const output = source;
     const bySource = new Map(output.modules.map((module) => [module.source, module]));
     const reached = new Set<string>();
     const imports = new Set<string>();
