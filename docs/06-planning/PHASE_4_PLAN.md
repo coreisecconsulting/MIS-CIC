@@ -293,7 +293,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-01 Perlindungan data pribadi untuk semua modul · M · **bisa dimulai tanpa keputusan**
 
 - **Tujuan:** perlindungan yang dibangun dan ditinjau di Phase 3 berlaku juga untuk klien, tanpa disalin. Mencegah data satu akun tersimpan atau terlihat oleh akun lain.
-- **Status:** digabung (PR #64), diperbaiki di PR #67. Tinjauan ulangnya menjawab NO-GO karena sisa tampilan akun lama; diperbaiki di `fix/account-switch-display`. P4-04 dan sesudahnya menunggu perbaikan itu disetujui.
+- **Status:** digabung (PR #64), diperbaiki di PR #67 dan #71. Tinjauan PR #71 menyisakan satu celah perpindahan halaman; diperbaiki di `fix/account-switch-navigation`. P4-04 dan sesudahnya menunggu perbaikan itu disetujui dan digabung.
 - **Cakupan:** memindahkan, bukan menulis ulang, dan tanpa abstraksi umum baru. API: `sameActor` ke `platform/http`. Web: `useAuthorizationKey`, kunci pemulihan, `usePrivateRead`, `PRIVATE_DATA`, dan `useConsultantWrite` (menjadi `useGuardedWrite`) dari `features/consultants/api.ts` ke `session/`.
 - **Database:** tidak ada. **Komponen baru:** tidak ada.
 - **Test:** test konsultan tetap memeriksa perilaku lengkapnya; ditambah test untuk bagian bersama di tempat barunya: akun berganti di tab lain, jawaban lama yang datang belakangan, izin dicabut, dan penulisan tanpa penanda pengguna.
@@ -334,7 +334,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Tujuan:** menemukan klien dengan cepat.
 - **Backend:** `GET /clients` dengan cari; saring status, tahap, kelayakan, bidang usaha, sumber, provinsi, PIC, dan arsip; serta urutan. Pencarian nama pemilik dan WA hanya untuk yang boleh melihatnya.
 - **Frontend:** halaman Data Klien dengan jumlah per tahap, menu **Klien**.
-- **Selesai bila:** saringan bertahan di alamat; QA tidak bisa menebak kontak lewat pencarian; rencana query memakai index.
+- **Selesai bila:** halaman, urutan, dan saringan pilihan bertahan di alamat; **kata pencarian tidak pernah ada di alamat halaman maupun alamat API [K]**, karena bisa berupa nama, telepon, atau email, begitu juga data keuangan dan catatan; pencarian hilang saat akun berganti dan tidak kembali lewat tombol Kembali; QA tidak bisa menebak kontak lewat pencarian; rencana query memakai index.
 - **Tergantung:** P4-04. **Branch:** `feature/client-list`.
 
 ### P4-06 Ubah, arsip, dan PIC · M
