@@ -129,9 +129,10 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Scope | Pendaftaran member, Database Member, Data Klien, tahap kanonik, papan CRM, follow up, pengajuan, ringkasan dashboard dasar. |
 | Prerequisites | Phase 3; Q-03, Q-05, Q-06, Q-07, Q-14, Q-18, Q-22. |
 | Dependencies (fase) | 2, 3 |
+| Rencana rinci | [PHASE_4_PLAN](PHASE_4_PLAN.md): keputusan, tahap, matriks izin, dan 16 tugas. Impor dan ekspor klien ditunda (P4-10) |
 | Tasks | Form member dengan Turnstile dan persetujuan; kelompok kolom klien; papan CRM; follow up; pemetaan tahap ke portal. |
 | Deliverables | Modul clients; portal member minimal untuk pengajuan. |
-| Acceptance criteria | Pengajuan pertama membuat satu klien; papan dan portal menunjukkan tahap yang sama; konsultan tidak bisa membuka daftar klien. |
+| Acceptance criteria | Pengajuan pertama membuat satu klien; papan dan portal menunjukkan tahap yang sama; konsultan tidak bisa membuka daftar klien; klien bisa dibuat hanya dengan nama usaha, nama pemilik, dan WA; QA dan Marketing tidak menerima data keuangan lewat jalan apa pun; Manajemen tidak bisa mengubah klien. |
 | Testing | TC-CRM, TC-DUP, TC-FIELD, TC-PORTAL. |
 | Risks | Pemetaan tahap salah; form publik disalahgunakan. |
 | Kompleksitas | L |
