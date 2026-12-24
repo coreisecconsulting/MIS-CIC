@@ -1,6 +1,6 @@
 # ADR-0008: Satu daftar tahap klien kanonik
 
-**Status:** proposed · **Tanggal:** 22 Desember 2026 · Menunggu persetujuan pemilik proyek
+**Status:** proposed, **disetujui sementara** pemilik proyek 24 Desember 2026 · Daftar tahap dan aturannya di [PHASE_4_PLAN](../../06-planning/PHASE_4_PLAN.md) bagian 2A
 
 ## Konteks
 
