@@ -79,7 +79,8 @@ Daftar dari Q-05, tidak diubah:
 
 - **Siapa:** Super Admin dan Operasional untuk semua perpindahan. Marketing hanya di antara tahap 1–7 dan dari sana ke 11. Setiap perpindahan yang berasal dari atau menuju tahap 8–10 butuh `clients.engagement.manage`, termasuk dari 7 ke 8 dan dari 9 ke 11.
 - **Membuka kembali** klien Selesai atau Tidak Lanjut selalu butuh `clients.reopen`, yang tidak dimiliki Marketing. Karena itu Tidak Lanjut tidak bisa dipakai sebagai jalan memutar ke tahap lain.
-- **Tidak lanjut** adalah akhir alternatif, bukan urutan ke-11 yang harus dilewati.
+- **Akad adalah syarat wajib [K]** sebelum tahap 8, 9, dan 10. Tidak bisa dilewati lewat loncatan, tarik-lepas, permintaan API langsung, atau membuka kembali. Klien yang dibuka kembali dari Tidak Lanjut masuk ke tahap 1–3 dan harus melewati Akad lagi.
+- **Tidak lanjut** adalah akhir alternatif, bukan urutan ke-11 yang harus dilewati. Tersedia sebelum maupun sesudah Akad, sesuai izin pelakunya.
 - Semua aturan diperiksa di server. Tombol, pemilih tahap, atau tarik-lepas di layar hanya memanggil endpoint yang sama, dan tidak punya jalan lain.
 - **Kunci tahap tidak pernah berubah** dan terpisah dari namanya. Kode hanya memakai kunci; test memastikan mengganti nama tidak mengubah perilaku.
 - **Riwayat** hanya bertambah: tahap asal, tujuan, pelaku, waktu, dan alasan. Tidak bisa diubah atau dihapus. Tahap dan riwayatnya disimpan dalam satu batch.
@@ -97,11 +98,17 @@ Yang tidak disebut berarti ditolak. Setiap peran mendapat izinnya sendiri; tidak
 |---|---|---|---|---|---|---|---|---|
 | `clients.read` | Daftar, rincian, dan papan | ya | ya | ya | ya | ya | – | – |
 | `clients.manage` | Menambah, dan mengubah ringkasan, identitas, profil usaha, dan data sistem | ya | – | ya | – | ya | – | – |
-| `clients.operations.manage` | Mengubah SDM, operasional, dan kinerja | ya | – | ya | – | – | – | – |
+| `clients.staffing.read` | Melihat SDM | ya | ya | ya | ya | ya | – | – |
+| `clients.staffing.manage` | Mengubah SDM | ya | – | ya | – | – | – | – |
+| `clients.operations.read` | Melihat operasional | ya | ya | ya | ya | – | – | – |
+| `clients.operations.manage` | Mengubah operasional | ya | – | ya | – | – | – | – |
+| `clients.financial.read` | Melihat keuangan | ya | ya | ya | – | – | – | – |
+| `clients.financial.manage` | Mengubah keuangan | ya | – | ya | – | – | – | – |
 | `clients.archive` | Mengarsipkan dan memulihkan | ya | **–** | ya | – | – | – | – |
 | `clients.export` | Mengekspor | ya | ya | ya | – | – | – | – |
 | `clients.identity.read` | Kolom kontak pemilik | ya | ya | ya | – | ya | – | – |
-| `clients.performance.read` | Kolom omzet dan modal | ya | ya | ya | – | – | – | – |
+| `clients.performance.read` | Melihat kinerja | ya | ya | ya | – | – | – | – |
+| `clients.performance.manage` | Mengubah kinerja | ya | – | ya | – | – | – | – |
 | `clients.crm.manage` | Tahap 1–7, ke tahap 11, dan follow up | ya | – | ya | – | ya | – | – |
 | `clients.engagement.manage` | Tahap 8–10 | ya | – | ya | – | – | – | – |
 | `clients.reopen` | Membuka kembali klien Selesai atau Tidak Lanjut | ya | – | ya | – | – | – | – |
@@ -119,18 +126,24 @@ Yang tidak disebut berarti ditolak. Setiap peran mendapat izinnya sendiri; tidak
 | Ringkasan | Kode, nama usaha, bidang, tahap | lihat, ubah | lihat | lihat | lihat, ubah | – | usahanya |
 | Identitas pemilik | Nama, WA, jabatan | lihat, ubah | lihat | – | lihat, ubah | – | usahanya |
 | Profil usaha | Kepemilikan, bentuk, masa usaha, lokasi, karyawan, cabang | lihat, ubah | lihat | lihat | lihat, ubah | – | – |
-| SDM dan operasional | Skema imbalan, kejelasan tugas, pengelola | lihat, ubah | lihat | lihat | lihat | – | – |
-| Model dan kinerja | Model bisnis, fase, omzet, modal | lihat, ubah | lihat | – | – | – | – |
+| SDM | Skema imbalan, kejelasan tugas | lihat, ubah | lihat | lihat | lihat | – | – |
+| Operasional | Pengelola harian | lihat, ubah | lihat | lihat | – | – | – |
+| Keuangan | Rentang omzet, sumber modal | lihat, ubah | lihat | – | – | – | – |
+| Kinerja | Model bisnis, fase usaha | lihat, ubah | lihat | – | – | – | – |
 | Data sistem | Kelayakan, sumber, PIC, alasan tidak lanjut | lihat, ubah | lihat | lihat, tanpa alasan | lihat, ubah | – | – |
 | Follow up | Kanal, hasil, tindak lanjut | lihat, ubah | lihat | – | lihat, ubah | – | – |
 | Riwayat tahap | Tahap, pelaku, waktu, alasan | lihat | lihat | lihat, tanpa alasan | lihat | – | – |
+
+**Empat kelompok yang dipisahkan [K]:** SDM, operasional, keuangan, dan kinerja punya izin lihat dan ubah masing-masing. Membuka satu kelompok untuk kebutuhan assessment nanti tidak ikut membuka yang lain. Spesifikasi asli menggabungkannya menjadi dua kelompok delegasi; di Phase 6, satu centang delegasi bisa memuat dua kelompok ini.
+
+Skema imbalan dianggap tidak peka karena isinya hanya jenis, tanpa angka **[U]**.
 
 **Aturan penegakan di server**
 
 1. Kolom yang tidak diizinkan tidak di-`SELECT`, di semua endpoint: daftar, rincian, papan, pencarian, saringan, urutan, ekspor, angka gabungan, dan pesan kesalahan. Angka gabungan tidak boleh dipecah menurut kolom yang tidak boleh dilihat.
 2. Orang tidak bisa mengisi kolom yang tidak boleh ia lihat. Isian itu ditolak, bukan diabaikan.
-3. QA tidak bisa mencari, menyaring, atau mengurutkan menurut nama pemilik dan WA. QA dan Marketing tidak bisa melakukannya menurut omzet dan modal; permintaan seperti itu ditolak, bukan dijawab tanpa saringan.
-4. **QA dan data keuangan:** ditolak di seluruh Phase 4. Di Phase 7, QA hanya melihat data kinerja klien dari penugasan yang sedang ia periksa, bukan lewat daftar klien, dan pembukaannya dicatat.
+3. QA tidak bisa mencari, menyaring, atau mengurutkan menurut nama pemilik dan WA. QA dan Marketing tidak bisa melakukannya menurut kolom keuangan dan kinerja, dan Marketing juga tidak menurut operasional. Permintaan seperti itu ditolak, bukan dijawab tanpa saringan.
+4. **QA dan data keuangan:** ditolak di seluruh Phase 4. Di Phase 7, QA hanya melihat kelompok yang dibutuhkan assessment itu, dari klien pada penugasan yang sedang ia periksa, bukan lewat daftar klien, dan pembukaannya dicatat.
 5. **Konsultan:** 403 di semua endpoint klien, member, dan CRM. Tidak ada pengecualian sampai modul delegasi di Phase 6.
 6. Member tidak pernah bisa memakai endpoint internal, dan sebaliknya.
 7. Orang dengan beberapa peran mendapat gabungan izinnya, seperti sekarang.
@@ -202,7 +215,7 @@ Tidak ada pertentangan bisnis yang tersisa untuk P4-03 sampai P4-09.
 
 ## 2E. Ketentuan data klien
 
-**Isian wajib saat menambah klien [K]:** nama usaha, nama pemilik, dan WA. Lainnya boleh kosong. Sistem mengisi sendiri kode klien, tahap Lead masuk, waktu dibuat, dan pembuatnya.
+**Isian wajib saat menambah klien [K]:** nama usaha, nama pemilik, dan WA. Lainnya boleh kosong. Sistem mengisi sendiri kode klien, tahap Lead masuk, waktu dibuat, dan pembuatnya. Pembuat selalu diambil dari pengguna yang masuk di server; permintaan yang mencoba mengisinya ditolak.
 
 **Dilengkapi bertahap [K]:**
 
@@ -210,7 +223,7 @@ Tidak ada pertentangan bisnis yang tersisa untuk P4-03 sampai P4-09.
 |---|---|
 | Member | Data dasar dari pendaftaran dan kebutuhannya di pengajuan |
 | Marketing | Identitas pemilik, profil usaha, kelayakan, sumber, dan PIC |
-| Operasional | SDM, operasional, omzet, modal, dan lainnya |
+| Operasional | SDM, operasional, keuangan, dan kinerja |
 
 Member belum bisa melengkapi profil usahanya sendiri dari portal; itu dipertimbangkan di Phase 9 **[U]**.
 
@@ -247,7 +260,8 @@ semua klien tidak terarsip
 - "Pernah mencapai" dibaca dari riwayat tahap, jadi klien yang mundur atau tidak lanjut sesudah akad tetap dihitung.
 - Karena Akad tidak bisa dilompati, setiap klien di tahap 8 sampai 10 pasti punya riwayat Akad.
 - Tanpa klien sama sekali, tampil "–", bukan 0%.
-- **Data tanpa riwayat [U]:** tidak terjadi pada klien yang dibuat di aplikasi, karena riwayat pertamanya tersimpan bersama kliennya. Bila kelak ada data lama yang diimpor tanpa riwayat, klien di tahap 7 sampai 10 dihitung pernah mencapai Akad, dan yang lain tidak. Jumlah klien tanpa riwayat ditampilkan di samping angkanya.
+- **Phase 4 hanya memakai riwayat tahap yang sah.** Setiap klien yang dibuat di aplikasi punya riwayat sejak awal, jadi tidak ada penanganan khusus yang dibuat sekarang.
+- **Bila kelak ada data lama yang diimpor [K]:** konversi yang terbukti dari riwayat dibedakan dari yang diperkirakan. Klien tanpa riwayat di tahap 7 sampai 10 hanya *diperkirakan* pernah mencapai Akad; di tahap lain statusnya *tidak diketahui*, bukan "tidak berhasil". Aturan hitungnya ditetapkan bersama P4-10.
 - Tidak disebut Win Rate. Win Rate tidak dibuat tanpa persetujuan tersendiri.
 
 ## 3. Rancangan bersama
@@ -302,7 +316,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Database:** migration `0007`.
 - **Backend:** aturan tahap (urutan, kolom papan, status turunan), kelompok data, dan pembagian kolom per izin; 9 kelompok pilihan baru di Kategori. Belum ada endpoint klien.
 - **Frontend:** kelompok baru di menu Kategori.
-- **Selesai bila:** migration berjalan dari nol dan di atas data Phase 3; setiap tahap punya kolom papan dan langkah portal sesuai 2A; semua pasangan perpindahan diuji, yang boleh dan yang ditolak; Akad tidak bisa dilompati; rentang omzet terisi dengan kode tetap; pembagian izin diuji untuk ketujuh peran.
+- **Selesai bila:** migration berjalan dari nol dan di atas data Phase 3; setiap tahap punya kolom papan dan langkah portal sesuai 2A; semua pasangan perpindahan diuji, yang boleh dan yang ditolak; tahap 8, 9, dan 10 tidak pernah tercapai tanpa riwayat Akad, juga sesudah dibuka kembali; keempat kelompok data terpisah untuk setiap peran; rentang omzet terisi dengan kode tetap; pembagian izin diuji untuk ketujuh peran.
 - **Test:** semua pasangan tahap; semua peran terhadap semua kelompok data.
 - **Status:** keputusannya lengkap; menunggu perintah mulai. **Branch:** `feature/client-foundation`.
 
@@ -312,7 +326,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `POST /clients`, `GET /clients/{id}`, `GET /clients/form-options`. Kode `CIC-C-0001`, riwayat tahap pertama, dan audit dalam satu batch.
 - **Frontend:** `ClientForm`, `ClientDetail` (panel samping), `FieldGroupSection`.
 - **Keamanan:** kelompok data yang tidak diizinkan tidak ada di jawaban, bukan kosong. Konsultan mendapat 403.
-- **Selesai bila:** mengirim ulang permintaan yang sama tidak membuat klien ganda; klien tersimpan hanya dengan tiga isian wajib; WA yang sudah ada diperingatkan, tidak ditolak, karena satu pemilik bisa punya beberapa usaha; Marketing yang mengirim SDM atau omzet ditolak.
+- **Selesai bila:** mengirim ulang permintaan yang sama tidak membuat klien ganda; klien tersimpan hanya dengan tiga isian wajib; WA yang sudah ada diperingatkan, tidak ditolak, karena satu pemilik bisa punya beberapa usaha; Marketing yang mengirim SDM, operasional, keuangan, atau kinerja ditolak; pembuat klien tidak bisa dipalsukan.
 - **Tergantung:** P4-01, P4-03. **Branch:** `feature/client-create-detail`.
 
 ### P4-05 Daftar klien · M
@@ -358,6 +372,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-10 Impor dan ekspor klien · L · **ditunda, tidak menahan tugas lain**
 
 - **Tujuan:** memasukkan dan menyalin data klien sekaligus; ada di spesifikasi asli.
+- **Termasuk menetapkan** cara menghitung konversi untuk data tanpa riwayat (2E).
 - **Dibuka kembali setelah** modul konsultan lulus tiga pemeriksaan di [DEVELOPMENT_VERIFICATION_PLAN](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md): Excel sungguhan, CPU Worker, serta pemakaian dan kuota D1.
 - **Izin yang sudah disetujui dan dipertahankan:** ekspor untuk Super Admin, Manajemen, dan Operasional.
 - **Cakupan nanti:** memakai mesin impor dan ekspor konsultan yang sudah ditinjau. **Branch:** `feature/client-import-export`.
