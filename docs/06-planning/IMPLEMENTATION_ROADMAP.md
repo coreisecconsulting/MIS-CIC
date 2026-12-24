@@ -39,6 +39,8 @@ flowchart LR
 
 Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapat otomatis di Phase 8 (link diisi manual) dan pengaturan landing page di Phase 9.
 
+**Usulan 24 Desember 2026:** MVP Operasional yang lebih kecil, beserta perkiraan waktunya, ada di [MVP_SCOPE](MVP_SCOPE.md). Tabel di atas tetap berlaku sampai usulan itu disetujui.
+
 ## 4. Rincian fase
 
 ### Phase 1 — Base Project & Engineering Foundation
