@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01, P4-02, dan P4-03 selesai di lokal; P4-03 menunggu perbaikan integritas (migration `0009`) digabung. Keputusan bisnis untuk P4-04 sampai P4-09 **lengkap** (24 Desember 2026); P4-04 menunggu perintah mulai. P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. Keputusan bisnis untuk P4-04 sampai P4-09 **lengkap** (24 Desember 2026); P4-04 siap dan menunggu perintah mulai. P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -322,7 +322,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Frontend:** kelompok baru di menu Kategori.
 - **Selesai bila:** migration berjalan dari nol dan di atas data Phase 3; setiap tahap punya kolom papan dan langkah portal sesuai 2A; semua pasangan perpindahan diuji, yang boleh dan yang ditolak; tahap 8, 9, dan 10 tidak pernah tercapai tanpa riwayat Akad, juga sesudah dibuka kembali; keempat kelompok data terpisah untuk setiap peran; rentang omzet terisi dengan kode tetap; pembagian izin diuji untuk ketujuh peran.
 - **Test:** semua pasangan tahap; semua peran terhadap semua kelompok data.
-- **Status:** digabung (PR #76), ditambah izin catatan (PR #78). Tinjauannya menjawab NO-GO karena lima celah di penjagaan database; diperbaiki di `fix/client-integrity` (migration `0009`).
+- **Status:** **selesai di lokal.** Digabung lewat PR #76, #78 (izin catatan), dan #80 (integritas, migration `0009`). Tinjauan terakhir menjawab [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/80) tanpa temuan integritas data yang terbuka. Belum dibuktikan di D1 jarak jauh.
 - **Berbeda dari rancangan tabel:** ditambah `crm_board_columns`, karena nama dan urutan kolom papan harus bisa diatur; tanpa `business_address` (Q-06 hanya menyebut kota) dan `crm_stages.is_active`. Perubahan tahap berjalan lewat riwayatnya, dijaga trigger.
 - **Catatan bebas [K]:** semula memakai `clients.identity.read`; pemilik proyek memutuskan izin tersendiri, ditambahkan di migration `0008`.
 - **Untuk P4-04:** definisi Drizzle dibuat bersama repository pertamanya. Nama rentang omzet masih bisa diganti lewat layar Kategori; larangan mengganti artinya (2E) baru berupa aturan kerja.
@@ -334,6 +334,8 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
   - `id`, `code`, `created_by`, dan `created_at` tidak boleh ada di `UPDATE` mana pun, walau nilainya sama.
   - "Pernah Akad" dihitung sejak terakhir dibuka dari Tidak lanjut, menurut `rowid`, bukan `changed_at`.
   - Database tidak memeriksa bahwa sebuah pilihan berasal dari kelompok yang benar, atau bahwa `due_on` tanggal yang ada; use case yang memeriksanya.
+  - ID selalu teks UUIDv7 dari aplikasi. Kolom `id` di `0007` tidak menolak NULL atau nilai biner.
+  - Sebelum data klien lama diimpor, periksa dulu apakah datanya sudah melanggar aturan `0009`; migration itu tidak melaporkannya.
 
 ### P4-04 Tambah dan rincian klien · L
 
