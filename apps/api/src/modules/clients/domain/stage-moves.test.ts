@@ -42,8 +42,14 @@ const actor = (...permissions: string[]): Actor => ({
   name: "U",
   permissions: new Map(permissions.map((name) => [name, "all"])) as Actor["permissions"],
 });
-const OPERATIONS = actor("clients.crm.manage", "clients.engagement.manage", "clients.reopen");
-const MARKETING = actor("clients.crm.manage");
+const NOTES = ["clients.read", "clients.notes.read", "clients.notes.manage"];
+const OPERATIONS = actor(
+  "clients.crm.manage",
+  "clients.engagement.manage",
+  "clients.reopen",
+  ...NOTES,
+);
+const MARKETING = actor("clients.crm.manage", ...NOTES);
 const READER = actor("clients.read");
 const at = (stage: StageKey, hasAgreement = true) => ({ stage, archivedAt: null, hasAgreement });
 
@@ -77,15 +83,15 @@ describe("perpindahan tahap", () => {
   );
 
   it("membuka kembali butuh izinnya sendiri, tidak cukup izin tahapnya", () => {
-    const manager = actor("clients.crm.manage", "clients.engagement.manage");
+    const manager = actor("clients.crm.manage", "clients.engagement.manage", ...NOTES);
     for (const [from, to] of [
       ["lost", "lead_in"],
       ["completed", "extended_engagement"],
     ] as const)
       expect(() => assertMove(at(from), to, "Alasan", manager)).toThrow(ForbiddenError);
-    expect(() => assertMove(at("lost"), "lead_in", "Alasan", actor("clients.reopen"))).toThrow(
-      ForbiddenError,
-    );
+    expect(() =>
+      assertMove(at("lost"), "lead_in", "Alasan", actor("clients.reopen", ...NOTES)),
+    ).toThrow(ForbiddenError);
   });
 
   it("izin dengan cakupan selain all tidak berlaku", () => {
@@ -111,6 +117,22 @@ describe("perpindahan tahap", () => {
       "Pindah kota",
     );
     expect(assertMove(at("lead_in"), "qualification", " ", OPERATIONS).reason).toBeNull();
+  });
+
+  it("izin catatan dan izin memindahkan tidak saling menggantikan", () => {
+    const mover = actor("clients.read", "clients.crm.manage", "clients.engagement.manage");
+    // Tanpa izin catatan: hanya perpindahan tanpa alasan.
+    expect(() => assertMove(at("lead_in"), "qualification", null, mover)).not.toThrow();
+    expect(() => assertMove(at("lead_in"), "qualification", "Alasan", mover)).toThrow(
+      ForbiddenError,
+    );
+    expect(() => assertMove(at("lead_in"), "lost", "Alasan", mover)).toThrow(/catatan/);
+    // Hanya izin catatan: tidak bisa memindahkan apa pun.
+    for (const [from, to] of pairs)
+      expect(() => assertMove(at(from), to, "Alasan", actor(...NOTES))).toThrow();
+    // Izin melihat saja, seperti Manajemen, tidak cukup untuk menulis.
+    const reader = actor("clients.read", "clients.notes.read", "clients.crm.manage");
+    expect(() => assertMove(at("lead_in"), "lost", "Alasan", reader)).toThrow(/catatan/);
   });
 
   it("klien terarsip tidak bisa dipindahkan", () => {

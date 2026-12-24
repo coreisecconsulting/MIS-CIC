@@ -56,10 +56,10 @@ export const FIELD_GROUPS = {
     fields: ["qualification", "intakeSourceId", "picUserId"],
   },
   /**
-   * Teks bebas tentang klien: alasan tidak lanjut, alasan pindah tahap, dan follow up. QA tidak
-   * melihatnya, karena bisa menyebut pemilik; karena itu memakai izin yang sama dengan identitasnya.
+   * Alasan tidak lanjut. Tidak diisi langsung, melainkan ikut perpindahan tahapnya; siapa yang boleh
+   * menulisnya ada di notes.ts, bersama alasan pindah tahap dan follow up.
    */
-  notes: { read: "clients.identity.read", write: null, fields: ["lostReason"] },
+  notes: { read: "clients.notes.read", write: null, fields: ["lostReason"] },
   /** Diisi server: kode, tahap, pembuat, dan waktu. */
   origin: {
     read: "clients.read",

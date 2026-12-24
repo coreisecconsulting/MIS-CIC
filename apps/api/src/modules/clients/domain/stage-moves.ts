@@ -1,5 +1,6 @@
 import type { Actor } from "../../../kernel/actor";
 import { BusinessRuleError, ForbiddenError } from "../../../kernel/app-error";
+import { assertWritesNotes } from "./notes";
 import { type StageKey, stageNumber } from "./stages";
 
 type Permission = Parameters<Actor["permissions"]["get"]>[0];
@@ -72,6 +73,8 @@ export function assertMove(
   if (isEngagement(stageNumber(to)) && !client.hasAgreement)
     throw new BusinessRuleError("Klien harus melewati Akad lebih dulu.");
   const tidy = reason?.trim() || null;
+  // Alasannya catatan bebas, jadi butuh izinnya sendiri di samping izin memindahkan.
+  if (tidy) assertWritesNotes(actor);
   if (move.needsReason && !tidy) throw new BusinessRuleError("Tulis alasan perpindahannya.");
   return { move, reason: tidy };
 }

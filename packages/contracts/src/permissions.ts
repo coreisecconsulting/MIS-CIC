@@ -15,6 +15,8 @@ export const permissionSchema = z.enum([
   "clients.read",
   "clients.manage",
   "clients.identity.read",
+  "clients.notes.read",
+  "clients.notes.manage",
   "clients.staffing.read",
   "clients.staffing.manage",
   "clients.operations.read",
