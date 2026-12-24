@@ -21,8 +21,9 @@
 | `0006_consultants.sql` | consultants (tanpa `photo_file_id` dan `custom_fields_json`), consultant_options, consultant_service_areas, izin konsultan ([CONSULTANT_MODULE_DESIGN](../01-architecture/CONSULTANT_MODULE_DESIGN.md) bagian 2) | 3 |
 | `0007_clients.sql` | crm_board_columns, crm_stages, intake_sources, clients, client_stage_history, client_followups, sembilan kelompok pilihan, izin klien (P4-03). Memakai trigger untuk riwayat tahap; belum dibuktikan di D1 jarak jauh | 4 |
 | `0008_client_notes_permissions.sql` | izin catatan klien, terpisah dari kontak pemilik | 4 |
-| `0009_members.sql` (rencana) | members, consent_records, peran dan izin member | 4 |
-| `0010_consultation_requests.sql` (rencana) | programs, consultation_requests, `clients.member_id` | 4 |
+| `0009_client_integrity.sql` | sepuluh trigger tambahan untuk klien, riwayat tahap, dan daftar tahap (tinjauan P4-03) | 4 |
+| `0010_members.sql` (rencana) | members, consent_records, peran dan izin member | 4 |
+| `0011_consultation_requests.sql` (rencana) | programs, consultation_requests, `clients.member_id` | 4 |
 | Menyusul sesuai fitur | app_settings, files (beserta `consultants.photo_file_id`), import_jobs bila dibutuhkan | 3–5 |
 | `documents_and_outbox` | documents, document_versions, document_downloads, integration_jobs, integration_tokens, notifications | 5 |
 | `projects` | projects, project_members, client_delegations, client_delegation_groups, project_tasks, task_comments, task_files, drive_permissions, personal_todos | 6 |
