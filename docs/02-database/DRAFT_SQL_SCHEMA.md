@@ -3,6 +3,8 @@
 **Status:** proposed · **Tanggal:** 22 Desember 2026
 
 > **Draft dokumentasi.** SQL ini belum dijalankan di D1 dan bukan file migration. Sintaks, foreign key, dan beberapa constraint diperiksa di SQLite 3.55 sementara di memori, di luar komputer dan akun Cloudflare Anda. Kecocokan dengan D1 dibuktikan di Phase 1.
+>
+> **Tabel klien (bagian 4) sudah digantikan** `database/migrations/0007_clients.sql` (P4-03). Perbedaannya dicatat di [DATA_DICTIONARY](DATA_DICTIONARY.md).
 
 Urutan di bawah mengikuti domain agar mudah dibaca. SQLite mengizinkan foreign key ke tabel yang dibuat belakangan, tetapi migration sebenarnya dipecah per fase; lihat [MIGRATION_STRATEGY](MIGRATION_STRATEGY.md).
 

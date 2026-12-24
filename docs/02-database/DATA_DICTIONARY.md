@@ -293,20 +293,33 @@ Profil pendaftar umum dari landing page.
 
 index ix_members_created (created_at); index ix_members_city (city_code).
 
+### crm_board_columns
+
+Kolom papan CRM. Nama dan urutannya bisa diatur Super Admin. Ditambah di migration `0007` (P4-03), karena rancangan awal tidak punya tempat menyimpannya.
+
+| Kolom | Tipe | Null | Default | Kunci | Keterangan |
+|---|---|---|---|---|---|
+| key | TEXT | tidak | - | PK | Kunci stabil, misalnya closing |
+| label | TEXT | tidak | - | - | Nama kolom |
+| sort_order | INTEGER | tidak | - | - | Urutan |
+| version | INTEGER | tidak | `1` | - | Optimistic locking |
+
 ### crm_stages
 
 Tahap klien kanonik. Papan CRM dan garis progres portal hanya proyeksi dari tabel ini.
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
-| id | TEXT | tidak | - | PK | UUIDv7 |
+| id | TEXT | tidak | - | PK | Tetap, misalnya `stage-agreement`, supaya aturan di database bisa menyebutnya |
 | key | TEXT | tidak | - | U | Kunci stabil, misalnya follow_up |
 | label | TEXT | tidak | - | - | Nama untuk Tim Pusat |
-| board_column_key | TEXT | tidak | - | - | Kolom papan CRM (4.13) |
+| board_column_key | TEXT | ya | - | FK crm_board_columns | Kolom papan; NULL bila tidak tampil di papan aktif |
 | portal_step_key | TEXT | ya | - | - | Langkah di portal member (4.18); NULL bila tidak ditampilkan |
 | client_status | TEXT | tidak | - | - | Status turunan. Nilai: `prospect`, `client`, `active`, `completed`, `lost` |
 | sort_order | INTEGER | tidak | - | - | Urutan |
-| is_active | INTEGER | tidak | `1` | - | Tahap aktif |
+| version | INTEGER | tidak | `1` | - | Optimistic locking. Kolom `is_active` di rancangan awal tidak dibuat, karena menambah atau menghapus tahap butuh perubahan kode |
+
+Trigger menolak perubahan `id`, `key`, `client_status`, dan `portal_step_key`, serta penghapusan. Isinya sama dengan `modules/clients/domain/stages.ts`, diperiksa test.
 
 ### intake_sources
 
@@ -323,16 +336,15 @@ Kode sumber pendaftaran: formulir, konsultan, event, WA.
 
 ### clients
 
-Usaha calon klien atau klien. Kolom dibagi empat kelompok delegasi.
+Usaha calon klien atau klien. Pembagian kolom per izin mengikuti `modules/clients/domain/fields.ts` ([PHASE_4_PLAN](../06-planning/PHASE_4_PLAN.md) 2B), bukan label kelompok delegasi di bawah. `owner_email` dan `business_address` dari rancangan awal tidak dibuat, supaya data yang dikumpulkan sesedikit mungkin.
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
 | id | TEXT | tidak | - | PK | UUIDv7 |
 | code | TEXT | tidak | - | U | CIC-C-0001 |
-| member_id | TEXT | ya | - | FK members, U | Akun member pemilik; NULL bila belum punya akun |
+| member_id | TEXT | ya | - | FK members, U | Akun member pemilik; NULL bila belum punya akun. Belum ada di `0007`; ditambahkan di `0010` |
 | owner_name | TEXT | tidak | - | - | [identity] Nama owner |
-| owner_phone_e164 | TEXT | ya | - | - | [identity] Nomor WA owner |
-| owner_email | TEXT | ya | - | - | [identity] Email owner |
+| owner_phone_e164 | TEXT | tidak | - | - | [identitas] Nomor WA owner. Boleh sama untuk beberapa usaha |
 | owner_position | TEXT | ya | - | - | [identity] Jabatan di bisnis |
 | business_name | TEXT | tidak | - | - | [business] Nama bisnis |
 | ownership_option_id | TEXT | ya | - | FK master_options | [business] Kepemilikan usaha |
@@ -340,7 +352,6 @@ Usaha calon klien atau klien. Kolom dibagi empat kelompok delegasi.
 | legal_form_option_id | TEXT | ya | - | FK master_options | [business] Bentuk usaha |
 | business_age_option_id | TEXT | ya | - | FK master_options | [business] Masa usaha |
 | city_code | TEXT | ya | - | FK cities | [business] Lokasi; tidak ada di 4.4 tetapi dibutuhkan filter dan peta |
-| business_address | TEXT | ya | - | - | [business] Alamat usaha |
 | employee_count | INTEGER | ya | - | - | [business] Jumlah karyawan |
 | branch_count | INTEGER | ya | - | - | [business] Jumlah cabang |
 | pay_scheme_option_id | TEXT | ya | - | FK master_options | [operations] Skema imbalan karyawan |
@@ -355,8 +366,9 @@ Usaha calon klien atau klien. Kolom dibagi empat kelompok delegasi.
 | lost_reason | TEXT | ya | - | - | [system] Alasan tidak lanjut |
 | intake_source_id | TEXT | ya | - | FK intake_sources | [system] Sumber pendaftaran |
 | pic_user_id | TEXT | ya | - | FK users | [system] PIC pusat |
-| drive_folder_id | TEXT | ya | - | - | [system] ID folder klien di Google Drive |
-| custom_fields_json | TEXT | tidak | `'{}'` | - | Nilai kolom tambahan |
+| drive_folder_id | TEXT | ya | - | - | ID folder klien di Google Drive. Belum ada di `0007`; Phase 5 |
+| custom_fields_json | TEXT | tidak | `'{}'` | - | Nilai kolom tambahan. Belum ada di `0007`; Phase 11 |
+| created_by | TEXT | tidak | - | FK users | Pembuat, selalu dari sesi yang masuk |
 | archived_at | INTEGER | ya | - | - | Soft delete |
 | created_at | INTEGER | tidak | - | - | Waktu dibuat |
 | updated_at | INTEGER | tidak | - | - | Waktu diubah |
@@ -364,9 +376,11 @@ Usaha calon klien atau klien. Kolom dibagi empat kelompok delegasi.
 
 index ix_clients_phone (owner_phone_e164); index ix_clients_created (created_at) bila `archived_at IS NULL`; index ix_clients_pic (pic_user_id) bila `archived_at IS NULL`; index ix_clients_stage (crm_stage_id, created_at) bila `archived_at IS NULL`.
 
+Trigger: klien baru harus di Lead masuk; `crm_stage_id` hanya berubah lewat `client_stage_history`; `id`, `code`, `created_by`, dan `created_at` tidak bisa diubah. `lost_reason` terisi hanya di tahap Tidak lanjut.
+
 ### client_stage_history
 
-Riwayat perpindahan tahap klien.
+Riwayat perpindahan tahap klien, sekaligus **sumber tahapnya**: menambah satu baris memindahkan kliennya lewat trigger, jadi keduanya tidak bisa berbeda. Tidak bisa diubah atau dihapus. Trigger juga menolak tahap asal yang tidak cocok, klien terarsip, dan tahap 8 sampai 10 tanpa Akad sejak terakhir dibuka kembali dari Tidak lanjut.
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
@@ -378,7 +392,7 @@ Riwayat perpindahan tahap klien.
 | changed_by | TEXT | ya | - | FK users | Pelaku; NULL bila sistem |
 | changed_at | INTEGER | tidak | - | - | Waktu pindah |
 
-index ix_client_stage_history (client_id, changed_at).
+index ix_client_stage_history (client_id, changed_at); index ix_client_stage_reached (to_stage_id, client_id).
 
 ### client_followups
 
@@ -394,7 +408,7 @@ Catatan follow up dan pengingat berikutnya.
 | done_at | INTEGER | ya | - | - | Waktu dilakukan; NULL berarti masih terbuka |
 | summary | TEXT | ya | - | - | Ringkasan hasil |
 | next_action | TEXT | ya | - | - | Tindak lanjut berikutnya |
-| created_by | TEXT | ya | - | FK users | Pembuat |
+| created_by | TEXT | tidak | - | FK users | Pembuat |
 | created_at | INTEGER | tidak | - | - | Waktu dibuat |
 
 index ix_followups_open (pic_user_id, due_on) bila `done_at IS NULL`; index ix_followups_client (client_id, due_on).

@@ -49,7 +49,11 @@ type Props = { onClose: () => void } & (
 );
 
 /** Tanpa isi di kelompok ini, formulir tidak mungkin disimpan. */
-const REQUIRED_SETS: [OptionSet, string][] = [
+type ConsultantOptionSet = Extract<
+  OptionSet,
+  "class_origin" | "batch" | "expertise" | "business_sector"
+>;
+const REQUIRED_SETS: [ConsultantOptionSet, string][] = [
   ["class_origin", "Asal kelas"],
   ["batch", "Angkatan"],
   ["expertise", "Expertise"],
@@ -100,7 +104,7 @@ export function ConsultantForm(props: Props) {
   const [account, province] = form.watch(["account", "province"]);
   const cities = useCities(province);
 
-  const optionsOf = (set: OptionSet) => {
+  const optionsOf = (set: ConsultantOptionSet) => {
     const active = (options.data ?? [])
       .filter((option) => option.set === set)
       .map(({ id, label }) => ({ value: id, label }));
@@ -110,7 +114,7 @@ export function ConsultantForm(props: Props) {
       batch: [[editing.cohortOptionId], [editing.cohortLabel]],
       expertise: [editing.expertiseIds, editing.expertise],
       business_sector: [editing.businessSectorIds, editing.businessSectors],
-    } satisfies Record<OptionSet, [string[], string[]]>;
+    } satisfies Record<ConsultantOptionSet, [string[], string[]]>;
     return withKept(active, ...kept[set]);
   };
   // Kota yang tersimpan langsung tersedia, sebelum daftar kota provinsinya selesai dimuat.
