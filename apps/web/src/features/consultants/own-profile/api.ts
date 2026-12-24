@@ -7,12 +7,12 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiGet, apiSend } from "@/lib/api-client";
 import {
-  CONSULTANTS,
   PRIVATE_DATA,
   useAuthorizationKey,
-  useConsultantWrite,
+  useGuardedWrite,
   usePrivateRead,
-} from "../api";
+} from "@/session/private-data";
+import { CONSULTANTS } from "../api";
 
 const PATH = "/me/consultant-profile";
 const OWN = [...CONSULTANTS, "own"];
@@ -37,10 +37,10 @@ export type OwnChange =
   | { kind: "profile"; input: UpdateOwnConsultant }
   | { kind: "availability"; input: ConsultantAvailability };
 
-/** Pembuangan isian saat pengguna berganti sepenuhnya diurus `useConsultantWrite`. */
+/** Pembuangan isian saat pengguna berganti sepenuhnya diurus `useGuardedWrite`. */
 export function useOwnProfileWrite() {
   const client = useQueryClient();
-  return useConsultantWrite({
+  return useGuardedWrite({
     send: (change: OwnChange, headers) =>
       change.kind === "profile"
         ? apiSend("PATCH", PATH, change.input, consultantVersionResponseSchema, headers)

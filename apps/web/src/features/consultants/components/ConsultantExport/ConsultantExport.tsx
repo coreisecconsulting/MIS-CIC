@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/atoms/Button";
 import { Dialog } from "@/components/organisms/Dialog";
 import { ApiError, apiSend } from "@/lib/api-client";
-import { useConsultantWrite } from "../../api";
+import { useGuardedWrite } from "@/session/private-data";
 import { downloadCsv } from "../../csv-download";
 import { CSV_BOM, csvHeader, csvRows } from "./csv";
 
@@ -29,7 +29,7 @@ export function ConsultantExport({ query }: { query: string }) {
       run.current = null;
     };
   }, []);
-  const write = useConsultantWrite({
+  const write = useGuardedWrite({
     send: async ({ filters, isCurrent, ready }: ExportRun, headers) => {
       let cursor: ConsultantExportQuery["cursor"];
       let contacts: boolean | undefined;
