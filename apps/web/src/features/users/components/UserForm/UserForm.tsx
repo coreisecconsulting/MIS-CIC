@@ -44,7 +44,10 @@ export function UserForm({ user, onClose }: Props) {
       onClose();
     } catch (error) {
       // Formulirnya ikut dibuang saat akun berganti, jadi alasannya disampaikan lewat toast.
-      if (isActorMismatch(error)) return toast(ACTOR_MISMATCH_MESSAGE);
+      if (isActorMismatch(error)) {
+        toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
+        return;
+      }
       setProblem(applyServerErrors(form, error));
     }
   });

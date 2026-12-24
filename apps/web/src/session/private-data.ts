@@ -40,7 +40,8 @@ const recoveryKey = (client: QueryClient) => String(recoveryKeys.get(client) ?? 
 /** Kunci untuk membuang juga state pembuka formulir, bukan hanya isi formulirnya. */
 export const useRecoveryKey = () => useMeCache(recoveryKey);
 
-const useActorId = () => useMeCache(currentActorId);
+/** ID pengguna yang masuk. Null bila belum diketahui, sudah keluar, atau sesinya berakhir. */
+export const useAccountId = () => useMeCache(currentActorId);
 
 function useMeCache(read: (client: QueryClient) => string | null): string | null {
   const client = useQueryClient();
@@ -119,7 +120,7 @@ type Bound<Input, Result> = {
 export const isActorMismatch = (error: unknown): boolean =>
   error instanceof ApiError && error.code === "ACTOR_MISMATCH";
 
-/** Untuk toast, karena layar yang menampilkan galatnya sudah dibuang. */
+/** Untuk toast dengan `forAnyOwner`, karena layar yang menampilkan galatnya sudah dibuang. */
 export const ACTOR_MISMATCH_MESSAGE =
   "Akun yang masuk berubah, jadi tidak ada yang disimpan. Buka lagi, lalu ulangi.";
 
@@ -149,7 +150,7 @@ function sameActorOrCancel(client: QueryClient, started: string | null): string 
 export function useGuardedWrite<Input, Result>(options: WriteOptions<Input, Result>) {
   const client = useQueryClient();
   const authorization = useAuthorizationKey();
-  const actorId = useActorId();
+  const actorId = useAccountId();
   const isStill = (started: string | null) =>
     started !== null && currentAuthorization(client) === started;
   const mutation = useMutation({
@@ -193,6 +194,8 @@ export function useGuardedWrite<Input, Result>(options: WriteOptions<Input, Resu
     isPending: isOwn && mutation.isPending,
     data: isOwn ? mutation.data : undefined,
     error: isOwn ? mutation.error : null,
+    /** Melupakan hasil terakhir, misalnya sebelum membuka konfirmasi baru. */
+    reset,
     /** False bila pengguna atau izin sudah berganti atau keluar: jawabannya bukan untuk layar ini. */
     isCurrent: () => isStill(authorization),
   };

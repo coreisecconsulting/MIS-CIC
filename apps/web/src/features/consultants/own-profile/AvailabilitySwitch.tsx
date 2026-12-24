@@ -19,7 +19,7 @@ export default function AvailabilitySwitch() {
         next ? "Anda bersedia menerima proyek baru." : "Anda tidak muncul di pilihan proyek baru.",
       );
     } catch (error) {
-      if (isActorMismatch(error) || write.isCurrent()) toast(ownProblem(error));
+      toast(ownProblem(error), { forAnyOwner: isActorMismatch(error) });
     }
   }
 

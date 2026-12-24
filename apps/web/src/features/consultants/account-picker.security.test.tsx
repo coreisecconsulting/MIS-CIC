@@ -97,6 +97,15 @@ const cached = (client: QueryClient) =>
   );
 const NONE = "Belum ada akun yang dipilih untuk ditautkan.";
 const CHOSEN = /Akan ditautkan ke/;
+/** Seluruh layar milik pengguna lama dibuang, dan alasannya disampaikan. */
+const expectRestarted = async () => {
+  expect(await screen.findByText(/Isian yang belum disimpan dibuang/)).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+};
+const reopen = async () => {
+  await userEvent.click(await screen.findByRole("button", { name: "Konsultan" }));
+  await toLinkMode();
+};
 const expectNoAccount = (client: QueryClient) => {
   expect(screen.queryByText(CHOSEN)).toBeNull();
   expect(document.body.textContent).not.toContain(EMAIL);
@@ -113,9 +122,9 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
     await refresh(client, "me");
 
     await waitFor(() => expectNoAccount(client));
-    expect(screen.getByText(/formulir dikosongkan/)).toBeTruthy();
+    await expectRestarted();
+    await reopen();
     expect((screen.getByLabelText("Nama panggilan") as HTMLInputElement).value).toBe("");
-    await toLinkMode();
     expect((await radio()).checked).toBe(false);
     expect(screen.getByText(NONE)).toBeTruthy();
     await fillProfile();
@@ -125,16 +134,16 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
   });
 
   it.each([
-    ["izin berbeda tetapi masih boleh menautkan", [...MANAGER, "consultants.export"], true],
-    ["tanpa izin kelola", ["consultants.read"], false],
-  ])("pengguna lain, %s", async (_, permissions, open) => {
+    ["izin berbeda tetapi masih boleh menautkan", [...MANAGER, "consultants.export"]],
+    ["tanpa izin kelola", ["consultants.read"]],
+  ])("pengguna lain, %s", async (_, permissions) => {
     const { client, server } = await openLinking();
     await pick();
     server.me = () => me("b", permissions);
     await refresh(client, "me");
     await waitFor(() => expect(screen.queryByText(CHOSEN)).toBeNull());
     expectNoAccount(client);
-    expect(screen.queryByRole("dialog") !== null).toBe(open);
+    await expectRestarted();
   });
 
   it("pengguna berganti di tab lain: server menolak dan formulir ditutup", async () => {
@@ -221,8 +230,25 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
     await refresh(client, "me");
     await late.answer(created());
     expect(router.state.location.pathname).toBe("/app/konsultan");
-    expect(screen.getByRole("dialog", { name: "Konsultan baru" })).toBeTruthy();
+    await expectRestarted();
+    expect(screen.queryByText(/Profil konsultan dibuat/)).toBeNull();
     expectNoAccount(client);
+    await reopen();
+    expect((screen.getByLabelText("Nama panggilan") as HTMLInputElement).value).toBe("");
+  });
+
+  it("pesan berhasil milik pengguna lama hilang bersama rinciannya (PR #67, F1)", async () => {
+    const { client, router, server } = await openLinking();
+    await fillProfile();
+    await pick();
+    await save();
+    expect(await screen.findByText(/Profil konsultan dibuat dan ditautkan/)).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/app/konsultan/c1");
+    server.me = () => me("b");
+    await refresh(client, "me");
+    await expectRestarted();
+    expect(screen.queryByText(/Profil konsultan dibuat/)).toBeNull();
+    expect(router.state.location.pathname).toBe("/app/konsultan");
   });
 
   it("daftar akun yang terlambat dari pengguna lama tidak masuk ke pengguna baru", async () => {
@@ -237,7 +263,7 @@ describe("HIGH: pilihan akun tidak bertahan saat pengguna berganti", () => {
     await refresh(client, "me");
     await late.answer(json([farhan]));
     await waitFor(() => expect(screen.queryByText(CHOSEN)).toBeNull());
-    await toLinkMode();
+    await reopen();
     expect(await screen.findByText(/Tidak ada akun internal/)).toBeTruthy();
     expectNoAccount(client);
   });

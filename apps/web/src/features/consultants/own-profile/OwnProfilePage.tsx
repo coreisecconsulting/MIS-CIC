@@ -38,7 +38,7 @@ function OwnProfile() {
     try {
       await write.mutateAsync({ kind: "profile", input });
     } catch (error) {
-      if (isActorMismatch(error)) toast(ownProblem(error));
+      if (isActorMismatch(error)) toast(ownProblem(error), { forAnyOwner: true });
       throw error;
     }
     if (!write.isCurrent()) return;
