@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** urutan tugas dan P4-01 **disetujui** pemilik proyek 24 Desember 2026. P4-03 dan sesudahnya **tertahan** sampai Bagian 2A, 2B, dan spesifikasi asli selesai diperiksa.
+**Status:** urutan tugas dan P4-01 **disetujui** pemilik proyek 24 Desember 2026. Tahap (2A) dan matriks izin (2B) **disetujui sementara**. Spesifikasi asli sudah dibandingkan (2D). P4-03 dan sesudahnya tetap **tertahan** sampai keputusan di 2D dijawab.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -22,10 +22,10 @@ Calon klien masuk, dikualifikasi, dan ditindaklanjuti sampai akad, dengan satu s
 
 | # | Hal | Keputusan 24 Desember 2026 | Status |
 |---|---|---|---|
-| Q-05, Q-28, ADR-0008 | Tahap klien | Satu daftar terpusat yang bisa diatur. Klien selesai keluar dari papan aktif. Riwayat perpindahan selalu disimpan. Tahap akhir **bukan** arsip | Prinsip disetujui; **daftar dan aturannya menunggu tinjauan** (2A) |
+| Q-05, Q-28, ADR-0008 | Tahap klien | Satu daftar terpusat yang bisa diatur. Klien selesai keluar dari papan aktif. Riwayat perpindahan selalu disimpan. Tahap akhir **bukan** arsip | Disetujui sementara (2A) |
 | Q-06 | Kota klien | Lokasi usaha di Profil Usaha, memakai data provinsi dan kota yang ada | Disetujui |
 | Q-03 | QA dan Marketing | Hak paling kecil. QA tanpa kontak pemilik; Marketing tanpa omzet dan modal. QA melihat data keuangan hanya bila dibutuhkan assessment. Ditegakkan di server | Disetujui; wujudnya di 2B |
-| Hak akses | Matriks lengkap | Disajikan dulu sebelum disetujui. Konsultan tanpa akses sampai modul delegasi ada | **Menunggu tinjauan** (2B) |
+| Hak akses | Matriks lengkap | Disajikan dulu sebelum disetujui. Konsultan tanpa akses sampai modul delegasi ada | Disetujui sementara (2B) |
 | Q-22 | Marketing | Mengelola CRM dan follow up. **Tidak** mengarsipkan, memulihkan, atau mengekspor. Calon klien yang gagal memakai tahap, bukan arsip | Disetujui |
 | Q-07 | Pengajuan konsultasi | Wajib akun member yang masuk. Tim Pusat tetap bisa memasukkan calon klien sendiri | Disetujui |
 | Q-18 | Email konsultan dan member | Harus berbeda | **Sementara**, boleh ditinjau ulang |
@@ -34,11 +34,11 @@ Calon klien masuk, dikualifikasi, dan ditindaklanjuti sampai akad, dengan satu s
 | Q-36 | Teks persetujuan UU PDP | Butuh persetujuan pemilik proyek. Rancangan boleh disiapkan nanti. Pendaftaran publik **tetap tertutup** | Terbuka |
 | Q-14 | Isi 9 daftar pilihan profil klien | Belum dijawab. Tidak menahan kode, karena isiannya opsional dan diisi lewat menu Kategori | Terbuka |
 
-**Spesifikasi asli diperlukan sebelum P4-03.** Berkasnya tidak ada di repository. Bagian yang dibutuhkan: 2.2, 4.4, 4.5, 4.13, 4.18, dan 4.24. Karena repository publik, berkasnya **jangan di-commit**; cukup diletakkan di folder lokal di luar repository. Bila isinya berbeda dengan 2A atau 2B, perbedaannya dilaporkan sebelum ada kode.
+**Spesifikasi asli** disimpan di luar repository dan tidak disalin ke sini. Hasil perbandingannya ada di 2D.
 
 Turnstile (penangkal robot, gratis) untuk P4-12 butuh dua kunci dari akun Cloudflare. Untuk uji lokal dipakai kunci uji resmi.
 
-## 2A. Tahap klien — untuk ditinjau
+## 2A. Tahap klien — disetujui sementara
 
 Daftar dari Q-05, tidak diubah:
 
@@ -63,55 +63,63 @@ Daftar dari Q-05, tidak diubah:
 | 1–7 | Satu tahap berikutnya | Tanpa alasan. Ini yang dilakukan tombol **Maju** |
 | 1–7 | Melompat maju, paling jauh ke 8 | Alasan wajib |
 | 2–9 | Tahap mana pun sebelumnya | Alasan wajib |
-| 8 | 9 | Tanpa alasan. Tahap 9 hanya bisa dicapai dari 8 atau 10 |
+| 8 | 9 | Tanpa alasan. Tahap 9 **pilihan**, bukan langkah wajib; hanya bisa dicapai dari 8 atau 10 |
 | 8 atau 9 | 10 Selesai | Konfirmasi. Tidak bisa langsung dari 1–7 |
 | 1–9 | 11 Tidak lanjut | Alasan wajib |
-| 10 | 9 | Alasan wajib: klien melanjutkan pendampingan |
-| 11 | 1, 2, atau 3 | Alasan wajib: calon klien kembali |
+| 10 | 9 | Membuka kembali: izin `clients.reopen` dan alasan wajib |
+| 11 | 1, 2, atau 3 | Membuka kembali: izin `clients.reopen` dan alasan wajib |
 | Lainnya, termasuk 10 ke 11 dan sebaliknya | – | Ditolak |
 
-- **Siapa:** Super Admin, Manajemen, dan Operasional untuk semua perpindahan. **Usulan untuk Marketing:** hanya di antara tahap 1–7 dan ke atau dari 11, karena tahap 8–10 menyangkut pelaksanaan proyek. Setiap perpindahan yang berasal dari atau menuju tahap 8–10 butuh `clients.engagement.manage`, termasuk dari 7 ke 8 dan dari 9 ke 11.
+- **Siapa:** Super Admin dan Operasional untuk semua perpindahan. Marketing hanya di antara tahap 1–7 dan dari sana ke 11. Setiap perpindahan yang berasal dari atau menuju tahap 8–10 butuh `clients.engagement.manage`, termasuk dari 7 ke 8 dan dari 9 ke 11.
+- **Membuka kembali** klien Selesai atau Tidak Lanjut selalu butuh `clients.reopen`, yang tidak dimiliki Marketing. Karena itu Tidak Lanjut tidak bisa dipakai sebagai jalan memutar ke tahap lain.
+- **Tidak lanjut** adalah akhir alternatif, bukan urutan ke-11 yang harus dilewati.
+- Semua aturan diperiksa di server. Tombol, pemilih tahap, atau tarik-lepas di layar hanya memanggil endpoint yang sama, dan tidak punya jalan lain.
+- **Kunci tahap tidak pernah berubah** dan terpisah dari namanya. Kode hanya memakai kunci; test memastikan mengganti nama tidak mengubah perilaku.
 - **Riwayat** hanya bertambah: tahap asal, tujuan, pelaku, waktu, dan alasan. Tidak bisa diubah atau dihapus. Tahap dan riwayatnya disimpan dalam satu batch.
 - **Tahap akhir bukan arsip.** Klien Selesai dan Tidak Lanjut tetap ada di daftar klien dan pencarian, hanya tidak di papan aktif. Arsip adalah tindakan terpisah untuk data salah atau ganda, dan tidak mengubah tahap. Klien terarsip harus dipulihkan dulu sebelum tahapnya bisa diubah.
 - **Yang bisa diatur Super Admin:** nama tahap, nama dan urutan kolom papan, dan letak tahap di kolom. **Yang tetap di kode:** kunci, status klien, dan aturan perpindahan, karena portal dan modul proyek bergantung padanya. Menambah tahap baru butuh perubahan kode. Layar pengaturannya dikerjakan bersama P4-07.
 - **Perpindahan otomatis** dari assessment (Phase 7) hanya boleh maju dan memakai aturan yang sama.
 
-## 2B. Matriks izin — untuk ditinjau
+## 2B. Matriks izin — disetujui sementara
 
-Menggantikan usulan sebelumnya. Yang tidak disebut berarti ditolak.
+Yang tidak disebut berarti ditolak. Setiap peran mendapat izinnya sendiri; tidak ada peran yang mewarisi peran lain.
 
 **Izin**
 
 | Izin | Untuk | Super Admin | Manajemen | Operasional | QA | Marketing | Konsultan | Member |
 |---|---|---|---|---|---|---|---|---|
 | `clients.read` | Daftar, rincian, dan papan | ya | ya | ya | ya | ya | – | – |
-| `clients.manage` | Menambah dan mengubah | ya | ya | ya | – | ya | – | – |
-| `clients.archive` | Mengarsipkan dan memulihkan | ya | ya | ya | – | **–** | – | – |
-| `clients.export` | Mengekspor | ya | ya | ya | – | **–** | – | – |
-| `clients.identity.read` | Kolom kontak pemilik | ya | ya | ya | **–** | ya | – | – |
-| `clients.performance.read` | Kolom omzet dan modal | ya | ya | ya | **–** | **–** | – | – |
-| `clients.crm.manage` | Tahap 1–7 dan 11, follow up | ya | ya | ya | – | ya | – | – |
-| `clients.engagement.manage` | Tahap 8–10 | ya | ya | ya | – | – | – | – |
-| `members.read` | Database Member | ya | ya | ya | – | ya | – | – |
+| `clients.manage` | Menambah dan mengubah | ya | – (2D) | ya | – | ya | – | – |
+| `clients.archive` | Mengarsipkan dan memulihkan | ya | **–** | ya | – | – | – | – |
+| `clients.export` | Mengekspor | ya | ya | ya | – | – | – | – |
+| `clients.identity.read` | Kolom kontak pemilik | ya | ya | ya | – | ya | – | – |
+| `clients.performance.read` | Kolom omzet dan modal | ya | ya | ya | – | – | – | – |
+| `clients.crm.manage` | Tahap 1–7, ke tahap 11, dan follow up | ya | – (2D) | ya | – | ya | – | – |
+| `clients.engagement.manage` | Tahap 8–10 | ya | – (2D) | ya | – | – | – | – |
+| `clients.reopen` | Membuka kembali klien Selesai atau Tidak Lanjut | ya | – | ya | – | – | – | – |
+| `crm-stages.manage` | Mengatur nama tahap dan kolom papan | ya | – | – | – | – | – | – |
+| `members.read` | Database Member | ya | ya | ya | – | ya, kolom terbatas | – | – |
+| `members.contact.read` | Email dan alamat member | ya | ya | ya | – | – | – | – |
 | `members.manage` | Menonaktifkan dan mengaktifkan | ya | – | ya | – | – | – | – |
-| `portal.requests` (cakupan `own`) | Pengajuan dan tahap usahanya sendiri | – | – | – | – | – | – | ya |
+| `portal.profile` (`own`) | Melihat dan mengubah profilnya sendiri | – | – | – | – | – | – | ya |
+| `portal.requests` (`own`) | Mengajukan, melihat, dan melihat tahap usahanya | – | – | – | – | – | – | ya |
 
 **Kelompok data klien**
 
-| Kelompok | Kolom | Super Admin, Manajemen, Operasional | QA | Marketing | Konsultan | Member |
-|---|---|---|---|---|---|---|
-| Ringkasan | Kode, nama usaha, bidang, tahap | lihat, ubah | lihat | lihat, ubah | – | usahanya |
-| Identitas pemilik | Nama, WA, email, jabatan | lihat, ubah | – | lihat, ubah | – | usahanya |
-| Profil usaha | Kepemilikan, bentuk, masa usaha, lokasi, karyawan, cabang | lihat, ubah | lihat | lihat, ubah | – | – |
-| SDM dan operasional | Skema imbalan, kejelasan tugas, pengelola | lihat, ubah | lihat | lihat | – | – |
-| Model dan kinerja | Model bisnis, fase, omzet, modal | lihat, ubah | – | – | – | – |
-| Data sistem | Kelayakan, sumber, PIC, alasan tidak lanjut | lihat, ubah | lihat | lihat, ubah | – | – |
-| Follow up | Kanal, hasil, tindak lanjut | lihat, ubah | – | lihat, ubah | – | – |
-| Riwayat tahap | Tahap, pelaku, waktu, alasan | lihat | lihat, tanpa alasan | lihat | – | – |
+| Kelompok | Kolom | Super Admin, Operasional | Manajemen | QA | Marketing | Konsultan | Member |
+|---|---|---|---|---|---|---|---|
+| Ringkasan | Kode, nama usaha, bidang, tahap | lihat, ubah | lihat | lihat | lihat, ubah | – | usahanya |
+| Identitas pemilik | Nama, WA, jabatan | lihat, ubah | lihat | – | lihat, ubah | – | usahanya |
+| Profil usaha | Kepemilikan, bentuk, masa usaha, lokasi, karyawan, cabang | lihat, ubah | lihat | lihat | lihat, ubah | – | – |
+| SDM dan operasional | Skema imbalan, kejelasan tugas, pengelola | lihat, ubah | lihat | lihat | lihat | – | – |
+| Model dan kinerja | Model bisnis, fase, omzet, modal | lihat, ubah | lihat | – | – | – | – |
+| Data sistem | Kelayakan, sumber, PIC, alasan tidak lanjut | lihat, ubah | lihat | lihat | lihat, ubah | – | – |
+| Follow up | Kanal, hasil, tindak lanjut | lihat, ubah | lihat | – | lihat, ubah | – | – |
+| Riwayat tahap | Tahap, pelaku, waktu, alasan | lihat | lihat | lihat, tanpa alasan | lihat | – | – |
 
 **Aturan penegakan di server**
 
-1. Kolom yang tidak diizinkan tidak di-`SELECT`, di semua endpoint: daftar, rincian, papan, pencarian, saringan, urutan, ekspor, dan pesan kesalahan.
+1. Kolom yang tidak diizinkan tidak di-`SELECT`, di semua endpoint: daftar, rincian, papan, pencarian, saringan, urutan, ekspor, angka gabungan, dan pesan kesalahan. Angka gabungan tidak boleh dipecah menurut kolom yang tidak boleh dilihat.
 2. Orang tidak bisa mengisi kolom yang tidak boleh ia lihat. Isian itu ditolak, bukan diabaikan.
 3. QA tidak bisa mencari lewat nama pemilik, WA, atau email, dan Marketing tidak bisa menyaring menurut omzet.
 4. **QA dan data keuangan:** ditolak di seluruh Phase 4. Di Phase 7, QA hanya melihat data kinerja klien dari penugasan yang sedang ia periksa, bukan lewat daftar klien, dan pembukaannya dicatat.
@@ -119,11 +127,9 @@ Menggantikan usulan sebelumnya. Yang tidak disebut berarti ditolak.
 6. Member tidak pernah bisa memakai endpoint internal, dan sebaliknya.
 7. Orang dengan beberapa peran mendapat gabungan izinnya, seperti sekarang.
 
-**Berbeda dari matriks lama, mohon diperhatikan:**
+Marketing melihat member untuk ditindaklanjuti: nama, WA, usaha, jenis bisnis, kota, dan status; tanpa email, kecamatan, dan alamat.
 
-- Marketing tidak lagi bisa menonaktifkan member (sebelumnya P*).
-- Marketing tidak bisa mengubah kelompok SDM dan operasional (sebelumnya P).
-- Marketing dibatasi pada tahap 1–7 dan 11.
+**Lebih ketat dari spesifikasi asli, atas keputusan pemilik proyek:** QA dan Marketing tidak lagi melihat semua data klien; Marketing tanpa arsip, pulihkan, ekspor, dan nonaktifkan member; arsip hanya Super Admin dan Operasional.
 
 ## 2C. Catatan Riwayat Aktivitas
 
@@ -136,6 +142,54 @@ Menggantikan usulan sebelumnya. Yang tidak disebut berarti ditolak.
 | Member mendaftar, dinonaktifkan, dan diaktifkan | |
 
 **Akses sensitif yang mungkin butuh catatan tambahan**, diputuskan pada fasenya: konsultan membuka klien lewat delegasi (Phase 6, wajib menurut SECURITY_ARCHITECTURE), QA membuka data kinerja untuk assessment (Phase 7), dan nilai kontrak (Phase 10). Untuk Phase 4 belum ada akses yang perlu ditambah, karena data sensitif hanya terbuka untuk tiga peran pengelola dan kontak untuk Marketing.
+
+## 2D. Perbandingan dengan spesifikasi asli
+
+Dibandingkan 24 Desember 2026. Teknologi di dalamnya sudah digantikan dan tidak diikuti. Keputusan yang lebih baru tetap berlaku.
+
+**Yang belum ada di rencana dan sekarang ditambahkan**
+
+| Kebutuhan | Tugas |
+|---|---|
+| Saringan klien: status, tahap, kelayakan, bidang usaha, sumber, provinsi, dan PIC, serta urutan | P4-05 |
+| Angka utama CRM termasuk persentase sampai closing | P4-08 |
+| Tampilan corong perjalanan klien | P4-15 |
+| Follow up jatuh tempo tampil di Beranda PIC-nya. To-do menyusul di Phase 6 | P4-15 |
+| Pesan yang mengarahkan ke pintu yang benar bila akun salah pintu | P4-11 |
+| Batas jumlah pendaftaran, selain penangkal robot | P4-12 |
+| Sakelar buka dan tutup pendaftaran member di dashboard | P4-12 |
+| Status member: belum mengajukan, mengajukan, klien, nonaktif; pencarian usaha, kota, dan kecamatan | P4-13 |
+| Data usaha dan domisili member terisi otomatis di pengajuan pertama | P4-14 |
+
+**Yang berbeda, dan mana yang berlaku**
+
+| Hal | Berlaku |
+|---|---|
+| Dokumen asli punya tiga daftar tahap yang tidak sama | Daftar 2A |
+| Hak QA, Marketing, dan Manajemen lebih luas di dokumen asli | Matriks 2B |
+| Formulir calon klien publik tanpa akun | Keputusan baru: wajib akun member. Tim Pusat memasukkan sisanya sendiri |
+| Layanan yang bisa diajukan lebih banyak | Keputusan baru, dengan satu pertanyaan (nomor 2) |
+| Email pemilik tidak ada di data klien asli, tetapi ada di rancangan tabel | Tidak dibuat, supaya data yang dikumpulkan sesedikit mungkin |
+| Hak "penuh" mencakup menghapus | Arsip, tanpa penghapusan permanen |
+
+Email yang sama untuk konsultan dan member memang ditolak di dokumen asli, jadi Q-18 sejalan dengannya.
+
+**Daftar pilihan (Q-14).** Nilai awal 8 dari 9 kelompok sudah ada di dokumen asli dan akan diisikan lewat migration. Yang belum ada hanya **rentang omzet**.
+
+**Fase berikutnya, tidak dikerjakan sekarang:** delegasi dan konsultan yang ditugaskan (6); folder Drive, logo, email konfirmasi, dan notifikasi (5); To-do (6); shift di pengajuan (8); hasil dan garis progres lengkap (9); tagihan (10); kolom tambahan, link sumber per orang atau acara, follow up rutin otomatis, dan peta (11).
+
+**Keputusan yang masih dibutuhkan**
+
+| # | Pertanyaan | Usulan | Menahan |
+|---|---|---|---|
+| 1 | Apakah Manajemen boleh mengubah klien dan memindahkan tahap? Dokumen asli: ya. Masukan terakhir: pemantauan dan ekspor | Hanya melihat dan mengekspor | P4-03 |
+| 2 | Tambah "Konsultasi awal" ke layanan yang bisa diajukan? | Ya. Calon klien baru sering belum tahu butuh layanan yang mana | P4-14 |
+| 3 | Siapa mengisi profil usaha yang lengkap, setelah formulir publik ditiadakan? | Tim Pusat saat kualifikasi. Isian mandiri di portal menyusul di Phase 9 | P4-04 |
+| 4 | Marketing tidak melihat omzet, jadi juga tidak bisa mengisinya. Diterima? | Ya; Operasional yang mengisi | P4-04 |
+| 5 | Apa rentang omzet yang dipakai? | Belum bisa diusulkan. Isiannya kosong sampai ditentukan | Isi data saja |
+| 6 | Isian wajib saat menambah klien | Nama usaha, nama pemilik, dan WA; lainnya boleh menyusul | P4-04 |
+| 7 | Bagaimana "sampai closing" dihitung? | Klien yang pernah mencapai tahap Akad, dibagi semua klien yang tidak diarsipkan | P4-08 |
+| 8 | Impor klien, dan kapan ekspor dikerjakan | Keduanya setelah uji Excel dan pengukuran CPU lulus | P4-10 |
 
 ## 3. Rancangan bersama
 
@@ -205,7 +259,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-05 Daftar klien · M
 
 - **Tujuan:** menemukan klien dengan cepat.
-- **Backend:** `GET /clients` dengan cari, saring tahap, kelayakan, kota, PIC, dan arsip. Pencarian nama pemilik dan WA hanya untuk yang boleh melihatnya.
+- **Backend:** `GET /clients` dengan cari; saring status, tahap, kelayakan, bidang usaha, sumber, provinsi, PIC, dan arsip; serta urutan. Pencarian nama pemilik dan WA hanya untuk yang boleh melihatnya.
 - **Frontend:** halaman Data Klien dengan jumlah per tahap, menu **Klien**.
 - **Selesai bila:** saringan bertahan di alamat; QA tidak bisa menebak kontak lewat pencarian; rencana query memakai index.
 - **Tergantung:** P4-04. **Branch:** `feature/client-list`.
@@ -215,7 +269,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Tujuan:** data klien tetap benar dan punya penanggung jawab.
 - **Backend:** `PATCH /clients/{id}`, arsip, pulihkan; PIC hanya akun Tim Pusat aktif.
 - **Selesai bila:** dua orang menyimpan bersamaan tidak saling menimpa; isian yang tidak terlihat tidak ikut berubah atau terhapus; audit mencatat nama kolom saja.
-- **Keamanan:** Marketing mendapat 403 untuk arsip dan pulihkan.
+- **Keamanan:** Manajemen dan Marketing mendapat 403 untuk arsip dan pulihkan.
 - **Tergantung:** P4-05. **Branch:** `feature/client-edit-archive`.
 
 ### P4-07 Pindah tahap · M
@@ -242,10 +296,10 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Selesai bila:** terlambat dihitung dengan tanggal WIB, diuji di sekitar tengah malam; QA tidak melihat catatan.
 - **Tergantung:** P4-08. **Branch:** `feature/client-followups`.
 
-### P4-10 Ekspor klien · M · opsional
+### P4-10 Impor dan ekspor klien · L · opsional, ditunda
 
-- **Tujuan:** salinan data untuk Tim Pusat; ada di prototipe, tetapi tidak disebut di cakupan roadmap.
-- **Cakupan:** memakai mesin ekspor konsultan yang sudah ditinjau. Tetap tidak boleh dipakai untuk pekerjaan sampai uji Excel dan pengukuran CPU lulus.
+- **Tujuan:** salinan data untuk Tim Pusat; ada di spesifikasi asli dan prototipe, tetapi tidak disebut di cakupan roadmap.
+- **Cakupan:** memakai mesin impor dan ekspor konsultan yang sudah ditinjau. Tetap tidak boleh dipakai untuk pekerjaan sampai uji Excel dan pengukuran CPU lulus.
 - **Usulan:** tunda sampai ada kebutuhan nyata. **Tergantung:** P4-05. **Branch:** `feature/client-export`.
 
 ### P4-11 Pintu masuk member · L · **risiko tertinggi**
@@ -254,7 +308,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Database:** peran member di `0008`.
 - **Backend:** pintu dipilih saat mulai login dan diikat ke tantangan OAuth; masa sesi member sendiri (Q-11); akun member ditolak di semua route internal, dan sebaliknya.
 - **Frontend:** dua tab di halaman masuk; kerangka `/portal`. Akun contoh member untuk uji lokal.
-- **Selesai bila:** mengganti pintu di tengah login ditolak; satu test memeriksa seluruh route internal terhadap sesi member.
+- **Selesai bila:** akun yang salah pintu ditolak dengan arahan ke pintu yang benar; mengganti pintu di tengah login ditolak; satu test memeriksa seluruh route internal terhadap sesi member.
 - **Tergantung:** P4-01. **Butuh tinjauan konteks baru.** **Branch:** `feature/member-login`.
 
 ### P4-12 Pendaftaran member · L
@@ -263,21 +317,21 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `POST /public/members` sesudah login Google, dengan email terkunci; Turnstile; akun, profil, dan persetujuan dalam satu batch.
 - **Frontend:** `JoinMemberForm`: data diri, domisili, usaha, persetujuan yang tidak dicentang dari awal. Tanpa logo.
 - **Keamanan:** email yang sudah dipakai akun internal ditolak tanpa menyebut pemiliknya; versi teks persetujuan disimpan.
-- **Selesai bila:** mengirim dua kali membuat satu akun; tanpa persetujuan tidak ada data tersimpan. Pendaftaran bisa ditutup lewat konfigurasi, dan **tertutup sampai teks resminya ada**.
+- **Selesai bila:** mengirim dua kali membuat satu akun; tanpa persetujuan tidak ada data tersimpan. ada batas jumlah kirim. Sakelar pendaftaran bawaannya **tertutup**, dan tidak bisa dibuka sebelum ada teks persetujuan yang disahkan.
 - **Tergantung:** P4-11; teks persetujuan (Q-36) untuk **membuka** pendaftaran, bukan untuk membuatnya. **Butuh tinjauan konteks baru.** **Branch:** `feature/member-registration`.
 
 ### P4-13 Database Member · M
 
 - **Tujuan:** Tim Pusat melihat pendaftar dan menutup akun palsu.
 - **Backend:** `GET /members`, `POST /members/{id}/disable`, dan mengaktifkan kembali. Menonaktifkan langsung mengakhiri sesinya.
-- **Frontend:** halaman Member dengan cari dan saring provinsi, konfirmasi sebelum menonaktifkan.
+- **Frontend:** halaman Member dengan empat status, cari, dan saring provinsi; konfirmasi sebelum menonaktifkan. Marketing melihat kolom terbatas (2B).
 - **Tergantung:** P4-12. **Branch:** `feature/member-database`.
 
 ### P4-14 Pengajuan konsultasi · L
 
 - **Tujuan:** pengajuan member langsung menjadi klien di CRM.
 - **Database:** migration `0009`.
-- **Backend:** `GET` dan `POST /portal/requests`. Pengajuan pertama membuat satu klien di tahap awal; berikutnya memakai klien yang sama.
+- **Backend:** `GET` dan `POST /portal/requests`. Pengajuan pertama membuat satu klien di tahap awal dari data member; berikutnya memakai klien yang sama.
 - **Frontend:** beranda dan pengajuan di portal dengan langkah saat ini, serta tanda pengajuan di rincian klien.
 - **Keamanan:** pemilik diambil dari sesi; data member lain dijawab 404; portal tidak menampilkan catatan, kelayakan, atau follow up.
 - **Selesai bila:** dua pengajuan bersamaan menghasilkan satu klien; portal dan papan menunjukkan tahap yang sama.
@@ -286,7 +340,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-15 Kartu Beranda · S
 
 - **Tujuan:** Tim Pusat langsung tahu yang perlu dikerjakan.
-- **Backend:** `GET /dashboard/summary`: klien baru, belum di-follow up, terlambat, dan member baru, sesuai izin masing-masing. **Frontend:** `StatCard` yang membuka daftar tersaring.
+- **Backend:** `GET /dashboard/summary`: klien baru, belum di-follow up, terlambat, member baru, corong per tahap, dan follow up milik pengguna yang jatuh tempo, sesuai izin masing-masing. **Frontend:** `StatCard` yang membuka daftar tersaring.
 - **Tergantung:** P4-09, P4-13. **Branch:** `feature/dashboard-summary`.
 
 ### P4-16 Tinjauan akhir dan UAT · M
@@ -327,4 +381,4 @@ P4-03 sampai P4-09 sudah berguna tanpa member: Tim Pusat bisa menjalankan CRM de
 | Sesi member dipakai di dashboard internal | P4-11 terpisah, dengan test seluruh route |
 | Pendaftaran publik disalahgunakan | Turnstile, email dari Google, dan sakelar tutup |
 | Omzet atau kontak bocor lewat papan, pencarian, atau audit | Pembagian kolom di SQL dan test per peran di setiap tugas |
-| Spesifikasi asli tidak ada di repository | Rencana ini memakai ringkasannya di REQUIREMENTS_ANALYSIS dan prototipe. Spesifikasinya diminta sebelum P4-03; bila ada perbedaan, spesifikasi yang berlaku kecuali pemilik proyek sudah memutuskan lain |
+| Spesifikasi asli rahasia dan repository publik | Hanya kebutuhan yang sudah disarikan yang ditulis di sini |
