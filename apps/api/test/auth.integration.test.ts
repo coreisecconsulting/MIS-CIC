@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { loginOptionsSchema, meResponseSchema } from "@cic/contracts";
+import { EXPECTED_ACTOR_HEADER, loginOptionsSchema, meResponseSchema } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { authServices } from "../src/composition-root";
@@ -164,7 +164,11 @@ describe("sesi", () => {
   it("mati di semua perangkat", async () => {
     const phone = cookiesOf(await loginAs(ana));
     const laptop = cookiesOf(await loginAs(ana));
-    await call("/api/v1/me/sessions", { method: "DELETE", headers: { Cookie: laptop } });
+    const { data } = meResponseSchema.parse(await (await me(laptop)).json());
+    await call("/api/v1/me/sessions", {
+      method: "DELETE",
+      headers: { Cookie: laptop, [EXPECTED_ACTOR_HEADER]: data.id },
+    });
     expect((await me(phone)).status).toBe(401);
   });
 

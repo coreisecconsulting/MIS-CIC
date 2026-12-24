@@ -8,5 +8,7 @@ export function useAuditLogs(query: string) {
     queryKey: ["audit-logs", query],
     queryFn: ({ signal }) => apiGet(`/admin/audit-logs?${query}`, auditLogPageSchema, { signal }),
     placeholderData: keepPreviousData,
+    // Berisi nama orang: dibuang saat pengguna atau izinnya berganti.
+    meta: { sensitive: true },
   });
 }

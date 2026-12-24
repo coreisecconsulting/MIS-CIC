@@ -90,6 +90,25 @@ describe("aturan komponen di dependency-cruiser", () => {
   });
 });
 
+describe("penulisan ke server", () => {
+  it("hanya lewat useGuardedWrite, selain masuk dan keluar", () => {
+    const sources = import.meta.glob<string>(["./**/*.ts", "./**/*.tsx", "!./**/*.test.*"], {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    });
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    const direct = Object.keys(sources).filter((file) =>
+      /\buseMutation\b/.test(sources[file] ?? ""),
+    );
+    expect(direct.sort()).toEqual([
+      "./features/login/LoginPage.tsx",
+      "./session/private-data.ts",
+      "./session/session.ts",
+    ]);
+  });
+});
+
 describe("landing page publik", () => {
   it("tidak memuat sesi, kerangka dashboard, klien API, TanStack Query, atau router", async () => {
     const output = await cruiseWebSource(repoRoot());

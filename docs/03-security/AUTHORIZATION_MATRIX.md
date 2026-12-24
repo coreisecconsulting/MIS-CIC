@@ -39,7 +39,7 @@
 
 | Route | Alasan | Disetujui |
 |---|---|---|
-| `GET /api/v1/me`, `DELETE /api/v1/me/sessions` | Data dan sesi milik sendiri | Phase 2 |
+| `GET /api/v1/me`, `DELETE /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{id}` | Data dan sesi milik sendiri | Phase 2 |
 | `GET /api/v1/regions/provinces`, `GET /api/v1/regions/cities` | Data acuan wilayah resmi untuk isian semua peran | Pemilik proyek, 23 Desember 2026 (C1, PR #23) |
 
 Syarat persetujuan data wilayah: tanpa login tetap ditolak (401); kedua endpoint hanya membaca; jawabannya hanya kode dan nama wilayah, tanpa data bisnis atau data pribadi; definisi peran dan izin tidak berubah. Perubahan yang melanggar salah satu syarat ini butuh persetujuan baru.
@@ -128,7 +128,7 @@ Setelah proyek ditutup, anggota tetap bisa membaca arsip pekerjaannya, tetapi da
 | Ringkasan penugasan | nama usaha, bidang usaha | ya | ya | ya | bila ditugaskan | ya |
 | identity | nama owner, WA, email, jabatan | ya | L, usulan –! | ya | bila dicentang | ya |
 | business | profil usaha dan lokasi | ya | ya | ya | bila dicentang | ya |
-| operations | SDM dan operasional | ya | ya | ya | bila dicentang | ya |
+| operations | SDM dan operasional | ya | ya | – | bila dicentang | ya |
 | performance | model bisnis, omzet, modal | ya | ya | L, usulan –! | bila dicentang | ya |
 | system | kelayakan, sumber, PIC, alasan tidak lanjut | ya | L | ya | – | – |
 | Catatan follow up | semua | ya | – | ya | – | – |

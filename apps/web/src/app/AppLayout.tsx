@@ -6,6 +6,7 @@ import { AccountMenu } from "@/components/organisms/AccountMenu";
 import { DashboardLayout } from "@/components/templates/DashboardLayout";
 import { ApiError } from "@/lib/api-client";
 import { useCan, useLogout, useMe } from "@/session/session";
+import { AccountBoundary } from "./AccountBoundary";
 import { MainNav } from "./MainNav";
 import { useNavigation } from "./navigation";
 
@@ -30,8 +31,16 @@ function Account({ name }: { name: string }) {
   );
 }
 
-/** Mengisi `DashboardLayout` dengan data pengguna, menu sesuai izin, dan proses keluar. */
 export function AppLayout() {
+  return (
+    <AccountBoundary>
+      <Layout />
+    </AccountBoundary>
+  );
+}
+
+/** Mengisi `DashboardLayout` dengan data pengguna, menu sesuai izin, dan proses keluar. */
+function Layout() {
   const me = useMe();
   const items = useNavigation();
   const can = useCan();

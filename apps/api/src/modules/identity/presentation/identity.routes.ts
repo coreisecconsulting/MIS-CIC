@@ -63,13 +63,13 @@ export function createIdentityRoutes(services: (env: Env) => IdentityServices): 
         ),
       ),
     )
-    .delete("/me/sessions/:id", async (c) => {
+    .delete("/me/sessions/:id", sameActor, async (c) => {
       const id = deviceIdSchema.safeParse(c.req.param("id"));
       if (!id.success) throw new NotFoundError("Sesi tidak ditemukan atau sudah berakhir.");
       await services(c.env).revokeSession(c.get("actor"), readSessionToken(c), id.data);
       return c.body(null, 204);
     })
-    .delete("/me/sessions", async (c) => {
+    .delete("/me/sessions", sameActor, async (c) => {
       await services(c.env).logoutEverywhere(c.get("actor"));
       clearSessionToken(c);
       return c.body(null, 204);

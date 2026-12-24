@@ -209,9 +209,13 @@ describe("rincian pribadi tidak tertinggal setelah hak akses berubah", () => {
   it("berganti akun dengan izin sama: data akun sebelumnya tidak dipakai", async () => {
     const { client, server } = await openDetail();
     server.me = () => me(MANAGER, "u2");
-    server.detail = () => denied(404, "NOT_FOUND", "Konsultan ini tidak ditemukan.");
+    const reads = vi.fn(() => denied(404, "NOT_FOUND", "Konsultan ini tidak ditemukan."));
+    server.detail = reads;
     await refresh(client, "me");
-    expect(await screen.findByText("Konsultan ini tidak ditemukan.")).toBeTruthy();
+    // Konsultan yang dipilih pengguna lama tidak dibuka lagi untuk pengguna baru.
+    expect(await screen.findByText(/Isian yang belum disimpan dibuang/)).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(reads).not.toHaveBeenCalled();
     await expectGone(client);
   });
 
