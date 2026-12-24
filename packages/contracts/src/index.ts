@@ -2,6 +2,7 @@ import "./zod-config";
 
 export * from "./audit";
 export * from "./auth";
+export * from "./clients";
 export * from "./consultant-import";
 export * from "./consultants";
 export * from "./errors";

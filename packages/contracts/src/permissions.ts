@@ -12,6 +12,23 @@ export const permissionSchema = z.enum([
   "consultants.manage",
   "consultants.export",
   "consultants.private.read",
+  "clients.read",
+  "clients.manage",
+  "clients.identity.read",
+  "clients.staffing.read",
+  "clients.staffing.manage",
+  "clients.operations.read",
+  "clients.operations.manage",
+  "clients.financial.read",
+  "clients.financial.manage",
+  "clients.performance.read",
+  "clients.performance.manage",
+  "clients.crm.manage",
+  "clients.engagement.manage",
+  "clients.reopen",
+  "clients.archive",
+  "clients.export",
+  "crm-stages.manage",
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
 
