@@ -8,6 +8,7 @@ import {
   readableFields,
   readableGroups,
 } from "../src/modules/clients/domain/fields";
+import { assertManagesFollowUps, writesNotes } from "../src/modules/clients/domain/notes";
 import { STAGES, type StageKey, stageId, stageNumber } from "../src/modules/clients/domain/stages";
 import { addUser } from "./fixtures";
 
@@ -479,6 +480,64 @@ describe("izin per peran (2B)", () => {
     expect(await holders("clients.archive")).toEqual(["super-admin", "operations"]);
     expect(await holders("clients.export")).toEqual(["super-admin", "management", "operations"]);
     expect(await holders("crm-stages.manage")).toEqual(["super-admin"]);
+  });
+
+  it("catatan klien punya izin sendiri, terpisah dari kontak pemilik (migration 0008)", async () => {
+    const { results } = await db
+      .prepare(
+        `SELECT role_id || ' ' || permission_key || ' ' || scope AS grant_text FROM role_permissions
+         WHERE permission_key LIKE 'clients.notes.%' ORDER BY 1`,
+      )
+      .all<{ grant_text: string }>();
+    expect(results.map(({ grant_text }) => grant_text)).toEqual([
+      "role-management clients.notes.read all",
+      "role-marketing clients.notes.manage all",
+      "role-marketing clients.notes.read all",
+      "role-operations clients.notes.manage all",
+      "role-operations clients.notes.read all",
+      "role-super-admin clients.notes.manage all",
+      "role-super-admin clients.notes.read all",
+    ]);
+
+    const without = async (role: Role, ...removed: Permission[]) => {
+      const actor = await actorOf(role);
+      return {
+        ...actor,
+        permissions: new Map([...actor.permissions].filter(([name]) => !removed.includes(name))),
+      };
+    };
+    const noNotes = readableFields(await without("marketing", "clients.notes.read"));
+    expect(noNotes).toContain("ownerPhoneE164");
+    expect(noNotes).not.toContain("lostReason");
+    const noContact = readableFields(await without("marketing", "clients.identity.read"));
+    expect(noContact).toContain("lostReason");
+    expect(noContact).not.toContain("ownerPhoneE164");
+  });
+
+  it("menulis catatan dan mengelola follow up: hanya Super Admin, Operasional, dan Marketing", async () => {
+    const allowed = async (check: (actor: Actor) => boolean) => {
+      const all = await Promise.all(
+        ROLES.map(async (role) => [role, await actorOf(role)] as const),
+      );
+      return all.filter(([, actor]) => check(actor)).map(([role]) => role);
+    };
+    const writers = ["super-admin", "operations", "marketing"];
+    expect(await allowed(writesNotes)).toEqual(writers);
+    expect(
+      await allowed((actor) => {
+        try {
+          assertManagesFollowUps(actor);
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    ).toEqual(writers);
+    // Izin catatan saja tidak memberi hak mengelola follow up.
+    const notesOnly = await actorOf("marketing");
+    const permissions = new Map(notesOnly.permissions);
+    permissions.delete("clients.crm.manage");
+    expect(() => assertManagesFollowUps({ ...notesOnly, permissions })).toThrow(/follow up/);
   });
 
   it("QA tidak pernah menerima kontak pemilik, keuangan, kinerja, atau catatan bebas", async () => {
