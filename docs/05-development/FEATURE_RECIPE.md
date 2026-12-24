@@ -36,6 +36,13 @@ INSERT INTO role_permissions (role_id, permission_key, scope) VALUES
 - Di layar, `useCan()(izin, "all")` atau `scope="own"` pada `RequirePermission` dan menu membedakan layar pengelola dan milik sendiri.
 - Di halaman, `RequirePermission` dan `useCan()` hanya menyembunyikan tampilan. Pengamannya tetap di API.
 
+**Fitur yang memuat data pribadi** (kontak, omzet, catatan) wajib memakai bagian yang sudah ada:
+
+- API: pasang `sameActor` dari `platform/http` di setiap route tulis, sesudah `requires(...)` dan sebelum `validate(...)`.
+- Web, dari `@/session/private-data`: `PRIVATE_DATA` dan `usePrivateRead` untuk membaca, dengan `useAuthorizationKey()` di kunci cache; `useGuardedWrite` untuk menulis, dengan `headers` diteruskan ke `apiSend` atau `apiDelete`; dan `key={useAuthorizationKey()}` pada formulir.
+- Sesudah `await mutateAsync(...)`, periksa `isCurrent()` sebelum menampilkan pesan atau menutup layar. Bila `isActorMismatch(error)`, sampaikan `ACTOR_MISMATCH_MESSAGE` lewat toast.
+- Route tulis yang lupa `sameActor` menggagalkan `access.integration.test.ts`. Pengecualian butuh alasan dan tidak boleh untuk data pribadi.
+
 ## 3. Database
 
 - Nomor migration melanjutkan yang terakhir. Tabel mengikuti [ERD](../02-database/ERD.md) dan [DRAFT_SQL_SCHEMA](../02-database/DRAFT_SQL_SCHEMA.md). Bila perlu berbeda, tanyakan ke pemilik proyek.

@@ -119,6 +119,7 @@ describe("data terkumpul dibuang", () => {
     [401, "UNAUTHENTICATED"],
     [403, "FORBIDDEN"],
     [409, "CONFLICT"],
+    [409, "ACTOR_MISMATCH"],
     [500, "INTERNAL"],
   ])("bila halaman kedua dijawab %i, tanpa mengulang sendiri", async (status, code) => {
     const { client } = open((n) => (n === 1 ? page(1, true) : denied(status, code, "Ditolak.")));

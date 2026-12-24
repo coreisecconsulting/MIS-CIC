@@ -7,12 +7,14 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiGet, apiSend } from "@/lib/api-client";
 import {
-  CONSULTANTS,
+  ACTOR_MISMATCH_MESSAGE,
+  isActorMismatch,
   PRIVATE_DATA,
   useAuthorizationKey,
-  useConsultantWrite,
+  useGuardedWrite,
   usePrivateRead,
-} from "../api";
+} from "@/session/private-data";
+import { CONSULTANTS } from "../api";
 
 const PATH = "/me/consultant-profile";
 const OWN = [...CONSULTANTS, "own"];
@@ -37,10 +39,10 @@ export type OwnChange =
   | { kind: "profile"; input: UpdateOwnConsultant }
   | { kind: "availability"; input: ConsultantAvailability };
 
-/** Pembuangan isian saat pengguna berganti sepenuhnya diurus `useConsultantWrite`. */
+/** Pembuangan isian saat pengguna berganti sepenuhnya diurus `useGuardedWrite`. */
 export function useOwnProfileWrite() {
   const client = useQueryClient();
-  return useConsultantWrite({
+  return useGuardedWrite({
     send: (change: OwnChange, headers) =>
       change.kind === "profile"
         ? apiSend("PATCH", PATH, change.input, consultantVersionResponseSchema, headers)
@@ -59,14 +61,10 @@ export function useOwnProfileWrite() {
   });
 }
 
-/** Penolakan karena pengguna berganti. Layarnya sudah dibuang, jadi pesannya lewat toast. */
-export const isActorMismatch = (error: unknown) =>
-  error instanceof ApiError && error.code === "CONFLICT";
-
+/** Bila pengguna berganti, layarnya sudah dibuang, jadi pemakainya menampilkan ini lewat toast. */
 export function ownProblem(error: unknown): string {
   if (!(error instanceof ApiError)) return "Terjadi kesalahan. Coba lagi.";
-  if (isActorMismatch(error))
-    return "Akun yang masuk berubah, jadi tidak ada yang disimpan. Buka lagi, lalu ulangi.";
+  if (isActorMismatch(error)) return ACTOR_MISMATCH_MESSAGE;
   return error.code === "STALE_VERSION"
     ? "Profil Anda baru saja diubah di tempat lain. Data terbaru sudah dimuat; coba lagi."
     : error.message;

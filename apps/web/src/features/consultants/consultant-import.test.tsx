@@ -212,7 +212,7 @@ describe("isi berkas dibuang", () => {
   });
 
   it.each([
-    ["CONFLICT", 409],
+    ["ACTOR_MISMATCH", 409],
     ["UNAUTHENTICATED", 401],
   ])("server menjawab %s: tidak ada pengiriman ulang", async (code, status) => {
     const { client } = open((sent) =>
@@ -223,7 +223,7 @@ describe("isi berkas dibuang", () => {
     await userEvent.click(await save(15));
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(calls()).toHaveLength(3);
-    if (code === "CONFLICT") {
+    if (code === "ACTOR_MISMATCH") {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expectNothingKept(client);
     }

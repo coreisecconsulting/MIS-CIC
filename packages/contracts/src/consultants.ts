@@ -210,12 +210,6 @@ export const ownConsultantResponseSchema = z.strictObject({ data: ownConsultantS
 export type PrivateConsultant = z.infer<typeof privateConsultantSchema>;
 export const consultantDetailResponseSchema = z.strictObject({ data: consultantDetailSchema });
 
-/**
- * Header wajib pada setiap penulisan data konsultan: ID pengguna yang membuka layarnya. Server
- * menolak dengan 409 `CONFLICT` bila berbeda dari pengguna yang sedang masuk.
- */
-export const EXPECTED_ACTOR_HEADER = "X-Expected-Actor";
-
 /** Jawaban setelah diubah, diarsipkan, atau dipulihkan. */
 export const consultantVersionResultSchema = consultantSummarySchema.pick({
   id: true,

@@ -4,8 +4,9 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { useListParams } from "@/lib/list-params";
+import { useAuthorizationKey, useRecoveryKey } from "@/session/private-data";
 import { useCan } from "@/session/session";
-import { useAuthorizationKey, useConsultantRecoveryKey, useConsultants } from "./api";
+import { useConsultants } from "./api";
 import { ConsultantDetailPanel } from "./components/ConsultantDetail";
 import { ConsultantExport } from "./components/ConsultantExport";
 import { ConsultantFilters, defaultFilters } from "./components/ConsultantFilters";
@@ -19,7 +20,7 @@ const withoutEmpty = (query: string) =>
 
 /** Rincian dibuka di atas daftar lewat `/app/konsultan/:id`, dengan filter tetap di alamat. */
 export default function ConsultantsPage() {
-  const recovery = useConsultantRecoveryKey();
+  const recovery = useRecoveryKey();
   return <ConsultantsScreen key={recovery} />;
 }
 

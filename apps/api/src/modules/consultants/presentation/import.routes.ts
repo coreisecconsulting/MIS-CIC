@@ -9,8 +9,8 @@ import type { Actor } from "../../../kernel/actor";
 import { requires } from "../../../platform/http/authenticate";
 import { bodyLimit } from "../../../platform/http/body-limit";
 import type { HttpEnv } from "../../../platform/http/http-env";
+import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
-import { sameActor } from "./same-actor";
 
 export type ConsultantImportServices = {
   importConsultants: (

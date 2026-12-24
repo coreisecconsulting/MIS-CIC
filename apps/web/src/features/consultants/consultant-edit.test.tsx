@@ -241,7 +241,7 @@ describe("ketersediaan, arsip, dan pulihkan", () => {
 
   it("konflik pengguna membuang konfirmasi tanpa mengulang arsip", async () => {
     const { server } = await open();
-    server.write = () => denied(409, "CONFLICT", "Akun yang masuk sudah berganti.");
+    server.write = () => denied(409, "ACTOR_MISMATCH", "Akun yang masuk sudah berganti.");
     await click("Arsipkan");
     await click("Arsipkan", await screen.findByRole("dialog", { name: "Arsipkan Rahma Contoh?" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /Arsipkan/ })).toBeNull());
@@ -300,7 +300,7 @@ describe("isian pribadi tidak bertahan saat pengguna atau aksesnya berubah", () 
     await openForm();
     await retype("Nama panggilan", "Punyaku");
     server.user = "u2";
-    server.write = () => denied(409, "CONFLICT", "Akun yang masuk sudah berganti.");
+    server.write = () => denied(409, "ACTOR_MISMATCH", "Akun yang masuk sudah berganti.");
     await click("Simpan");
     await gone();
     expect(writes()[0]?.actor).toBe("u1");

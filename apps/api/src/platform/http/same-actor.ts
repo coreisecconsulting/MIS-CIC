@@ -1,7 +1,7 @@
 import { EXPECTED_ACTOR_HEADER } from "@cic/contracts";
 import { createMiddleware } from "hono/factory";
-import { ConflictError } from "../../../kernel/app-error";
-import type { HttpEnv } from "../../../platform/http/http-env";
+import { ActorMismatchError } from "../../kernel/app-error";
+import type { HttpEnv } from "./http-env";
 
 /**
  * Setiap penulisan menyebut pengguna yang membuka layarnya. Cookie sesi dipakai bersama semua tab,
@@ -12,6 +12,6 @@ import type { HttpEnv } from "../../../platform/http/http-env";
  */
 export const sameActor = createMiddleware<HttpEnv>(async (c, next) => {
   if (c.req.header(EXPECTED_ACTOR_HEADER) !== c.get("actor").userId)
-    throw new ConflictError("Akun yang masuk sudah berganti. Tidak ada yang disimpan.");
+    throw new ActorMismatchError("Akun yang masuk sudah berganti. Tidak ada yang disimpan.");
   await next();
 });

@@ -381,7 +381,7 @@ describe("hak akses penulisan", () => {
       for (const headers of [{ [EXPECTED_ACTOR_HEADER]: "u2" }, {}] as Record<string, string>[]) {
         const response = await send(operations, method, path, body, headers);
         expect(response.status).toBe(409);
-        expect((await errorOf(response)).code).toBe("CONFLICT");
+        expect((await errorOf(response)).code).toBe("ACTOR_MISMATCH");
       }
       expect(await snapshot()).toBe(before);
     },
