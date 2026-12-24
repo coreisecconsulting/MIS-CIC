@@ -225,7 +225,7 @@ P4-03 sampai P4-09 sudah berguna tanpa member: Tim Pusat bisa menjalankan CRM de
 
 - `DEPLOY_DEVELOPMENT` tetap mati, jadi penggabungan Phase 4 tidak memasang apa pun.
 - Deploy pertama nanti memasang **seluruh isi** `development` saat itu, termasuk pekerjaan dan migration Phase 4 yang sudah digabung. Karena itu setiap Pull Request harus utuh, dan menu baru hanya muncul bersama fitur yang selesai.
-- Pemicu deploy bisa penggabungan apa pun sesudah sakelarnya menyala. Pull Request #61 tidak perlu lagi ditahan untuk itu.
+- Pemicu deploy bisa penggabungan apa pun ke `development` sesudah sakelarnya menyala. Tidak ada Pull Request yang perlu ditahan untuk itu.
 - UAT Phase 3 tetap memakai versi terkunci di `D:\company\CIC-uat`, jadi tidak terganggu.
 - Data klien sungguhan dilarang sampai Phase R, sama seperti data konsultan.
 
