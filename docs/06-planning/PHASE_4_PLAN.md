@@ -166,7 +166,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-01 Perlindungan data pribadi untuk semua modul · M · **bisa dimulai tanpa keputusan**
 
 - **Tujuan:** perlindungan yang dibangun dan ditinjau di Phase 3 berlaku juga untuk klien, tanpa disalin. Mencegah data satu akun tersimpan atau terlihat oleh akun lain.
-- **Status:** disetujui; dimulai setelah dokumen ini digabung.
+- **Status:** dikerjakan di `feature/shared-private-data`, menunggu tinjauan. Satu penguatan di luar pemindahan: jawaban penulisan kini terikat pada akun saat penulisan dimulai.
 - **Cakupan:** memindahkan, bukan menulis ulang, dan tanpa abstraksi umum baru. API: `sameActor` ke `platform/http`. Web: `useAuthorizationKey`, kunci pemulihan, `usePrivateRead`, `PRIVATE_DATA`, dan `useConsultantWrite` (menjadi `useGuardedWrite`) dari `features/consultants/api.ts` ke `session/`.
 - **Database:** tidak ada. **Komponen baru:** tidak ada.
 - **Test:** test konsultan tetap memeriksa perilaku lengkapnya; ditambah test untuk bagian bersama di tempat barunya: akun berganti di tab lain, jawaban lama yang datang belakangan, izin dicabut, dan penulisan tanpa penanda pengguna.

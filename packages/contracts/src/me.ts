@@ -29,3 +29,9 @@ const deviceSchema = z.strictObject({
 });
 export type SignedInDevice = z.infer<typeof deviceSchema>;
 export const sessionPageSchema = pageSchema(deviceSchema);
+
+/**
+ * Header wajib pada setiap penulisan data pribadi: ID pengguna yang membuka layarnya. Server
+ * menolak dengan 409 `CONFLICT` bila berbeda dari pengguna yang sedang masuk.
+ */
+export const EXPECTED_ACTOR_HEADER = "X-Expected-Actor";

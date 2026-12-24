@@ -1,7 +1,7 @@
 import { EXPECTED_ACTOR_HEADER } from "@cic/contracts";
 import { createMiddleware } from "hono/factory";
-import { ConflictError } from "../../../kernel/app-error";
-import type { HttpEnv } from "../../../platform/http/http-env";
+import { ConflictError } from "../../kernel/app-error";
+import type { HttpEnv } from "./http-env";
 
 /**
  * Setiap penulisan menyebut pengguna yang membuka layarnya. Cookie sesi dipakai bersama semua tab,
