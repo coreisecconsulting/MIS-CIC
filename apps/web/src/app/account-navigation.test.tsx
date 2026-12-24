@@ -44,16 +44,26 @@ const consultant = {
 };
 const paged = (data: unknown[]) =>
   Response.json({ data, meta: { page: 1, pageSize: 25, total: data.length } });
-const me = (id: string) => ({ data: meData(id, `Orang ${id}`, ALL) });
+const me = (id: string, permissions = ALL) => ({
+  data: meData(id, `Orang ${id}`, permissions),
+});
 
-function open(path: string) {
-  const session: { id: string | null } = { id: "a" };
+function open(path: string, reading: Promise<Response> | null = null) {
+  const session = {
+    id: "a" as string | null,
+    permissions: ALL,
+    /** Menahan jawaban `/me`. */
+    reading,
+  };
   const client = createQueryClient();
   const router = openApp(
     path,
     {
       "GET /api/v1/me": () =>
-        session.id ? Response.json(me(session.id)) : denied(401, "UNAUTHENTICATED", "Masuk dulu"),
+        session.reading ??
+        (session.id
+          ? Response.json(me(session.id, session.permissions))
+          : denied(401, "UNAUTHENTICATED", "Masuk dulu")),
       "GET /api/v1/consultants": () => paged(session.id === "a" ? [consultant] : []),
       "GET /api/v1/consultants/filter-options": () => Response.json({ data: [] }),
       "GET /api/v1/regions/provinces": () => Response.json({ data: [] }),
@@ -72,9 +82,9 @@ function open(path: string) {
     session,
     arrived,
     /** Berganti tanpa menunggu apa pun, supaya bisa terjadi di tengah perpindahan halaman. */
-    become(id: string) {
-      session.id = id;
-      client.setQueryData(["me"], me(id));
+    become(id: string, permissions = ALL) {
+      Object.assign(session, { id, permissions });
+      client.setQueryData(["me"], me(id, permissions));
     },
     go: (to: string) => act(async () => void (await router.navigate(to))),
     back: () => act(async () => void (await router.navigate(-1))),
@@ -152,6 +162,123 @@ describe("akun berganti di tengah perpindahan halaman", () => {
       expect(screen.queryByDisplayValue(SECRET)).toBeNull();
     }
   });
+});
+
+/** Serangan peninjau PR #74: alamat yang tidak sempat digambar tetap ada di riwayat. */
+describe("alamat A yang langsung disusul alamat lain", () => {
+  const LEFT = /RahasiaA|konsultan\/c1/;
+  const rows = () => screen.findAllByText("Kabupaten Bogor");
+  /** Kembali dan Maju sejauh mungkin sebagai B; tidak ada milik A yang terbuka atau diminta. */
+  async function walk(app: ReturnType<typeof open>, steps: number[]) {
+    const before = app.asked().length;
+    const seen: string[] = [];
+    for (const step of steps) {
+      await act(async () => void (await app.router.navigate(step)));
+      seen.push(app.address());
+      await app.arrived("b");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByDisplayValue(SECRET)).toBeNull();
+    }
+    expect(seen.join()).not.toMatch(LEFT);
+    expect(app.asked().slice(before).join()).not.toMatch(/RahasiaA|consultants\/c1/);
+  }
+
+  it.each([
+    ["peran sama", ALL],
+    ["peran lain", ["consultants.read"]],
+  ])(
+    "dua klik cepat pada satu baris, lalu B (%s) menekan Kembali dan Maju",
+    async (_, permissions) => {
+      const app = open(`/app/konsultan?q=${SECRET}`);
+      const cell = (await rows())[0] as HTMLElement;
+      await act(async () => {
+        fireEvent.click(cell);
+        fireEvent.click(cell);
+      });
+      await act(async () => app.become("b", permissions));
+      await app.arrived("b");
+      await walk(app, [-1, -1, 1, 1, -2, 2]);
+    },
+  );
+
+  it("dua tujuan berbeda berturut-turut: yang pertama tidak pernah digambar", async () => {
+    const app = open("/app/konsultan");
+    await rows();
+    await act(async () => {
+      void app.router.navigate(`/app/konsultan/c1?q=${SECRET}`);
+      void app.router.navigate("/app/perangkat");
+    });
+    await act(async () => app.become("b"));
+    await app.arrived("b");
+    await walk(app, [-1, 1, -2, 1]);
+  });
+
+  it("dibuka selagi akunnya sedang dimuat ulang: tetap milik A", async () => {
+    const app = open("/app/konsultan");
+    await app.arrived("a");
+    app.session.reading = new Promise(() => {});
+    await act(async () => void app.client.resetQueries({ queryKey: ["me"] }));
+    await app.go(`/app/pengguna?q=${SECRET}`);
+    await app.go("/app/perangkat");
+    app.session.reading = null;
+    await act(async () => app.become("b"));
+    await app.arrived("b");
+    await walk(app, [-1, -1, 2]);
+  });
+
+  it("dibuka sebelum akunnya dikenal: menjadi milik akun pertama", async () => {
+    let answer: (response: Response) => void = () => {};
+    const app = open(`/app/konsultan?q=${SECRET}`, new Promise((resolve) => (answer = resolve)));
+    await app.go(`/app/pengguna?q=${SECRET}`);
+    await app.go("/app/perangkat");
+    await act(async () => answer(Response.json(me("a"))));
+    await app.arrived("a");
+    app.session.reading = null;
+    await act(async () => app.become("b"));
+    await app.arrived("b");
+    await walk(app, [-1, -1, 2]);
+  });
+
+  it("Kembali yang masih berjalan saat akunnya berganti", async () => {
+    const app = open(`/app/konsultan?q=${SECRET}`);
+    await app.arrived("a");
+    await app.go(`/app/konsultan/c1?q=${SECRET}`);
+    await app.go(`/app/pengguna?q=${SECRET}`);
+    await app.go("/app/perangkat");
+    await act(async () => {
+      void app.router.navigate(-2);
+      app.become("b");
+    });
+    await app.arrived("b");
+    await walk(app, [-1, 1, 1, 1, -3, 2, -1]);
+  });
+
+  it("A yang kembali masuk tetap bisa membuka alamatnya sendiri", async () => {
+    const app = open("/app/konsultan?availability=all");
+    await app.arrived("a");
+    await app.go("/app/perangkat");
+    await act(async () => app.become("b"));
+    await app.arrived("b");
+    await act(async () => app.become("a"));
+    await app.arrived("a");
+    await app.back();
+    expect(app.address()).toBe("/app/konsultan?availability=all");
+  });
+});
+
+it("Langsung ke isi hanya memindahkan fokus: filter, alamat, dan riwayat tidak berubah", async () => {
+  const app = open("/app/pengguna");
+  await app.arrived("a");
+  await act(async () => app.become("b"));
+  await app.arrived("b");
+  await app.go("/app/pengguna?status=active");
+  const { key } = app.router.state.location;
+  const link = screen.getByRole("link", { name: "Langsung ke isi" });
+  // `false` berarti bawaannya dicegah, jadi browser tidak menambah riwayat sendiri.
+  expect(fireEvent.click(link)).toBe(false);
+  expect(document.activeElement?.id).toBe("konten");
+  expect(app.address()).toBe("/app/pengguna?status=active");
+  expect(app.router.state.location.key).toBe(key);
 });
 
 describe("tombol Kembali", () => {

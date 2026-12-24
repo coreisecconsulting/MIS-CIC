@@ -293,7 +293,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-01 Perlindungan data pribadi untuk semua modul · M · **bisa dimulai tanpa keputusan**
 
 - **Tujuan:** perlindungan yang dibangun dan ditinjau di Phase 3 berlaku juga untuk klien, tanpa disalin. Mencegah data satu akun tersimpan atau terlihat oleh akun lain.
-- **Status:** digabung (PR #64), diperbaiki di PR #67 dan #71. Tinjauan PR #71 menyisakan satu celah perpindahan halaman; diperbaiki di `fix/account-switch-navigation`. P4-04 dan sesudahnya menunggu perbaikan itu disetujui dan digabung.
+- **Status:** digabung (PR #64), diperbaiki di PR #67, #71, dan #74. Tinjauan PR #74 terputus, tetapi buktinya menunjukkan tombol Kembali masih bisa membuka pilihan akun lama; diperbaiki di `fix/history-ownership`. P4-04 dan sesudahnya menunggu perbaikan itu disetujui dan digabung.
 - **Cakupan:** memindahkan, bukan menulis ulang, dan tanpa abstraksi umum baru. API: `sameActor` ke `platform/http`. Web: `useAuthorizationKey`, kunci pemulihan, `usePrivateRead`, `PRIVATE_DATA`, dan `useConsultantWrite` (menjadi `useGuardedWrite`) dari `features/consultants/api.ts` ke `session/`.
 - **Database:** tidak ada. **Komponen baru:** tidak ada.
 - **Test:** test konsultan tetap memeriksa perilaku lengkapnya; ditambah test untuk bagian bersama di tempat barunya: akun berganti di tab lain, jawaban lama yang datang belakangan, izin dicabut, dan penulisan tanpa penanda pengguna.

@@ -1,8 +1,7 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter } from "react-router";
 import { vi } from "vitest";
-import { AccountToasts } from "@/app/AccountBoundary";
+import { App } from "@/app/App";
 import { createQueryClient } from "@/app/query-client";
 import { routes } from "@/app/routes";
 
@@ -47,13 +46,7 @@ export function openApp(path: string, replies: Replies, client = createQueryClie
   });
   client.setDefaultOptions({ queries: { retry: false } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <QueryClientProvider client={client}>
-      <AccountToasts>
-        <RouterProvider router={router} />
-      </AccountToasts>
-    </QueryClientProvider>,
-  );
+  render(<App client={client} router={router} />);
   return router;
 }
 

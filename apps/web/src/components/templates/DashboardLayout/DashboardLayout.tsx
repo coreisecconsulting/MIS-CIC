@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type MouseEvent, type ReactNode, useRef } from "react";
 
 type Props = {
   /** Merek lengkap di menu samping desktop. */
@@ -17,10 +17,23 @@ type Props = {
  * 1280 px (V-10). Hanya tata letak; data pengguna, izin, dan routing diisi oleh `app/AppLayout`.
  */
 export function DashboardLayout({ brand, compactBrand, navigation, account, children }: Props) {
+  const main = useRef<HTMLElement>(null);
+
+  /**
+   * Hanya memindahkan fokus. Bila dibiarkan, browser menambah `#konten` ke riwayat tanpa lewat
+   * router, sehingga router kehilangan jejak alamat itu dan filter yang sedang dipakai bisa hilang.
+   */
+  function skipToContent(event: MouseEvent) {
+    event.preventDefault();
+    main.current?.focus();
+  }
+
   return (
     <div className="min-h-dvh desktop:grid desktop:grid-cols-[15rem_minmax(0,1fr)]">
+      {/* biome-ignore lint/a11y/useValidAnchor: tetap tautan ke bagian halaman; lihat skipToContent */}
       <a
         href="#konten"
+        onClick={skipToContent}
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40 focus:rounded-control focus:bg-surface focus:p-3"
       >
         Langsung ke isi
@@ -38,6 +51,7 @@ export function DashboardLayout({ brand, compactBrand, navigation, account, chil
         </header>
 
         <main
+          ref={main}
           id="konten"
           tabIndex={-1}
           className="w-full max-w-page px-3.5 pt-4.5 pb-nav focus-visible:outline-none desktop:px-8 desktop:pt-7 desktop:pb-15"

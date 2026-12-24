@@ -17,10 +17,15 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 24 Desember 2026 — Riwayat tab per akun (tinjauan PR #74)
+
+- Tinjauan PR #74 terputus karena laptop mati, sesudah PR-nya digabung. Bukti yang tersisa: bila akun lama mengeklik dua tujuan berturut-turut dengan cepat, tombol Kembali bisa membuka tujuan pertamanya di layar akun baru. Data tetap dibaca ulang dengan hak akses akun baru.
+- Diperbaiki di `fix/history-ownership`: pemilik alamat dicatat di router, bukan saat layarnya digambar. "Langsung ke isi" kini hanya memindahkan fokus, sehingga tidak lagi menghapus filter. Tanpa migration, izin, atau dependency baru.
+
 ### 24 Desember 2026 — Perpindahan halaman akun lama (tinjauan PR #71)
 
 - Tinjauan PR #71 menjawab NO-GO ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/71#issuecomment-8018267789)): halaman yang sedang dituju akun lama masih bisa terbuka di layar akun baru. Diperbaiki di `fix/account-switch-navigation`, tanpa migration, izin, atau dependency baru.
-- Tombol Kembali tidak lagi membuka pilihan atau pencarian akun lama selama tabnya belum dimuat ulang penuh. Batas sisanya diterima pemilik proyek.
+- Tombol Kembali tidak lagi membuka pilihan atau pencarian akun lama selama tabnya belum dimuat ulang penuh. Batas sisanya diterima pemilik proyek. *(Belum sepenuhnya benar; lihat catatan di atas.)*
 
 ### 24 Desember 2026 — Sisa tampilan akun lama (tinjauan PR #67)
 
