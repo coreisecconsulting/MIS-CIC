@@ -82,7 +82,7 @@ Environment `development` dan kedua secret-nya sudah ada. Yang perlu dibetulkan:
 2. Di **Deployment branches and tags**, pilih **Selected branches and tags → Add deployment branch or tag rule**, ketik `development`, lalu simpan.
 3. Di **Environment variables**, ubah `DEVELOPMENT_URL` menjadi persis `https://dev.coreisecconsulting.my.id`, tanpa garis miring di akhir. Tanpa `https://` uji otomatis selalu gagal.
 4. Masih di Environment itu, hapus variable `DEPLOY_DEVELOPMENT`. Di sana ia tidak berpengaruh dan bisa menyesatkan.
-5. Buka **Settings → Secrets and variables → Actions → tab Variables → New repository variable**. Nama `DEPLOY_STAGING`, isi `false`. Ini sakelar deploy yang sebenarnya; biarkan `false` sampai hari pemasangan. Buat juga `DEPLOY_PRODUCTION`, isi `false`. **Jangan** membuat `DEPLOY_DEVELOPMENT` di tingkat ini: run CI lama yang diulang masih membacanya dan bisa menyentuh database aplikasi lama.
+5. Buka **Settings → Secrets and variables → Actions → tab Variables → New repository variable**. Nama `DEPLOY_STAGING`, isi `false`. Ini sakelar deploy yang sebenarnya; biarkan `false` sampai hari pemasangan. Buat juga `DEPLOY_PRODUCTION`, isi `false`. Kedua sakelar hanya di tingkat ini, **jangan** disalin ke dalam Environment `production` atau `development`. **Jangan** membuat `DEPLOY_DEVELOPMENT` di tingkat ini: run CI lama yang diulang masih membacanya dan bisa menyentuh database aplikasi lama.
 6. Kembali ke **Settings → Environments**, lalu hapus Environment bernama `CLOUDFLARE_ACCOUNT_ID`. Isinya kosong dan tidak dipakai. Jangan tertukar dengan secret bernama sama di dalam `development`.
    - [ ] Selesai. Claude bisa memeriksa langkah 2 sampai 6 dari GitHub tanpa melihat isi secret.
 
