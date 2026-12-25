@@ -1,7 +1,7 @@
 import type { Actor } from "../../../kernel/actor";
 import { BusinessRuleError, ForbiddenError } from "../../../kernel/app-error";
-import { assertWritesNotes } from "./notes";
-import { type StageKey, stageNumber } from "./stages";
+import { assertWritesNotes, writesNotes } from "./notes";
+import { STAGES, type StageKey, stageNumber } from "./stages";
 
 type Permission = Parameters<Actor["permissions"]["get"]>[0];
 
@@ -54,6 +54,33 @@ type StageState = Readonly<{
   hasAgreement: boolean;
 }>;
 
+const has = (actor: Actor, permission: Permission) => actor.permissions.get(permission) === "all";
+const isPermitted = (move: Move, actor: Actor) =>
+  move.permissions.every((permission) => has(actor, permission));
+const lacksAgreement = (client: StageState, to: StageKey) =>
+  isEngagement(stageNumber(to)) && !client.hasAgreement;
+
+/** Ditolak sebelum kliennya dibaca, supaya yang hanya boleh melihat selalu mendapat 403. */
+export function assertMovesStages(actor: Actor): void {
+  const moves = has(actor, "clients.crm.manage") || has(actor, "clients.engagement.manage");
+  if (!moves || !has(actor, "clients.read"))
+    throw new ForbiddenError("Anda tidak punya izin memindahkan tahap klien.");
+}
+
+/** Tujuan yang akan diterima `assertMove` bagi pengguna ini, dengan alasan bila diminta. */
+export function allowedMoves(
+  client: StageState,
+  actor: Actor,
+): { key: StageKey; kind: MoveKind; needsReason: boolean }[] {
+  if (client.archivedAt !== null || !has(actor, "clients.read")) return [];
+  return STAGES.flatMap(({ key }) => {
+    const move = findMove(client.stage, key);
+    if (!move || !isPermitted(move, actor) || lacksAgreement(client, key)) return [];
+    if (move.needsReason && !writesNotes(actor)) return [];
+    return [{ key, kind: move.kind, needsReason: move.needsReason }];
+  });
+}
+
 /**
  * Memeriksa satu perpindahan di server, lewat jalan mana pun ia diminta. Mengembalikan alasan yang
  * sudah dirapikan. Database menolak hal yang sama untuk Akad, arsip, dan tahap asal (migration 0007).
@@ -68,9 +95,9 @@ export function assertMove(
     throw new BusinessRuleError("Pulihkan klien sebelum memindahkan tahapnya.");
   const move = findMove(client.stage, to);
   if (!move) throw new BusinessRuleError("Klien tidak bisa dipindahkan ke tahap itu.");
-  if (!move.permissions.every((permission) => actor.permissions.get(permission) === "all"))
+  if (!isPermitted(move, actor))
     throw new ForbiddenError("Anda tidak punya izin memindahkan klien ke tahap itu.");
-  if (isEngagement(stageNumber(to)) && !client.hasAgreement)
+  if (lacksAgreement(client, to))
     throw new BusinessRuleError("Klien harus melewati Akad lebih dulu.");
   const tidy = reason?.trim() || null;
   // Alasannya catatan bebas, jadi butuh izinnya sendiri di samping izin memindahkan.

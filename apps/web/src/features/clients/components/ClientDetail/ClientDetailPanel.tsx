@@ -10,6 +10,7 @@ import { useCan } from "@/session/session";
 import { useClient } from "../../api";
 import { qualificationLabels, statusLabels } from "../../labels";
 import { ClientForm } from "../ClientForm";
+import { ClientStagesSection } from "../ClientStages";
 import { FieldGroupSection } from "../FieldGroupSection";
 import { ClientActions } from "./ClientActions";
 
@@ -35,12 +36,14 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
     if (denied) setEditing(null);
   }, [denied]);
 
-  async function reload() {
+  /** False bila gagal: formulirnya tetap terbuka, supaya isiannya tidak hilang. */
+  async function reload(): Promise<boolean> {
     const { data, isSuccess } = await client.refetch();
-    // Gagal memuat: formulirnya tetap terbuka, supaya isiannya tidak hilang.
-    if (!isSuccess) return;
-    setEditing(data.groups.origin?.archivedAt ? null : data);
+    if (!isSuccess) return false;
+    // Formulir yang ditutup selagi memuat tidak dibuka lagi.
+    setEditing((open) => (open && !data.groups.origin?.archivedAt ? data : null));
     setReloads((count) => count + 1);
+    return true;
   }
   return (
     <Dialog title="Rincian klien" placement="side" onClose={onClose}>
@@ -63,6 +66,7 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
             canArchive={can("clients.archive", "all")}
             onMessage={setMessage}
           />
+          <ClientStagesSection clientId={id} onStart={() => setMessage(null)} />
         </>
       )}
       {editing && !denied && (

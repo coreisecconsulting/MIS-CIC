@@ -51,6 +51,21 @@ const CONSULTANT_FIELDS: Record<string, string> = {
   isHiddenOnLanding: "Landing page",
 };
 
+/** Nama bawaan. Super Admin bisa menggantinya di layar, tetapi catatan lama tidak ikut berubah. */
+const CLIENT_STAGES: Record<string, string> = {
+  lead_in: "Lead masuk",
+  qualification: "Kualifikasi",
+  follow_up: "Follow up",
+  initial_consultation: "Konsultasi awal",
+  assessment: "IBC / Pre-Assessment",
+  result_presentation: "Presentasi hasil",
+  agreement: "Akad proyek",
+  engagement: "Pendampingan",
+  extended_engagement: "Pendampingan lanjutan",
+  completed: "Selesai",
+  lost: "Tidak lanjut",
+};
+
 const CLIENT_FIELDS: Record<string, string> = {
   businessName: "Nama usaha",
   sectorOptionId: "Bidang usaha",
@@ -161,6 +176,17 @@ export function auditDetails(
     }
     case "client.created":
       add("Diisi", fieldNames(CLIENT_FIELDS, metadata.fields));
+      break;
+    case "client.stage-changed":
+      add("Dari", known(CLIENT_STAGES, metadata.from));
+      add("Ke", known(CLIENT_STAGES, metadata.to));
+      break;
+    case "crm-stage.updated":
+      add("Nama", shortText(metadata.label));
+      add("Diubah", fieldNames({ label: "Nama", columnKey: "Kolom papan" }, metadata.fields));
+      break;
+    case "crm-column.updated":
+      add("Nama", shortText(metadata.label));
       break;
     case "client.updated":
       add("Diubah", fieldNames(CLIENT_FIELDS, metadata.fields));

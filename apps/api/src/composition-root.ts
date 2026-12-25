@@ -3,7 +3,17 @@ import { uuidV7 } from "./kernel/uuid-v7";
 import { createListAuditLogs } from "./modules/audit/application/list-audit-logs";
 import { D1AuditLogReader } from "./modules/audit/infrastructure/d1-audit-log-reader";
 import type { AuditServices } from "./modules/audit/presentation/audit.routes";
+import {
+  createGetClientStages,
+  createMoveClientStage,
+} from "./modules/clients/application/client-stages";
 import { createCreateClient } from "./modules/clients/application/create-client";
+import {
+  createGetCrmSettings,
+  createOrderCrmColumns,
+  createUpdateCrmColumn,
+  createUpdateCrmStage,
+} from "./modules/clients/application/crm-settings";
 import {
   createArchiveClient,
   createRestoreClient,
@@ -20,9 +30,12 @@ import {
 import { D1ClientEditor } from "./modules/clients/infrastructure/d1-client-editor";
 import { D1ClientListReader } from "./modules/clients/infrastructure/d1-client-list-reader";
 import { D1ClientReader } from "./modules/clients/infrastructure/d1-client-reader";
+import { D1ClientStages } from "./modules/clients/infrastructure/d1-client-stages";
 import { D1ClientWriter } from "./modules/clients/infrastructure/d1-client-writer";
+import { D1CrmSettings } from "./modules/clients/infrastructure/d1-crm-settings";
 import { requestEntryId } from "./modules/clients/infrastructure/request-entry-id";
 import type { ClientServices } from "./modules/clients/presentation/clients.routes";
+import type { CrmServices } from "./modules/clients/presentation/crm.routes";
 import {
   createCreateConsultant,
   createLinkConsultant,
@@ -165,8 +178,11 @@ export function clientServices(env: Env): ClientServices {
   const reader = new D1ClientReader(env.DB);
   const list = new D1ClientListReader(env.DB);
   const clients = new D1ClientWriter(env.DB);
+  const stages = new D1ClientStages(env.DB);
   const editing = { clients, editor: new D1ClientEditor(env.DB), now };
   return {
+    getStages: createGetClientStages({ stages }),
+    moveStage: createMoveClientStage({ stages, newId: uuidV7, now }),
     updateClient: createUpdateClient(editing),
     archiveClient: createArchiveClient(editing),
     restoreClient: createRestoreClient(editing),
@@ -180,6 +196,16 @@ export function clientServices(env: Env): ClientServices {
     }),
     getClient: createGetClient({ reader }),
     listFormOptions: createListClientFormOptions({ reader }),
+  };
+}
+
+export function crmServices(env: Env): CrmServices {
+  const deps = { settings: new D1CrmSettings(env.DB), now };
+  return {
+    getSettings: createGetCrmSettings(deps),
+    updateStage: createUpdateCrmStage(deps),
+    updateColumn: createUpdateCrmColumn(deps),
+    orderColumns: createOrderCrmColumns(deps),
   };
 }
 

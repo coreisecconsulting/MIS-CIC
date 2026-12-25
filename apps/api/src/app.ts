@@ -5,6 +5,7 @@ import {
   clientServices,
   consultantImportServices,
   consultantServices,
+  crmServices,
   identityServices,
   masterDataServices,
   ownProfileServices,
@@ -14,6 +15,7 @@ import {
 } from "./composition-root";
 import { createAuditRoutes } from "./modules/audit/presentation/audit.routes";
 import { createClientRoutes } from "./modules/clients/presentation/clients.routes";
+import { createCrmRoutes } from "./modules/clients/presentation/crm.routes";
 import { createConsultantRoutes } from "./modules/consultants/presentation/consultants.routes";
 import { createConsultantImportRoutes } from "./modules/consultants/presentation/import.routes";
 import { createOwnProfileRoutes } from "./modules/consultants/presentation/own-profile.routes";
@@ -54,6 +56,7 @@ export function createApp(options: Options = {}): Hono<HttpEnv> {
   app.route("/api/v1/admin", createAuditRoutes(auditServices));
   app.route("/api/v1/regions", createRegionRoutes(regionServices));
   app.route("/api/v1/clients", createClientRoutes(clientServices));
+  app.route("/api/v1/crm", createCrmRoutes(crmServices));
   app.route("/api/v1/consultants", createConsultantRoutes(consultantServices));
   app.route("/api/v1/consultants/import", createConsultantImportRoutes(consultantImportServices));
   app.route("/api/v1/me/consultant-profile", createOwnProfileRoutes(ownProfileServices));

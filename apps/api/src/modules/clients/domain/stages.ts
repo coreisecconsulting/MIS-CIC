@@ -28,5 +28,8 @@ export const stageNumber = (key: StageKey) => STAGES.findIndex((stage) => stage.
 export const statusOf = (key: StageKey): ClientStatus =>
   (STAGES.find((stage) => stage.key === key) as (typeof STAGES)[number]).status;
 
+/** Tahap akhir tidak tampil di papan (PHASE_4_PLAN 2A). */
+export const isOnBoard = (key: StageKey): boolean => key !== "completed" && key !== "lost";
+
 /** ID baris `crm_stages`. Tetap, supaya aturan di database bisa menyebutnya. */
 export const stageId = (key: StageKey) => `stage-${key.replaceAll("_", "-")}`;
