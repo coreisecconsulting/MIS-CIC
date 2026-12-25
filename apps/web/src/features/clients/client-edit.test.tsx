@@ -93,6 +93,8 @@ function open(permissions = OPERATIONS, extra: Replies = {}, path = "/app/klien/
         ]),
       "GET /api/v1/regions/cities": () =>
         ok([{ code: "3201", provinceCode: "32", name: "Kabupaten Bogor" }]),
+      "GET /api/v1/clients/k1/stages": () => ok({ version: 3, history: [], moves: [] }),
+      "GET /api/v1/clients/k2/stages": () => ok({ version: 3, history: [], moves: [] }),
       "GET /api/v1/clients/k1": () => ok(detail()),
       "GET /api/v1/clients/k2": () => ok({ ...detail({ name: "Usaha Kedua" }), id: "k2" }),
       "PATCH /api/v1/clients/k1": () => ok({ status: "updated", version: 4 }),
@@ -299,7 +301,8 @@ describe("gangguan saat menyimpan atau memuat ulang", () => {
     await screen.findByRole("button", { name: "Muat data terbaru" });
     fail = true;
     await press("Muat data terbaru");
-    await screen.findAllByText(/Gangguan/);
+    const dialog = screen.getByRole("dialog", { name: "Ubah klien" });
+    expect(await within(dialog).findByText(/Data terbaru gagal dimuat/)).toBeTruthy();
     expect(field("Nama usaha").value).toBe("Tulisan Saya");
     fail = false;
     // Versinya sama seperti semula; formulirnya tetap harus bisa dipakai lagi.
@@ -308,9 +311,29 @@ describe("gangguan saat menyimpan atau memuat ulang", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Simpan" }).disabled).toBe(false);
   });
 
+  it("ditutup selagi memuat data terbaru: formulirnya tidak terbuka lagi", async () => {
+    const { reply, answer } = held();
+    let load: () => Response | Promise<Response> = () => ok(detail());
+    await startEditing(OPERATIONS, { ...stale, "GET /api/v1/clients/k1": () => load() });
+    await retype("Nama usaha", "Tulisan Saya");
+    await press("Simpan");
+    await screen.findByRole("button", { name: "Muat data terbaru" });
+    load = reply;
+    await press("Muat data terbaru");
+    await press("Batal");
+    await answer(ok(detail({ version: 4 })));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("heading", { name: "Ubah klien" })).toBeNull();
+  });
+
   it.each([
-    ["galat server", () => denied(500, "INTERNAL", "Gangguan.")],
-    ["ditolak aturan", () => denied(422, "BUSINESS_RULE", "Pulihkan dulu.")],
+    ["galat server", () => denied(500, "INTERNAL", "Gangguan."), /Belum pasti tersimpan/],
+    ["koneksi putus", () => Promise.reject(new TypeError("putus")), /Belum pasti tersimpan/],
+    [
+      "ditolak aturan",
+      () => denied(422, "BUSINESS_RULE", "Pulihkan dulu."),
+      /Data klien belum disimpan/,
+    ],
     [
       "nomor yang sama",
       () =>
@@ -318,18 +341,26 @@ describe("gangguan saat menyimpan atau memuat ulang", () => {
           status: "same-phone",
           matches: [{ code: "CIC-C-0009", businessName: "Usaha Lain", isArchived: false }],
         }),
+      /Data klien belum disimpan/,
     ],
-  ])("formulir sudah ditinggalkan, lalu %s: pengguna tetap diberi tahu", async (_, response) => {
-    const { reply, answer } = held();
-    const { router } = await startEditing(OPERATIONS, { "PATCH /api/v1/clients/k1": reply });
-    await retype("Nama usaha", "Nama Baru");
-    await press("Simpan");
-    await waitFor(() => expect(writes()).toHaveLength(1));
-    await act(() => router.navigate("/app/klien"));
-    await answer(response());
-    expect(await screen.findByText(/Data klien belum disimpan/)).toBeTruthy();
-    expect(screen.queryByText(/Usaha Lain/)).toBeNull();
-  });
+  ])(
+    "formulir sudah ditinggalkan, lalu %s: pengguna tetap diberi tahu",
+    async (_, response, text) => {
+      let finish = () => {};
+      const waiting = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      const reply = () => waiting.then(response);
+      const { router } = await startEditing(OPERATIONS, { "PATCH /api/v1/clients/k1": reply });
+      await retype("Nama usaha", "Nama Baru");
+      await press("Simpan");
+      await waitFor(() => expect(writes()).toHaveLength(1));
+      await act(() => router.navigate("/app/klien"));
+      await act(async () => finish());
+      expect(await screen.findByText(text)).toBeTruthy();
+      expect(screen.queryByText(/Usaha Lain/)).toBeNull();
+    },
+  );
 });
 
 describe("arsip dan pulihkan", () => {

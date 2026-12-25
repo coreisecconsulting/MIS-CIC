@@ -1,6 +1,6 @@
 # P4-06 Ubah, Arsip, dan PIC: Rencana Pengerjaan
 
-**Status:** dikerjakan, tinjauan GO · **Tanggal:** 25 Desember 2026
+**Status:** selesai dan digabung (PR #94) · **Tanggal:** 25 Desember 2026
 
 Merinci P4-06 di [PHASE_4_PLAN](PHASE_4_PLAN.md). Izin, isian, dan arti arsip mengikuti bagian 2A, 2B, dan 2E yang sudah diputuskan. Pemilik proyek memberi aba-aba mulai pada 25 Desember 2026.
 

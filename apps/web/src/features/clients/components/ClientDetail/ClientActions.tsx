@@ -3,9 +3,10 @@ import { useState } from "react";
 import { Button } from "@/components/atoms/Button";
 import { useToast } from "@/components/molecules/Toast";
 import { ConfirmDialog } from "@/components/organisms/Dialog";
-import { ApiError } from "@/lib/api-client";
+import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
+import { problemAfterLeaving, problemOf } from "../../write-problems";
 
 type Props = {
   client: ClientDetail;
@@ -15,18 +16,12 @@ type Props = {
   onMessage: (message: string | null) => void;
 };
 
-const problemOf = (error: unknown): string => {
-  if (!(error instanceof ApiError)) return "Terjadi kesalahan. Coba lagi.";
-  return error.code === "STALE_VERSION"
-    ? "Klien ini sudah diubah orang lain. Data terbaru sudah dimuat; periksa, lalu coba lagi."
-    : error.message;
-};
-
 /** Ubah, arsipkan, dan pulihkan. Klien terarsip hanya bisa dipulihkan. */
 export function ClientActions({ client, onEdit, canArchive, onMessage }: Props) {
   const { id, version, groups } = client;
   const change = useChangeClient(id);
   const toast = useToast();
+  const isOpen = useIsOpen();
   const [confirming, setConfirming] = useState<"archive" | "restore" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const isArchived = groups.origin?.archivedAt != null;
@@ -38,10 +33,14 @@ export function ClientActions({ client, onEdit, canArchive, onMessage }: Props) 
     setProblem(null);
     try {
       await change.mutateAsync({ kind, version });
-      if (change.isCurrent()) onMessage(done);
+      if (!change.isCurrent()) return;
+      if (isOpen.current) onMessage(done);
+      else toast(done);
     } catch (error) {
       if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
-      else if (change.isCurrent()) setProblem(problemOf(error));
+      else if (!change.isCurrent()) return;
+      else if (isOpen.current) setProblem(problemOf(error));
+      else toast(problemAfterLeaving(error));
     }
     setConfirming(null);
   }

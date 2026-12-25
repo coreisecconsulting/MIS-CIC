@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, P4-05 digabung dengan tinjauan GO, dan P4-06 selesai dibuat dengan tinjauan GO (25 Desember 2026). Keputusan bisnis untuk P4-07 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, P4-05 digabung dengan tinjauan GO, P4-06 digabung dengan tinjauan GO, P4-07 digabung dengan tinjauan akhir GO, dan P4-08 selesai dibuat dan menunggu tinjauan (25 Desember 2026). Keputusan bisnis untuk P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -370,7 +370,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `PATCH /clients/{id}`, arsip, pulihkan; PIC hanya akun Tim Pusat aktif.
 - **Selesai bila:** dua orang menyimpan bersamaan tidak saling menimpa; isian yang tidak terlihat tidak ikut berubah atau terhapus; audit mencatat nama kolom saja.
 - **Keamanan:** Manajemen dan Marketing mendapat 403 untuk arsip dan pulihkan.
-- **Status:** dibuat, tinjauan GO, menunggu digabung (PR #94). Rincian dan keputusannya di [P4-06_IMPLEMENTATION_PLAN](P4-06_IMPLEMENTATION_PLAN.md); endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
+- **Status:** digabung (PR #94), tinjauan akhir GO. Rincian dan keputusannya di [P4-06_IMPLEMENTATION_PLAN](P4-06_IMPLEMENTATION_PLAN.md); endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
 - **Tergantung:** P4-05. **Branch:** `feature/client-edit-archive`.
 
 ### P4-07 Pindah tahap · M
@@ -379,7 +379,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `POST /clients/{id}/stage` dengan riwayat. Aturan perpindahan dan pembatasan Marketing mengikuti 2A. `proposeStageChange()` di `public.ts` ditunda sampai Phase 7 memakainya.
 - **Frontend:** pemilih tahap yang hanya menampilkan tujuan yang boleh, riwayatnya di rincian, dan layar Super Admin untuk nama tahap dan kolom papan.
 - **Selesai bila:** dua perpindahan bersamaan hanya satu yang berhasil; riwayat dan tahap tidak pernah berbeda.
-- **Rencana:** [P4-07_IMPLEMENTATION_PLAN](P4-07_IMPLEMENTATION_PLAN.md), menunggu persetujuan.
+- **Status:** digabung (PR #95 dan #97), tinjauan akhir GO. Rinciannya di [P4-07_IMPLEMENTATION_PLAN](P4-07_IMPLEMENTATION_PLAN.md); endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 13.
 - **Tergantung:** P4-06. **Branch:** `feature/client-stage`.
 
 ### P4-08 Papan CRM · M
@@ -388,6 +388,13 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `GET /crm/board`, paling banyak 50 kartu per kolom dengan jumlah sebenarnya.
 - **Frontend:** halaman CRM dengan `KanbanBoard`, empat `StatCard` (salah satunya Konversi Lead ke Akad, 2E), dan tombol **Maju** di kartu. Manajemen dan QA melihat papan tanpa tombol. Tidak memakai tarik-lepas, sesuai prototipe.
 - **Selesai bila:** kartu tidak memuat kontak bagi yang tidak berhak; papan kosong dan kolom lebih dari 50 tampil benar.
+- **Status:** dibuat, menunggu tinjauan. Endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 13.
+- **Yang perlu diketahui:**
+  - **Baru dua dari empat angka utama yang tampil:** klien baru dan Konversi Lead ke Akad. "Belum di-follow up" dan "follow up terlambat" menyusul bersama P4-09, karena datanya belum ada dan angka yang tampil sekarang akan menyesatkan.
+  - "Klien baru" dihitung sejak Senin minggu ini, WIB (Q-42).
+  - Kartu tidak memuat kontak untuk peran mana pun. Nama pemilik dan WA tetap di rincian.
+  - Tombol **Maju** hanya dari tahap 1 sampai 7, sesuai 2A. Pindah ke Pendampingan lanjutan, Selesai, dan yang butuh alasan dilakukan dari rincian.
+  - **Pemakaian D1:** dengan 3.000 klien, sekali memuat papan membaca sekitar 5.600 sampai 6.500 baris, mirip dengan daftar klien. Papan tidak dimuat ulang berkala.
 - **Tergantung:** P4-02, P4-07. **Branch:** `feature/crm-board`.
 
 ### P4-09 Follow up · M

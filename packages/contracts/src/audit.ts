@@ -27,6 +27,10 @@ export const auditActionSchema = z.enum([
   "client.updated",
   "client.archived",
   "client.restored",
+  "client.stage-changed",
+  "crm-stage.updated",
+  "crm-column.updated",
+  "crm-column.reordered",
 ]);
 export type AuditAction = z.infer<typeof auditActionSchema>;
 

@@ -10,6 +10,7 @@ import { useCan } from "@/session/session";
 import { useClient } from "../../api";
 import { qualificationLabels, statusLabels } from "../../labels";
 import { ClientForm } from "../ClientForm";
+import { ClientStagesSection, EMPTY_DRAFT, type StageDraft } from "../ClientStages";
 import { FieldGroupSection } from "../FieldGroupSection";
 import { ClientActions } from "./ClientActions";
 
@@ -29,18 +30,29 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
   /** Bagian dari `key` formulir: memuat ulang selalu membuat formulir baru, juga bila versinya sama. */
   const [reloads, setReloads] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
+  const [stageDraft, setStageDraft] = useState<StageDraft>(EMPTY_DRAFT);
   // Gangguan sementara tidak membuang isian; penolakan akses membuangnya.
   const denied = isAccessError(client.error);
   useEffect(() => {
-    if (denied) setEditing(null);
+    if (!denied) return;
+    setEditing(null);
+    setStageDraft(EMPTY_DRAFT);
   }, [denied]);
 
-  async function reload() {
+  /** Hasil arsip, pulihkan, atau ubah menggantikan pesan perpindahan sebelumnya. */
+  const announce = (text: string | null) => {
+    setMessage(text);
+    setStageDraft((current) => ({ ...current, message: null, problem: null }));
+  };
+
+  /** False bila gagal: formulirnya tetap terbuka, supaya isiannya tidak hilang. */
+  async function reload(): Promise<boolean> {
     const { data, isSuccess } = await client.refetch();
-    // Gagal memuat: formulirnya tetap terbuka, supaya isiannya tidak hilang.
-    if (!isSuccess) return;
-    setEditing(data.groups.origin?.archivedAt ? null : data);
+    if (!isSuccess) return false;
+    // Formulir yang ditutup selagi memuat tidak dibuka lagi.
+    setEditing((open) => (open && !data.groups.origin?.archivedAt ? data : null));
     setReloads((count) => count + 1);
+    return true;
   }
   return (
     <Dialog title="Rincian klien" placement="side" onClose={onClose}>
@@ -61,7 +73,16 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
             client={client.data}
             onEdit={canEdit ? () => setEditing(client.data) : null}
             canArchive={can("clients.archive", "all")}
-            onMessage={setMessage}
+            onMessage={announce}
+          />
+          <ClientStagesSection
+            clientId={id}
+            draft={stageDraft}
+            onDraft={(change) => {
+              // Pesan lama di atas panel tidak berlaku lagi begitu ada perpindahan baru.
+              if ("message" in change) setMessage(null);
+              setStageDraft((current) => ({ ...current, ...change }));
+            }}
           />
         </>
       )}
@@ -73,7 +94,7 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
           onReload={reload}
           onSaved={() => {
             setEditing(null);
-            setMessage("Perubahan disimpan.");
+            announce("Perubahan disimpan.");
           }}
         />
       )}

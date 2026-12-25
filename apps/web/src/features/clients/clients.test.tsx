@@ -67,6 +67,7 @@ const replies = (permissions: string[], extra: Replies = {}): Replies => ({
   ...signedIn(...permissions),
   "GET /api/v1/clients/form-options": () => ok(formOptions),
   "GET /api/v1/clients/k1": () => ok(full),
+  "GET /api/v1/clients/k1/stages": () => ok({ version: 1, history: [], moves: [] }),
   // Daftar kosong di belakang formulir dan panel; daftarnya sendiri diuji di client-list.test.tsx.
   "GET /api/v1/clients/filter-options": () =>
     ok({ stages: [], sectors: [], sources: [], pics: [] }),

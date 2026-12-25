@@ -1,5 +1,5 @@
 import type { ClientDetail, SimilarClient } from "@cic/contracts";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/atoms/Button";
 import { LoadingSkeleton } from "@/components/atoms/Skeleton";
@@ -9,8 +9,10 @@ import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { ApiError } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/form-errors";
 import { useProvinces } from "@/lib/regions";
+import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useAddClient, useChangeClient, useClientFormOptions } from "../../api";
+import { problemAfterLeaving } from "../../write-problems";
 import { ClientFields } from "./ClientFields";
 import {
   changesOf,
@@ -35,11 +37,10 @@ type EditProps = {
   /** Data saat formulir dibuka. Tidak ikut berubah saat rincian di belakangnya dimuat ulang. */
   editing: ClientDetail;
   onSaved: () => void;
-  onReload: () => void;
+  /** False bila data terbaru gagal dimuat. */
+  onReload: () => Promise<boolean>;
 };
 type Props = (AddProps | EditProps) & { onClose: () => void };
-
-const NOT_SAVED = "Data klien belum disimpan. Buka lagi, lalu ulangi.";
 
 /**
  * Menambah dan mengubah klien. Pasang dengan `key` dari `useAuthorizationKey`, supaya isiannya tidak
@@ -65,14 +66,7 @@ export function ClientForm(props: Props) {
       : { resolver, defaultValues: emptyValues() },
   );
 
-  /** Penyimpanan tetap berjalan walau formulirnya sudah ditutup atau halamannya ditinggalkan. */
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
+  const isOpen = useIsOpen();
 
   /** Menyimpan, dan mengembalikan yang harus ditampilkan bila belum tersimpan. */
   async function send(values: Values, confirmSamePhone: boolean): Promise<SimilarClient[]> {
@@ -101,6 +95,12 @@ export function ClientForm(props: Props) {
     return [];
   }
 
+  async function reload() {
+    setProblem(null);
+    if (props.editing && !(await props.onReload()))
+      setProblem("Data terbaru gagal dimuat. Isian Anda masih di sini; coba lagi.");
+  }
+
   const save = (confirmSamePhone: boolean) =>
     form.handleSubmit(async (values) => {
       setProblem(null);
@@ -110,7 +110,7 @@ export function ClientForm(props: Props) {
       try {
         const matches = await send(values, confirmSamePhone);
         if (matches.length === 0) return;
-        if (!isOpen.current) return toast(NOT_SAVED);
+        if (!isOpen.current) return toast(problemAfterLeaving());
         // Jawabannya tentang nomor yang dikirim. Nomor yang diketik sesudahnya belum diperiksa.
         if (form.getValues("ownerPhoneE164") === values.ownerPhoneE164) setSimilar(matches);
         else setProblem("Belum disimpan, karena nomor WA diubah. Tekan Simpan lagi.");
@@ -122,7 +122,7 @@ export function ClientForm(props: Props) {
         }
         if (!write.isCurrent()) return;
         // Formulirnya sudah ditinggalkan, jadi galat di dalamnya tidak akan terbaca.
-        if (!isOpen.current) return toast(NOT_SAVED);
+        if (!isOpen.current) return toast(problemAfterLeaving(error));
         if (editing && error instanceof ApiError && error.code === "STALE_VERSION")
           setIsStale(true);
         else setProblem(applyServerErrors(form, error));
@@ -169,7 +169,7 @@ export function ClientForm(props: Props) {
                 Belum disimpan: klien ini sudah diubah orang lain. Isian Anda masih di sini. Salin
                 yang perlu, lalu muat data terbaru dan ubah lagi.
               </p>
-              <Button variant="secondary" className="mt-2" onClick={props.onReload}>
+              <Button variant="secondary" className="mt-2" onClick={reload}>
                 Muat data terbaru
               </Button>
             </div>

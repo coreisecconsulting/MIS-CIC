@@ -4,12 +4,15 @@ import {
   type ClientFormOptions,
   type ClientPage,
   type ClientSearch,
+  type ClientStages,
   type ClientVersion,
   type CreateClientRequest,
   type CreateClientResult,
   clientSearchSchema,
   clientVersionSchema,
   createClientRequestSchema,
+  type MoveClientStage,
+  moveClientStageSchema,
   type UpdateClient,
   type UpdateClientResult,
   updateClientSchema,
@@ -24,6 +27,8 @@ import { validate } from "../../../platform/http/validate";
 export type ClientServices = {
   createClient: (actor: Actor, input: CreateClientRequest) => Promise<CreateClientResult>;
   updateClient: (actor: Actor, id: string, input: UpdateClient) => Promise<UpdateClientResult>;
+  getStages: (actor: Actor, id: string) => Promise<ClientStages>;
+  moveStage: (actor: Actor, id: string, input: MoveClientStage) => Promise<ClientVersion>;
   archiveClient: (actor: Actor, id: string, version: number) => Promise<ClientVersion>;
   restoreClient: (actor: Actor, id: string, version: number) => Promise<ClientVersion>;
   getClient: (actor: Actor, id: string) => Promise<ClientDetail>;
@@ -64,6 +69,21 @@ export function createClientRoutes(services: (env: Env) => ClientServices): Hono
         const data = await updateClient(c.get("actor"), c.req.param("id"), c.req.valid("json"));
         return c.json({ data });
       })
+      .get("/:id/stages", canRead, async (c) =>
+        c.json({ data: await services(c.env).getStages(c.get("actor"), c.req.param("id")) }),
+      )
+      // Izin perpindahannya tergantung tahap asal dan tujuan, jadi diperiksa use case.
+      .post(
+        "/:id/stage",
+        canRead,
+        sameActor,
+        validate("json", moveClientStageSchema),
+        async (c) => {
+          const { moveStage } = services(c.env);
+          const data = await moveStage(c.get("actor"), c.req.param("id"), c.req.valid("json"));
+          return c.json({ data });
+        },
+      )
       .post("/:id/archive", canArchive, sameActor, versioned, async (c) => {
         const { archiveClient } = services(c.env);
         const { version } = c.req.valid("json");

@@ -4,7 +4,11 @@ import type {
   ClientFormOptions,
   ClientPage,
   ClientSearch,
+  ClientStages,
+  CrmBoard,
+  CrmSettings,
   OptionSet,
+  OrderCrmColumns,
   SimilarClient,
 } from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
@@ -12,6 +16,7 @@ import type { ClientChanges, ClientField } from "../domain/changes";
 import type { Client, StageEntry } from "../domain/client";
 import type { FieldGroup } from "../domain/fields";
 import type { ClientReferences, ReferenceDetails } from "../domain/selection";
+import type { StageKey } from "../domain/stages";
 
 export type SavedClient = { id: string; code: string };
 
@@ -52,6 +57,77 @@ export interface ClientEditor {
     actor: Actor,
     at: number,
   ): Promise<void>;
+}
+
+export type ClientStageState = {
+  version: number;
+  stage: StageKey;
+  archivedAt: number | null;
+  hasAgreement: boolean;
+};
+export type StageHistory = {
+  state: ClientStageState;
+  history: ClientStages["history"];
+  /** Nama sekarang untuk setiap kunci tahap. */
+  labels: ReadonlyMap<string, string>;
+};
+
+export interface ClientStageStore {
+  findState(clientId: string): Promise<ClientStageState | null>;
+  /** Tanpa `withReason`, alasannya tidak dibaca dan tidak ada di hasilnya. */
+  findHistory(clientId: string, scope: { withReason: boolean }): Promise<StageHistory | null>;
+  /** Gagal dengan StaleVersionError bila versi atau tahapnya sudah berubah. */
+  move(
+    change: { entry: StageEntry & { from: StageKey }; version: number },
+    actor: Actor,
+  ): Promise<void>;
+}
+
+export type BoardCard = {
+  id: string;
+  code: string;
+  businessName: string;
+  version: number;
+  createdAt: number;
+  pic: string | null;
+};
+export type BoardData = {
+  columns: { key: string; label: string }[];
+  /** Semua tahap. `cards` paling banyak `CRM_COLUMN_LIMIT` per tahap, terbaru lebih dulu. */
+  stages: {
+    key: StageKey;
+    label: string;
+    columnKey: string | null;
+    total: number;
+    cards: BoardCard[];
+  }[];
+  figures: CrmBoard["figures"];
+};
+
+export interface CrmBoardReader {
+  /** Klien yang tidak terarsip. `newSince` adalah awal hitungan klien baru. */
+  load(newSince: number): Promise<BoardData>;
+}
+
+export type StageChange = {
+  key: StageKey;
+  version: number;
+  label: string;
+  columnKey: string | null;
+  /** Yang benar-benar berubah, untuk Riwayat Aktivitas. */
+  changed: ("label" | "columnKey")[];
+};
+
+/** Semua penulisannya gagal dengan StaleVersionError bila datanya sudah berubah. */
+export interface CrmSettingsStore {
+  load(): Promise<CrmSettings>;
+  updateStage(change: StageChange, actor: Actor, at: number): Promise<void>;
+  updateColumn(
+    change: { key: string; version: number; label: string },
+    actor: Actor,
+    at: number,
+  ): Promise<void>;
+  orderColumns(columns: OrderCrmColumns["columns"], actor: Actor, at: number): Promise<void>;
 }
 
 export interface ClientListReader {
