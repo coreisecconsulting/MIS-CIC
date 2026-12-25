@@ -12,10 +12,20 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
 | 3 — Modul Konsultan | **Implementasi dan tinjauan selesai** (T1–T7, 24 Desember 2026). Belum dibuktikan berjalan di Cloudflare: pemakaian sungguhan, CPU, dan Excel menunggu deploy development. Foto profil ditunda sampai penyimpanan file (Phase 5) |
-| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 digabung (PR #83 dan #87). P4-05 digabung (PR #91); tinjauannya GO. P4-06 digabung (PR #94); tinjauan akhirnya GO. P4-07 digabung (PR #95 dan #97); tinjauan akhirnya GO. P4-08 digabung (PR #98 dan #100); perbaikan terakhirnya di PR #101, verdict akhir GO dengan catatan yang tidak menahan. Berikutnya: deploy staging pertama, sebelum P4-09. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
+| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 digabung (PR #83 dan #87). P4-05 digabung (PR #91); tinjauannya GO. P4-06 digabung (PR #94); tinjauan akhirnya GO. P4-07 digabung (PR #95 dan #97); tinjauan akhirnya GO. P4-08 digabung (PR #98 dan #100); perbaikan terakhirnya di PR #101, verdict akhir GO dengan catatan yang tidak menahan. Terpasang di development 25 Desember 2026. Berikutnya: pemeriksaan manual di development, sebelum P4-09. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md) |
 | 5 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 26 Desember 2026 — Hasil deploy development dan persiapan production
+
+- **Development terpasang** 25 Desember 2026 pukul 19.46 WIB, commit `fdd98fe`. Migration `0001`–`0009` dan Worker berhasil. Tiga hal tidak berjalan sesuai rencana:
+  1. Deploy pertama **terlewat**, karena PR #104 digabung sebelum `DEPLOY_STAGING` menyala. Pemilik menjalankan ulang run yang sama sesudah sakelarnya menyala.
+  2. Uji otomatisnya **gagal** karena berjalan sebelum alamatnya siap, jadi run-nya tetap tercatat gagal.
+  3. Alamatnya sempat menampilkan "Hello world" dari Worker lain. Gejalanya cocok dengan *route* yang memuat `*`: alamat karangan pun menjawab sama. Kini sudah tidak terjadi; tindakan pemilik di Cloudflare tidak tercatat di sini.
+- **Teruji 26 Desember 2026:** 8 uji otomatis lulus, HTTPS, dan pemisahan alamat. **Menurut pemilik:** login Google berfungsi. **Belum:** pemeriksaan manual, termasuk TD-14 dan TD-15 yang tetap terbuka. Rinciannya di [rencana pemeriksaan bagian 7](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil).
+- TD-10 selesai: semua GitHub Actions dikunci ke commit penuh, dari versi yang sama dengan yang sudah dipakai CI. Test menolak tag. TD-16 (token berizin sesedikit mungkin) dicatat sebagai tugas sebelum production.
+- [PRODUCTION_READINESS](../04-infrastructure/PRODUCTION_READINESS.md) dan [PRODUCTION_RUNBOOK](../04-infrastructure/PRODUCTION_RUNBOOK.md) ditulis. **Keputusan production: NO-GO.** Kebijakan Phase R tidak berubah dan tidak ada pengecualian. Belum ada yang dipasang di production.
 
 ### 25 Desember 2026 — Persiapan deploy staging pertama
 

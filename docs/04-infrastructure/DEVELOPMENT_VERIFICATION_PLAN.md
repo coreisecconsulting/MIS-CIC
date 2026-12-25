@@ -1,6 +1,6 @@
 # Rencana Pemeriksaan Deploy Development Pertama
 
-**Status:** siap dipakai; belum dijalankan · **Diperbarui:** 24 Desember 2026
+**Status:** pemasangan selesai 25 Desember 2026; **pemeriksaan manual (UAT) belum selesai**, hasil sejauh ini di Bagian 7 · **Diperbarui:** 26 Desember 2026
 
 Dijalankan sesudah [STAGING_RUNBOOK](STAGING_RUNBOOK.md). Yang diperiksa hanya hal yang **tidak bisa dibuktikan di komputer pengembang**: login Google sungguhan, D1 dan Worker di Cloudflare, dan Excel. Aturan bisnis dan hak akses sudah diuji otomatis; di sini cukup contoh terpenting.
 
@@ -120,9 +120,41 @@ Diisi saat dijalankan. Selama belum lengkap, larangan di atas berlaku.
 
 | Bagian | Tanggal | Penguji | Hasil |
 |---|---|---|---|
-| 1 sampai 3, termasuk 3.9 dan 3.10 | | | |
+| 1 sampai 3, termasuk 3.9 dan 3.10 | | | **Belum selesai**; rinciannya di bawah |
 | 4 | | | |
 | 5 | | | |
 | 6 | | | |
 | Impor sungguhan diizinkan (butuh Bagian 4 dan 5, TD-05, TD-08) | | Pemilik proyek | |
 | Berkas ekspor dipakai untuk pekerjaan (butuh 4.4 sampai 4.6, 5, TD-04) | | Pemilik proyek | |
+
+### Hasil sejauh ini, 26 Desember 2026
+
+Pemasangan: run CI [51785727118](https://github.com/coreisecconsulting/MIS-CIC/actions/runs/51785727118) percobaan ke-2, commit `fdd98fe`, versi Worker `e14eafac-f7df-4b6b-a5e1-aff315ac1487`, 25 Desember 2026 pukul 19.46 WIB. Kronologinya di [PROGRESS](../06-planning/PROGRESS.md).
+
+**Teruji** (dibaca Claude dari log GitHub atau alamat publik, tanpa masuk ke aplikasi):
+
+| # | Hasil | Bukti |
+|---|---|---|
+| 1.1, sebagian | Migration `0001`–`0009` berhasil di `core-isec-dev` | Log run; kesembilannya bertanda berhasil |
+| 1.1, sebagian | Uji otomatis di dalam run **gagal**, sehingga run-nya tetap tercatat gagal | `fetch failed` di semua pemeriksaan, kurang dari satu detik sesudah alamatnya dibuat |
+| 1.2 | 8 lulus | `pnpm smoke` dari komputer pengembangan, dua kali, 26 Desember 2026 sekitar pukul 00.31 dan 00.34 WIB |
+| 1.4, sebagian | Tidak ada akun contoh; login Google aktif | `/auth/options` menjawab `"google":true,"localUsers":[]`. Tampilan di laptop dan HP belum dinilai |
+| 1.5 | `http://` pindah ke `https://` (301); sertifikat sah | Permintaan langsung |
+| 1.6 | Alamat `workers.dev` tidak menampilkan aplikasi | 404 |
+| 1.7 | Alamat utama tidak menampilkan aplikasi development | Alamat itu tidak punya catatan DNS |
+| - | Kedua secret Google terisi, dan pengalihan ke Google memakai alamat development | `/auth/google/start` mengarah ke Google dengan alamat kembali `dev.coreisecconsulting.my.id` |
+
+**Menurut pemilik proyek** (tidak dilihat Claude):
+
+| Hasil | Yang belum diketahui |
+|---|---|
+| Login Google berfungsi, 26 Desember 2026 | Akun dan peran yang dipakai, jadi 2.1 belum dicatat lulus |
+| Database kosong sebelum pemasangan (6.1), 25 Desember 2026 | - |
+
+**Belum teruji:**
+
+- 1.3, 1.8, dan 1.9 (isi database lewat Console), dan tampilan pada 1.4.
+- Seluruh Bagian 2 (hak akses dan akun yang ditolak).
+- Seluruh Bagian 3, **termasuk 3.9 (TD-14) dan 3.10 (TD-15)**. Keduanya tetap terbuka.
+- Bagian 4 (impor, ekspor, Excel), Bagian 5 (CPU dan kuota), serta 6.2 dan 6.3.
+- Secret Google bertahan sesudah pemasangan kedua. Belum ada pemasangan kedua. Pastikan jenisnya **Secret**, bukan **Text**, sebelum itu.
