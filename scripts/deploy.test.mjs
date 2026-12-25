@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CONFIRMATION, readRelease, releaseProblems } from "./check-release.mjs";
+import { CONFIRMATION, readRelease, releaseProblems, runCommand } from "./check-release.mjs";
 import {
   isolationProblems,
   LEGACY_DATABASE,
@@ -33,6 +33,7 @@ test("wrangler.jsonc: development, production, dan lokal terpisah", () => {
     [TARGETS.development.databaseId, TARGETS.production.databaseId],
     [DEVELOPMENT_ID, PRODUCTION_ID],
   );
+  assert.equal(LEGACY_DATABASE, "eab4423b-d3a7-4733-9b42-32cec2c36525");
   assert.ok(!JSON.stringify(current()).includes(LEGACY_DATABASE));
   assert.deepEqual(otherConfigs(readdirSync(new URL("../apps/api/", import.meta.url))), []);
 });
@@ -126,6 +127,11 @@ const mixups = {
 };
 for (const [name, change] of Object.entries(mixups))
   test(`ditolak: ${name}`, () => assert.notDeepEqual(isolationProblems(changed(change)), []));
+
+test("database lama disebut dengan alasannya sendiri, di mana pun letaknya", () => {
+  const problems = isolationProblems(changed(mixups["database lama di production"]));
+  assert.ok(problems.some((problem) => problem.includes("cic_database")));
+});
 
 const release = (change = {}) => ({
   sha: "a".repeat(40),
@@ -238,6 +244,14 @@ test("kedua skrip pemeriksa keluar dengan kode gagal saat menolak", () => {
       run("check-target.mjs", name),
       targetProblems(current(), name, FILES).length > 0 ? 1 : 0,
     );
+});
+
+test("perintah yang gagal dianggap syarat yang belum terpenuhi", () => {
+  assert.equal(
+    runCommand(process.execPath, ["-e", "console.log('success'); process.exit(1)"]),
+    null,
+  );
+  assert.equal(runCommand("perintah-yang-tidak-ada", []), null);
 });
 
 const WORKFLOWS = new URL("../.github/workflows/", import.meta.url);

@@ -29,7 +29,7 @@ export function releaseProblems(release) {
   return problems;
 }
 
-const runCommand = (command, args) => {
+export const runCommand = (command, args) => {
   try {
     return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   } catch {

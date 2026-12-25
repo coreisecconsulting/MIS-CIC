@@ -43,7 +43,7 @@ flowchart LR
 
 | Penjaga | Yang dijaga | Bisa dilewati? |
 |---|---|---|
-| Ruleset GitHub | Push langsung, force push, Pull Request tanpa CI hijau atau tanpa persetujuan | Tidak, kecuali oleh yang diberi izin bypass |
+| Ruleset GitHub (**belum dipasang** per 25 Desember 2026) | Push langsung, force push, Pull Request tanpa CI hijau | Tidak, kecuali oleh yang diberi izin bypass |
 | CI (`Aturan branch dan migration`) | Tujuan Pull Request, nama branch, migration lama | Hasilnya terlihat merah, tetapi tanpa ruleset PR tetap bisa digabung |
 | Pagar Claude (`.claude/`) | Perintah berbahaya sebelum dijalankan Claude Code di folder ini | Ya, bila perintah diketik sendiri di terminal |
 | Git hook (`lefthook.yml`, `.lefthook/`) | Commit dan push ke `main` atau `development`, nama branch, force push, secret | Ya, dengan `--no-verify`, atau bila `pnpm install` belum dijalankan |
@@ -61,7 +61,7 @@ Lakukan dari akun pemilik repository, di Settings > Rules > Rulesets > New branc
 1. Nama: `Branch utama`. Enforcement: Active. Target: `main` dan `development`.
 2. Bypass list: kosongkan.
 3. Aktifkan **Restrict deletions** dan **Block force pushes**.
-4. Aktifkan **Require a pull request before merging** dengan 1 persetujuan. Orang yang membuat Pull Request tidak bisa menyetujui miliknya sendiri, jadi Pull Request milik pemilik proyek perlu disetujui dari akun lain, atau pemilik dimasukkan ke bypass list khusus Pull Request.
+4. Aktifkan **Require a pull request before merging** dengan **0 persetujuan** selama pengembangnya satu orang, karena orang yang membuat Pull Request tidak bisa menyetujui miliknya sendiri. Ubah menjadi 1 bila pengembang kedua bergabung.
 5. Aktifkan **Require status checks to pass**, lalu pilih `Aturan branch dan migration`, `Lint, tipe, batas modul`, dan `Build dan test`. Ketiganya muncul setelah CI pernah berjalan.
 
 ## 5. Commit
