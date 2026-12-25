@@ -45,7 +45,7 @@ flowchart LR
   WD --> DD[("D1 development")]
 ```
 
-Ringkasan rancangan. Konfigurasi yang berlaku ada di `apps/api/wrangler.jsonc`:
+Ringkasan rancangan. Konfigurasi yang berlaku, termasuk Worker dan database setiap lingkungan, ada di `apps/api/wrangler.jsonc`:
 
 ```jsonc
 {
