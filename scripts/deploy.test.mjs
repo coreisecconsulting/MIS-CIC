@@ -134,13 +134,13 @@ const release = (change = {}) => ({
   confirmation: CONFIRMATION,
   isOnMain: true,
   hasPassedCi: true,
-  hasReviewers: true,
+  isLimitedToMain: true,
   config: current(),
   files: FILES,
   ...change,
 });
 
-test("rilis: diterima hanya bila semua syarat terpenuhi", () => {
+test("rilis: peninjau tidak diminta, dan diterima hanya bila semua syarat lain terpenuhi", () => {
   assert.deepEqual(releaseProblems(release()), []);
 });
 
@@ -153,7 +153,7 @@ const refusals = {
   "commit berisi perintah": { sha: `${"a".repeat(39)};` },
   "commit di luar main": { isOnMain: false },
   "CI belum lulus": { hasPassedCi: false },
-  "tanpa persetujuan": { hasReviewers: false },
+  "Environment tidak dibatasi ke main": { isLimitedToMain: false },
   "konfigurasi tidak terbaca": { config: null },
   "berkas konfigurasi kedua": { files: ["apps/api/wrangler.json"] },
   "ID production belum diisi": {
@@ -175,7 +175,7 @@ const readWith = (answers = {}, env = {}) => {
     "git merge-base": "",
     "git ls-tree": "apps/api/package.json\napps/api/wrangler.jsonc\n",
     "/runs?": "success\n",
-    "environments/production": "1\n",
+    "environments/production": "branch:main\n",
     ...answers,
   };
   const run = (command, args) => {
@@ -200,7 +200,7 @@ test("syarat rilis dibaca dari commit yang diminta, main, CI main, dan Environme
   assert.deepEqual(problems, []);
   assert.deepEqual(calls.sort(), [
     `gh api repos/contoh/repo/actions/workflows/ci.yml/runs?head_sha=${SHA}&branch=main&event=push&per_page=1 --jq .workflow_runs[0].conclusion`,
-    'gh api repos/contoh/repo/environments/production --jq [.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length',
+    'gh api repos/contoh/repo/environments/production/deployment-branch-policies --jq [.branch_policies[] | .type + ":" + .name] | join(",")',
     `git ls-tree --name-only ${SHA} apps/api/`,
     `git merge-base --is-ancestor ${SHA} origin/main`,
     `git show ${SHA}:apps/api/wrangler.jsonc`,
@@ -212,9 +212,11 @@ const unreadable = {
   "CI gagal": { "/runs?": "failure\n" },
   "CI tidak pernah berjalan": { "/runs?": "null\n" },
   "GitHub tidak menjawab soal CI": { "/runs?": null },
-  "tanpa peninjau": { "environments/production": "0\n" },
+  "Environment tanpa batas branch": { "environments/production": "\n" },
+  "branch lain juga boleh": { "environments/production": "branch:main,branch:development\n" },
+  "semua branch boleh": { "environments/production": "branch:*\n" },
+  "tag bernama main": { "environments/production": "tag:main\n" },
   "Environment tidak ada": { "environments/production": null },
-  "jawaban bukan angka": { "environments/production": "null\n" },
   "konfigurasi tidak ada": { "git show": null },
   "wrangler.json di commit itu": { "git ls-tree": "apps/api/wrangler.json\n" },
 };
@@ -361,7 +363,7 @@ test("pemasangan development: sakelar, pemeriksaan tujuan, migration, lalu aplik
   ]);
 });
 
-test("rilis production: diperiksa, disetujui, diperiksa lagi, titik pemulihan, migration, aplikasi", () => {
+test("rilis production: diperiksa, diperiksa lagi, titik pemulihan, migration, aplikasi", () => {
   assert.deepEqual(production.jobs.verify, [
     "    name: Periksa syarat rilis",
     PRODUCTION_GATE,

@@ -49,14 +49,16 @@ jobs:
     if: vars.DEPLOY_PRODUCTION == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Menunggu persetujuan di sini. Kredensial production baru terbuka sesudahnya.
+    # Tanpa Required reviewers, job ini langsung berjalan sesudah `verify`: menjalankan workflow dan
+    # mengetik konfirmasinya adalah izin rilisnya. Itu bukan persetujuan dari orang kedua.
     environment: production
     permissions:
       contents: read
       actions: read
     steps:
-      # Diperiksa lagi: persetujuan bisa datang lama sesudah `verify`, dan mengulang job ini saja tidak
-      # mengulang `verify`. Skripnya dari main, bukan dari commit yang dirilis.
+      # Diperiksa lagi sebelum database disentuh: rilis bisa lama mengantre sesudah `verify`, dan
+      # mengulang job ini saja tidak mengulang `verify`. Skripnya dari main, bukan dari commit yang
+      # dirilis.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
