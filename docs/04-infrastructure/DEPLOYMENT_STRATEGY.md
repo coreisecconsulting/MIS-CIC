@@ -39,7 +39,7 @@ Hanya lewat workflow **Rilis production** (`.github/workflows/deploy-production.
 5. Build, catat titik pemulihan D1, migration, pasang Worker, lalu smoke test yang memastikan `production` yang menjawab.
 6. Kembalikan `DEPLOY_PRODUCTION` menjadi `false`.
 
-Rilis production pertama tetap menunggu Phase R.
+Rilis production pertama tetap menunggu Phase R. Boleh tidaknya rilis dicatat di [PRODUCTION_READINESS](PRODUCTION_READINESS.md); langkah lengkap, login, dan penanganan gagalnya di [PRODUCTION_RUNBOOK](PRODUCTION_RUNBOOK.md).
 
 **Izin rilis, bukan persetujuan independen.** Pemilik proyek memutuskan pada 25 Desember 2026 untuk tidak memakai *Required reviewers*, karena pengembangnya satu orang. Menyalakan sakelar, memilih commit, dan mengetik konfirmasi adalah izin dari orang yang sama yang menulis atau menggabungkan kodenya; tidak ada orang kedua yang memeriksa. Akibatnya:
 
@@ -114,7 +114,7 @@ Sumber: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel
 
 GitHub Actions dipakai untuk pemeriksaan dan deploy, sehingga hanya ada satu pipeline. Workers Builds (3.000 menit per bulan di Free) menjadi alternatif. Kuota menit GitHub Actions untuk repository privat **unverified**.
 
-Deploy production dijalankan dengan tangan dan memakai GitHub Environment yang dibatasi ke `main`. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini. Pemisahan lingkungan di `wrangler.jsonc` dan kedua workflow diperiksa `scripts/deploy.test.mjs` di setiap CI. Job yang memegang kredensial dibandingkan baris demi baris di sana.
+Deploy production dijalankan dengan tangan dan memakai GitHub Environment yang dibatasi ke `main`. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini. Pemisahan lingkungan di `wrangler.jsonc` dan kedua workflow diperiksa `scripts/deploy.test.mjs` di setiap CI. Job yang memegang kredensial dibandingkan baris demi baris di sana. Setiap action dikunci ke commit penuh; Pull Request Dependabot yang menaikkannya akan ditolak test itu sampai daftarnya ikut diubah dengan sengaja.
 
 Worker Previews (100 per Worker di Free) bisa memberi URL per branch. Ini ditunda, karena URL-nya publik secara bawaan dan login Google butuh redirect URI terdaftar.
 
@@ -155,7 +155,7 @@ Selama kredensial belum diisi, halaman login menampilkan "Login Google belum dis
 
 1. Di [Google Cloud Console](https://console.cloud.google.com/auth/clients), buat project uji, lalu isi layar persetujuan. Scope cukup `openid`, `email`, dan `profile`.
 2. Buat OAuth client jenis **Web application**. Authorized redirect URI: `https://<alamat aplikasi>/auth/google/callback`.
-3. Dari folder `apps/api`, isi keduanya sebagai secret. Nilainya diketik di terminal, jangan dikirim lewat chat:
+3. Cara yang dianjurkan: isi keduanya sekaligus lewat dashboard, karena API menjawab 500 selama hanya satu yang terisi. Lewat terminal, dari folder `apps/api`, isi berurutan tanpa jeda. Nilainya diketik di terminal, jangan dikirim lewat chat:
 
 ```sh
 pnpm exec wrangler secret put GOOGLE_CLIENT_ID --env development

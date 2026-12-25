@@ -282,8 +282,9 @@ const CREDENTIALS = [
   "          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}",
   "          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
 ];
+const CHECKOUT = "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
 const CHECK_RELEASE = [
-  "      - uses: actions/checkout@v7",
+  CHECKOUT,
   "        with:",
   "          fetch-depth: 0",
   "      - run: node scripts/check-release.mjs",
@@ -297,8 +298,8 @@ const PRODUCTION_GATE =
   "    if: vars.DEPLOY_PRODUCTION == 'true' && github.ref == 'refs/heads/main'";
 const READ_ONLY = ["    permissions:", "      contents: read", "      actions: read"];
 const SETUP = [
-  "      - uses: pnpm/action-setup@v6",
-  "      - uses: actions/setup-node@v7",
+  "      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1",
+  "      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0",
   "        with:",
   "          node-version-file: .node-version",
 ];
@@ -341,6 +342,20 @@ test("hanya ada dua workflow, dengan pemicu, izin, dan job yang dikenal", () => 
   assert.deepEqual(Object.keys(production.jobs), ["verify", "deploy"]);
 });
 
+test("setiap action dikunci ke commit penuh beserta versinya, dan satu action hanya satu commit", () => {
+  const uses = ["ci.yml", "deploy-production.yml"].flatMap((file) =>
+    lines(readFileSync(new URL(file, WORKFLOWS), "utf8")).filter((line) => /\buses:/.test(line)),
+  );
+  assert.ok(uses.length > 0);
+  const pins = new Map();
+  for (const line of uses) {
+    const pin = line.match(/^ +- uses: ([\w./-]+)@([0-9a-f]{40} # v\d+\.\d+\.\d+)$/);
+    assert.ok(pin, line);
+    assert.equal(pins.get(pin[1]) ?? pin[2], pin[2], line);
+    pins.set(pin[1], pin[2]);
+  }
+});
+
 test("pemeriksaan biasa tidak menyentuh kredensial, Cloudflare, atau perintah yang ditoleransi gagal", () => {
   for (const name of ["rules", "static", "test"])
     assert.doesNotMatch(
@@ -360,7 +375,7 @@ test("pemasangan development: sakelar, pemeriksaan tujuan, migration, lalu aplik
     "    environment: development",
     "    concurrency: deploy-development",
     "    steps:",
-    "      - uses: actions/checkout@v7",
+    CHECKOUT,
     ...SETUP,
     "      - run: node scripts/check-target.mjs development",
     "      - run: pnpm install --frozen-lockfile",
@@ -397,7 +412,7 @@ test("rilis production: diperiksa, diperiksa lagi, titik pemulihan, migration, a
     ...READ_ONLY,
     "    steps:",
     ...CHECK_RELEASE,
-    "      - uses: actions/checkout@v7",
+    CHECKOUT,
     "        with:",
     "          ref: ${{ inputs.commit }}",
     ...SETUP,

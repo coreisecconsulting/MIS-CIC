@@ -8,7 +8,7 @@ Dokumen ini hanya mempersempit batas rilis di [IMPLEMENTATION_ROADMAP](IMPLEMENT
 
 ## 1. Isi MVP
 
-"Selesai di lokal" berarti sudah dibuat, diuji, dan digabung, tetapi **belum pernah berjalan di Cloudflare**. Sampai hari ini belum ada yang dipasang.
+"Selesai di lokal" berarti sudah dibuat, diuji, dan digabung, tetapi **belum dibuktikan di Cloudflare**. Aplikasinya terpasang di development sejak 25 Desember 2026; [pemeriksaan manualnya](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil) belum selesai.
 
 | # | Bagian | Kebutuhan | Tugas di roadmap | Keadaan |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Dokumen ini hanya mempersempit batas rilis di [IMPLEMENTATION_ROADMAP](IMPLEMENT
 | 4 | Konsultan | FR-CON-01, 02, 03 (status) | Phase 3 | Selesai di lokal; impor data sungguhan masih dilarang |
 | 5 | Pendaftaran member | FR-MEM-01, 02 | P4-11, P4-12, P4-13 | Belum |
 | 6 | Pengajuan konsultasi | FR-PRT-01 (pengajuan) | P4-14 | Belum |
-| 7 | Klien dan CRM | FR-CLI-01, FR-CRM-01 | P4-01–P4-09 | P4-01 sampai P4-03 selesai di lokal, P4-04 sampai P4-08 digabung, perbaikan terakhir P4-08 di PR #101, sisanya belum |
+| 7 | Klien dan CRM | FR-CLI-01, FR-CRM-01 | P4-01–P4-09 | P4-01 sampai P4-03 selesai di lokal, P4-04 sampai P4-08 digabung, P4-08 selesai dengan catatan (PR #101), sisanya belum |
 | 8 | Penugasan konsultan | FR-PRJ-01, 02 (minimal), FR-CLI-02 | Phase 6, sebagian | Belum; rencana rinci belum ada |
 | 9 | IBC dan Pre-Assessment dasar | FR-PRG-01, FR-ASG-01, 02 | Phase 7 | Belum; ketentuan pengiriman di 1A, rencana rinci belum ada |
 | 10 | Pemeriksaan QA, revisi, persetujuan | FR-QA-01, FR-ASG-03 (papan) | Phase 7 | Belum |
@@ -69,7 +69,7 @@ Penanda dihitung saat halaman dibuka. Tidak ada pemeriksaan berkala atau pekerja
 5. Klien hanya melihat progresnya sendiri dan hasil yang sudah lolos dan dibagikan.
 6. Setiap tindakan penting tercatat di Riwayat Aktivitas atas nama orang yang benar.
 7. Seluruh alur lulus uji pengguna di development dengan data fiktif, untuk setiap peran, di 375 dan 1280 px.
-8. Syarat Phase R terpenuhi: tidak ada temuan keamanan sedang atau lebih yang terbuka, pemulihan database berhasil dicoba, CPU dan kuota terukur di dalam paket gratis, dan dua Super Admin aktif.
+8. Syarat Phase R terpenuhi: tidak ada temuan keamanan sedang atau lebih yang terbuka, pemulihan database berhasil dicoba, CPU dan kuota terukur di dalam paket gratis, dan dua Super Admin aktif. TD-14 dan TD-15 (papan CRM) sudah diuji di staging, lalu diperbaiki atau diterima lagi secara tertulis untuk production.
 
 ## 3. Sesudah MVP
 

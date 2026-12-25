@@ -1,8 +1,8 @@
 # Daftar Periksa Deploy Development
 
-**Diperbarui:** 25 Desember 2026 · **Status:** kode siap dan domain sudah dikenal publik; **menunggu** pencocokan ID database, pemeriksaan DNS dan HTTPS di dashboard, serta aba-aba tertulis (Bagian H). Pemasangannya mengikuti [STAGING_RUNBOOK](STAGING_RUNBOOK.md).
+**Diperbarui:** 26 Desember 2026 · **Status:** **development sudah terpasang** 25 Desember 2026 lewat [STAGING_RUNBOOK](STAGING_RUNBOOK.md); pemeriksaan manualnya belum selesai ([hasil sejauh ini](DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil)). Bagian G dan H adalah catatan sebelum pemasangan.
 
-Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yaitu tempat uji coba di internet. Isinya data fiktif, bukan data orang sungguhan. Production tidak dibahas di sini. Alasan dan rancangannya ada di [DEPLOYMENT_STRATEGY](DEPLOYMENT_STRATEGY.md).
+Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yaitu tempat uji coba di internet. Isinya data fiktif, bukan data orang sungguhan. Production ada di [PRODUCTION_READINESS](PRODUCTION_READINESS.md) dan [PRODUCTION_RUNBOOK](PRODUCTION_RUNBOOK.md). Alasan dan rancangannya ada di [DEPLOYMENT_STRATEGY](DEPLOYMENT_STRATEGY.md).
 
 **Siapa mengerjakan apa**
 
@@ -26,9 +26,9 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 | 6 | ✅ Sakelar, Environment, alamat, dan secret GitHub diperiksa 25 Desember 2026 | 🟦 | B4, H |
 | 7 | ✅ Login Google disiapkan, menurut pemilik akun 25 Desember 2026 | 🟦 | B5 |
 | 8 | ✅ ID `core-isec-dev` dan `core-isec-prod` diterima 25 Desember 2026 dan ada di `wrangler.jsonc` | 🟦 | H |
-| 9 | Domain dikenal publik (✅ 25 Desember 2026), aba-aba tertulis, lalu pasang | 🟩 🟦 | [Runbook](STAGING_RUNBOOK.md) |
-| 10 | Pasang secret Google dan buat Super Admin pertama | 🟦 | Runbook 3 |
-| 11 | Jalankan [rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) | semua | E |
+| 9 | ✅ Terpasang 25 Desember 2026 atas aba-aba tertulis pemilik proyek | 🟩 🟦 | [Runbook](STAGING_RUNBOOK.md) |
+| 10 | ✅ Secret Google terisi (teruji); login berfungsi menurut pemilik proyek, 26 Desember 2026 | 🟦 | Runbook 3 |
+| 11 | **Belum selesai:** jalankan [rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) | semua | E |
 
 Langkah 3 sampai 7 tidak saling menunggu. Akun GitHub yang dipakai Claude bukan admin, dan Claude tidak punya akses ke dashboard Cloudflare atau Google.
 
@@ -165,6 +165,8 @@ Sumber: [batas D1](https://developers.cloudflare.com/d1/platform/limits/), [pene
 | Domain `coreisecconsulting.my.id` | Terkonfirmasi | DNS publik menjawab dua nameserver Cloudflare. Nama `dev` belum ada di DNS publik |
 | Zona dan sertifikat di Cloudflare | Menurut pemilik, aktif | Universal SSL mencakup `*.coreisecconsulting.my.id`, berlaku sampai 25 Maret 2027. *Advanced Certificate* yang masih *Pending* tidak menahan dan tidak perlu dibeli |
 | Catatan `dev` dan **Always Use HTTPS** di dashboard | Belum dikonfirmasi | B6 |
+| Alamat utama `coreisecconsulting.my.id` | Terkonfirmasi, perlu diperiksa pemilik | Menampilkan "Hello world" bawaan Worker Cloudflare di semua alamat, bukan aplikasi ini. Tidak menahan development selama tidak ada *route* yang mencakup `dev`. Harus dilepas sebelum rilis production |
+| Token GitHub untuk zona baru | Perlu dipastikan | Dipasang 23 Desember 2026, sebelum zona ini aktif (runbook syarat 9) |
 | `DEVELOPMENT_URL` | Terkonfirmasi benar | `https://dev.coreisecconsulting.my.id` |
 | Environment `development` | Terkonfirmasi | Hanya branch `development`; kedua secret ada |
 | ID database development dan production | Menurut pemilik, diterima 25 Desember 2026 | Keduanya di `wrangler.jsonc` dan dikunci di `scripts/deploy-config.mjs`; ID yang tertukar, sama, atau milik `cic_database` (`eab4423b-…`) ditolak. Belum dicocokkan dengan dashboard oleh Claude, karena tidak punya akses (runbook syarat 5) |

@@ -33,7 +33,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - run: node scripts/check-release.mjs
@@ -59,7 +59,7 @@ jobs:
       # Diperiksa lagi sebelum database disentuh: rilis bisa lama mengantre sesudah `verify`, dan
       # mengulang job ini saja tidak mengulang `verify`. Skripnya dari main, bukan dari commit yang
       # dirilis.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - run: node scripts/check-release.mjs
@@ -68,11 +68,11 @@ jobs:
           CONFIRMATION: ${{ inputs.confirmation }}
           GATE: ${{ vars.DEPLOY_PRODUCTION }}
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.commit }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
