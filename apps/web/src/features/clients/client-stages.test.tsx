@@ -221,6 +221,65 @@ describe("memindahkan tahap", () => {
     expect(writes()).toHaveLength(1);
   });
 
+  it("bentrok yang menghabiskan semua tujuan tetap dijelaskan", async () => {
+    let current = stages();
+    open({
+      "GET /api/v1/clients/k1/stages": () => ok(current),
+      "POST /api/v1/clients/k1/stage": () => {
+        // Misalnya klien baru saja diarsipkan orang lain.
+        current = stages({ version: 8, moves: [], history: [entry("h3"), entry("h2")] });
+        return denied(409, "STALE_VERSION", "Sudah diubah.");
+      },
+    });
+    await choose("initial_consultation");
+    await press();
+    await waitFor(() => expect(screen.queryByLabelText("Pindahkan ke")).toBeNull());
+    const section = screen.getByRole("region", { name: "Tahap klien" });
+    expect(within(section).getByRole("alert").textContent).toMatch(/sudah diubah orang lain/);
+    expect(screen.queryByText(/dipindahkan ke/)).toBeNull();
+  });
+
+  it.each(["GET /api/v1/clients/k1/stages", "GET /api/v1/clients/k1"])(
+    "gangguan sementara di %s tidak menghapus alasan yang sudah ditulis",
+    async (broken) => {
+      let fail = false;
+      const reply = () =>
+        fail
+          ? denied(500, "INTERNAL", "Gangguan.")
+          : ok(broken.endsWith("stages") ? stages() : detail("k1", "Usaha Satu"));
+      open({
+        [broken]: reply,
+        "POST /api/v1/clients/k1/stage": () => {
+          fail = true;
+          return denied(500, "INTERNAL", "Gagal menyimpan.");
+        },
+      });
+      await choose("lead_in");
+      await writeReason("Data belum lengkap");
+      await press();
+      const retry = await screen.findByRole("button", { name: /Coba lagi/ });
+      fail = false;
+      await userEvent.click(retry);
+      const reason = await screen.findByLabelText<HTMLTextAreaElement>("Alasan");
+      expect(reason.value).toBe("Data belum lengkap");
+      expect((screen.getByLabelText("Pindahkan ke") as HTMLSelectElement).value).toBe("lead_in");
+    },
+  );
+
+  it("berhasil sesudah pindah ke klien lain: disampaikan, tanpa menempel di klien itu", async () => {
+    const { reply, answer } = held();
+    const { router } = open({ "POST /api/v1/clients/k1/stage": reply });
+    await choose("initial_consultation");
+    await press();
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await act(() => router.navigate("/app/klien/k2"));
+    await screen.findByRole("heading", { name: "Usaha Dua" });
+    await answer(ok({ version: 4 }));
+    expect(await screen.findByText("Klien dipindahkan ke Konsultasi awal.")).toBeTruthy();
+    const section = screen.getByRole("region", { name: "Tahap klien" });
+    expect(within(section).queryByRole("status")).toBeNull();
+  });
+
   it("alasan yang ditolak server ditandai di isiannya", async () => {
     open({
       "POST /api/v1/clients/k1/stage": () =>

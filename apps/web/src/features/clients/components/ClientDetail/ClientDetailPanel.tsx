@@ -10,7 +10,7 @@ import { useCan } from "@/session/session";
 import { useClient } from "../../api";
 import { qualificationLabels, statusLabels } from "../../labels";
 import { ClientForm } from "../ClientForm";
-import { ClientStagesSection } from "../ClientStages";
+import { ClientStagesSection, EMPTY_DRAFT, type StageDraft } from "../ClientStages";
 import { FieldGroupSection } from "../FieldGroupSection";
 import { ClientActions } from "./ClientActions";
 
@@ -30,10 +30,13 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
   /** Bagian dari `key` formulir: memuat ulang selalu membuat formulir baru, juga bila versinya sama. */
   const [reloads, setReloads] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
+  const [stageDraft, setStageDraft] = useState<StageDraft>(EMPTY_DRAFT);
   // Gangguan sementara tidak membuang isian; penolakan akses membuangnya.
   const denied = isAccessError(client.error);
   useEffect(() => {
-    if (denied) setEditing(null);
+    if (!denied) return;
+    setEditing(null);
+    setStageDraft(EMPTY_DRAFT);
   }, [denied]);
 
   /** False bila gagal: formulirnya tetap terbuka, supaya isiannya tidak hilang. */
@@ -66,7 +69,15 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
             canArchive={can("clients.archive", "all")}
             onMessage={setMessage}
           />
-          <ClientStagesSection clientId={id} onStart={() => setMessage(null)} />
+          <ClientStagesSection
+            clientId={id}
+            draft={stageDraft}
+            onDraft={(change) => {
+              // Pesan lama di atas panel tidak berlaku lagi begitu ada perpindahan baru.
+              if ("message" in change) setMessage(null);
+              setStageDraft((current) => ({ ...current, ...change }));
+            }}
+          />
         </>
       )}
       {editing && !denied && (

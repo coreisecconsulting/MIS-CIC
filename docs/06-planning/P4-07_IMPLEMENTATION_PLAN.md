@@ -97,5 +97,5 @@ Tidak ada yang menahan bagian 1. Usulan berikut dipakai bila tidak ada keputusan
 | Risiko | Penanganan |
 |---|---|
 | Aturan di layar dan server berbeda | Layar hanya menampilkan `moves` dari server |
-| Penolakan trigger tampil sebagai galat 500 | Setiap pesan trigger punya terjemahan dan test |
+| Penolakan trigger tampil sebagai galat 500 | Pesan trigger yang bisa muncul punya terjemahan dan test. Penolakan tahap asal dan arsip tidak bisa sampai ke sana, karena penjaga versi membatalkannya lebih dulu |
 | Alasan memuat data keuangan | Diingatkan di isiannya; server tidak bisa mengenalinya (2B butir 9) |

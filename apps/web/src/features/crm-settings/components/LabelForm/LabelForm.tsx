@@ -5,7 +5,9 @@ import { Button } from "@/components/atoms/Button";
 import { SelectField, TextField } from "@/components/molecules/FormField";
 import { useToast } from "@/components/molecules/Toast";
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
+import { ApiError } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/form-errors";
+import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeCrmSettings } from "../../api";
 
@@ -18,7 +20,9 @@ type Props = { editing: Editing; columns: CrmSettings["columns"]; onClose: () =>
 export function LabelForm({ editing, columns, onClose }: Props) {
   const change = useChangeCrmSettings();
   const toast = useToast();
+  const isOpen = useIsOpen();
   const [problem, setProblem] = useState<string | null>(null);
+  const [isStale, setIsStale] = useState(false);
   const { kind, item } = editing;
   const savedColumn = editing.kind === "stage" ? editing.item.columnKey : null;
   const form = useForm({ defaultValues: { label: item.label, columnKey: savedColumn ?? "" } });
@@ -42,10 +46,15 @@ export function LabelForm({ editing, columns, onClose }: Props) {
       );
       if (!change.isCurrent()) return;
       toast("Perubahan disimpan.");
-      onClose();
+      // Formulir lain mungkin sudah dibuka menggantikan yang ini.
+      if (isOpen.current) onClose();
     } catch (error) {
       if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
-      else if (change.isCurrent()) setProblem(applyServerErrors(form, error));
+      else if (!change.isCurrent()) return;
+      else if (!isOpen.current)
+        toast(`Perubahan "${item.label}" belum pasti tersimpan. Periksa daftarnya.`);
+      else if (error instanceof ApiError && error.code === "STALE_VERSION") setIsStale(true);
+      else setProblem(applyServerErrors(form, error));
     }
   });
 
@@ -72,8 +81,14 @@ export function LabelForm({ editing, columns, onClose }: Props) {
             {problem}
           </p>
         )}
+        {isStale && (
+          <p role="alert" className="text-danger">
+            Belum disimpan: sudah diubah orang lain. Tutup, lalu buka lagi untuk melihat data
+            terbaru.
+          </p>
+        )}
         <DialogActions onClose={onClose}>
-          <Button type="submit" busy={change.isPending}>
+          <Button type="submit" busy={change.isPending} disabled={isStale}>
             Simpan
           </Button>
         </DialogActions>

@@ -175,6 +175,20 @@ describe("diubah orang lain tepat sebelum tersimpan", () => {
     ).run();
   });
 
+  it("nama yang sama dipakai kolom lain di saat bersamaan", async () => {
+    const rival = env.DB.prepare(
+      "UPDATE crm_board_columns SET label = 'Kolom Rebutan' WHERE key = 'consultation'",
+    );
+    const { after } = await loses(rival, "PATCH", "/crm/columns/new", {
+      version: (await column("new")).version,
+      label: "kolom rebutan",
+    });
+    expect(after.filter(([, label]) => /kolom rebutan/i.test(String(label)))).toHaveLength(1);
+    await env.DB.prepare(
+      "UPDATE crm_board_columns SET label = 'Konsultasi' WHERE key = 'consultation'",
+    ).run();
+  });
+
   it("urutan kolom", async () => {
     const { columns } = await load();
     const wanted = columns.toReversed().map(({ key, version }) => ({ key, version }));
@@ -193,6 +207,10 @@ describe("diubah orang lain tepat sebelum tersimpan", () => {
 describe("yang ditolak", () => {
   it.each([
     ["nama tahap lain, beda huruf besar", { label: " AKAD PROYEK " }, "label"],
+    ["nama tahap lain, spasi ganda", { label: "Akad  proyek" }, "label"],
+    ["nama tahap lain, spasi khusus", { label: "Akad\u00a0proyek" }, "label"],
+    ["nama tahap lain, huruf lebar", { label: "Ａkad proyek" }, "label"],
+    ["huruf kosong", { label: "\u3164\u3164" }, "label"],
     ["nama terlalu pendek", { label: "a" }, "label"],
     ["karakter tak terlihat", { label: "Ko\u200bpi" }, "label"],
     ["tanpa kolom", { columnKey: null }, "columnKey"],

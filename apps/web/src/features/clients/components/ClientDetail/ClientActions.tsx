@@ -3,9 +3,10 @@ import { useState } from "react";
 import { Button } from "@/components/atoms/Button";
 import { useToast } from "@/components/molecules/Toast";
 import { ConfirmDialog } from "@/components/organisms/Dialog";
+import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
-import { problemAfterLeaving, problemOf, useIsOpen } from "../../write-problems";
+import { problemAfterLeaving, problemOf } from "../../write-problems";
 
 type Props = {
   client: ClientDetail;

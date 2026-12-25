@@ -21,7 +21,9 @@ function assertManagesStages(actor: Actor): void {
   if (actor.permissions.get("crm-stages.manage") !== "all")
     throw new ForbiddenError("Anda tidak punya izin mengatur tahap klien.");
 }
-const fold = (label: string) => label.trim().toLowerCase();
+/** Yang tampak sama dianggap sama: beda huruf besar, spasi ganda, atau bentuk Unicode. */
+const fold = (label: string) =>
+  label.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("id");
 /** Dua nama yang sama membingungkan di saringan dan papan. */
 function assertUniqueLabel(label: string, others: readonly { label: string }[]): void {
   if (others.some((other) => fold(other.label) === fold(label)))

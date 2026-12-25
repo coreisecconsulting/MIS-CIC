@@ -242,6 +242,9 @@ describe("yang ditolak", () => {
     ["tahap yang tidak dikenal", { to: "stage-lost" }, "to"],
     ["alasan terlalu panjang", { reason: "x".repeat(501) }, "reason"],
     ["alasan berisi karakter kendali", { reason: "a\u0000b" }, "reason"],
+    ["alasan hanya karakter tak terlihat", { to: "lost", reason: "\u200b\u200d\u2060" }, "reason"],
+    ["alasan hanya huruf kosong", { to: "lost", reason: "\u3164\u3164" }, "reason"],
+    ["alasan dengan pembalik arah tulisan", { to: "lost", reason: "\u202eAlasan" }, "reason"],
     ["versi berupa teks", { version: "1" }, "version"],
   ])("%s dari luar", async (_, change, field) => {
     const { id } = await created("operations", basic());
@@ -378,7 +381,39 @@ describe("penjagaan lapis kedua", () => {
   );
 });
 
+it("alasan dengan baris baru dan emoji tersimpan apa adanya", async () => {
+  const { id } = await created("operations", basic());
+  const reason = "Baris satu\nBaris dua 👨‍👩‍👧";
+  expect((await move("operations", id, "lost", { reason })).status).toBe(200);
+  expect((await rowOf(id)).lost_reason).toBe(reason);
+});
+
 describe("melihat riwayat", () => {
+  it("urut menurut kejadiannya walau waktunya sama, dan paling banyak 100", async () => {
+    const { id } = await created("operations", basic());
+    for (let index = 0; index < 105; index += 1) {
+      const isForward = index % 2 === 0;
+      // Waktunya sengaja mundur: yang menentukan urutan adalah kejadiannya.
+      await env.DB.prepare(
+        `INSERT INTO client_stage_history (id, client_id, from_stage_id, to_stage_id, reason, changed_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(
+          `urut-${String(index).padStart(3, "0")}-${id}`,
+          id,
+          isForward ? "stage-lead-in" : "stage-qualification",
+          isForward ? "stage-qualification" : "stage-lead-in",
+          "Uji",
+          1000 - index,
+        )
+        .run();
+    }
+    const { history } = await stagesOf("operations", id);
+    expect(history.map((item) => item.id.slice(0, 8))).toEqual(
+      Array.from({ length: 100 }, (_, index) => `urut-${String(104 - index).padStart(3, "0")}`),
+    );
+  });
+
   it("izin melihat bercakupan own tidak membuka riwayat", async () => {
     const role = await customRole({ "clients.read": "own", "clients.notes.read": "all" });
     const { id } = await created("operations", basic());

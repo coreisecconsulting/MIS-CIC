@@ -5,16 +5,19 @@ import { SelectField, TextAreaField } from "@/components/molecules/FormField";
 import { useToast } from "@/components/molecules/Toast";
 import { ConfirmDialog } from "@/components/organisms/Dialog";
 import { ApiError } from "@/lib/api-client";
+import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
-import { problemAfterLeaving, problemOf, useIsOpen } from "../../write-problems";
+import { problemAfterLeaving, problemOf } from "../../write-problems";
+import { EMPTY_DRAFT, type StageDraft } from "./stage-draft";
 
 type Move = ClientStages["moves"][number];
 type Props = {
   clientId: string;
   /** Tujuan yang boleh menurut server, beserta versi klien saat dihitung. */
   stages: Pick<ClientStages, "version" | "moves">;
-  onMessage: (message: string | null) => void;
+  draft: StageDraft;
+  onDraft: (change: Partial<StageDraft>) => void;
 };
 
 const NOTES: Partial<Record<Move["kind"], string>> = {
@@ -31,21 +34,17 @@ const CONFIRMATIONS: Partial<Record<Move["kind"], string>> = {
 };
 
 /** Layar tidak tahu aturannya; semuanya dari `moves`, dan server memeriksanya lagi. */
-export function StageMover({ clientId, stages, onMessage }: Props) {
+export function StageMover({ clientId, stages, draft, onDraft }: Props) {
   const change = useChangeClient(clientId);
   const toast = useToast();
   const isOpen = useIsOpen();
-  const [to, setTo] = useState("");
-  const [reason, setReason] = useState("");
-  const [reasonProblem, setReasonProblem] = useState<string | undefined>();
-  const [problem, setProblem] = useState<string | null>(null);
+  const { to, reason, reasonProblem } = draft;
   const [isConfirming, setIsConfirming] = useState(false);
   // Tujuan yang tidak berlaku lagi sesudah data dimuat ulang dianggap belum dipilih.
   const move = stages.moves.find(({ key }) => key === to);
 
   async function send({ key, label, needsReason }: Move) {
-    onMessage(null);
-    setProblem(null);
+    onDraft({ message: null, problem: null });
     try {
       await change.mutateAsync({
         kind: "stage",
@@ -53,24 +52,22 @@ export function StageMover({ clientId, stages, onMessage }: Props) {
       });
       if (!change.isCurrent()) return;
       const done = `Klien dipindahkan ke ${label}.`;
-      if (!isOpen.current) return toast(done);
-      onMessage(done);
-      setTo("");
-      setReason("");
+      onDraft({ ...EMPTY_DRAFT, message: done });
+      if (!isOpen.current) toast(done);
     } catch (error) {
       if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
       else if (!change.isCurrent()) return;
       else if (!isOpen.current) toast(problemAfterLeaving(error));
       else if (error instanceof ApiError && error.fields.reason)
-        setReasonProblem(error.fields.reason);
-      else setProblem(problemOf(error));
+        onDraft({ reasonProblem: error.fields.reason });
+      else onDraft({ problem: problemOf(error) });
     }
     setIsConfirming(false);
   }
 
   function submit() {
-    if (!move) return setProblem("Pilih tahap tujuannya.");
-    if (move.needsReason && !reason.trim()) return setReasonProblem("Tulis alasannya.");
+    if (!move) return onDraft({ problem: "Pilih tahap tujuannya." });
+    if (move.needsReason && !reason.trim()) return onDraft({ reasonProblem: "Tulis alasannya." });
     if (CONFIRMATIONS[move.kind]) return setIsConfirming(true);
     return void send(move);
   }
@@ -96,11 +93,9 @@ export function StageMover({ clientId, stages, onMessage }: Props) {
             label: NOTES[kind] ? `${label} (${NOTES[kind]})` : label,
           })),
         ]}
-        onChange={(event) => {
-          setTo(event.target.value);
-          setProblem(null);
-          setReasonProblem(undefined);
-        }}
+        onChange={(event) =>
+          onDraft({ to: event.target.value, problem: null, reasonProblem: undefined })
+        }
       />
       {move?.needsReason && (
         <TextAreaField
@@ -109,16 +104,8 @@ export function StageMover({ clientId, stages, onMessage }: Props) {
           maxLength={500}
           value={reason}
           error={reasonProblem}
-          onChange={(event) => {
-            setReason(event.target.value);
-            setReasonProblem(undefined);
-          }}
+          onChange={(event) => onDraft({ reason: event.target.value, reasonProblem: undefined })}
         />
-      )}
-      {problem && (
-        <p role="alert" className="text-danger">
-          {problem}
-        </p>
       )}
       <Button type="submit" className="justify-self-start" busy={change.isPending}>
         Pindahkan
