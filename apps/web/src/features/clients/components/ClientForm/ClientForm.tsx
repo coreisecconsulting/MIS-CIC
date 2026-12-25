@@ -1,5 +1,5 @@
 import type { OptionSet, SimilarClient } from "@cic/contracts";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type FieldPath, useForm } from "react-hook-form";
 import { Button } from "@/components/atoms/Button";
 import { LoadingSkeleton } from "@/components/atoms/Skeleton";
@@ -48,6 +48,15 @@ export function ClientForm({ wasReset, onAdded, onClose }: Props) {
   const province = form.watch("province");
   const cities = useCities(province);
 
+  /** Penyimpanan tetap berjalan walau formulirnya sudah ditutup atau halamannya ditinggalkan. */
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
   const save = (confirmSamePhone: boolean) =>
     form.handleSubmit(async (values) => {
       setProblem(null);
@@ -59,14 +68,18 @@ export function ClientForm({ wasReset, onAdded, onClose }: Props) {
           confirmSamePhone,
         });
         if (!add.isCurrent()) return;
-        if (data.status === "same-phone") return setSimilar(data.matches);
-        onAdded({
-          id: data.id,
-          notice:
-            data.status === "created"
-              ? `Klien ditambahkan dengan kode ${data.code}.`
-              : `Klien ini sudah tersimpan sebelumnya dengan kode ${data.code}. Periksa datanya, karena perubahan terakhir Anda tidak ikut tersimpan.`,
-        });
+        if (data.status === "same-phone") {
+          // Jawabannya tentang nomor yang dikirim. Nomor yang diketik sesudahnya belum diperiksa.
+          if (form.getValues("ownerPhoneE164") === values.ownerPhoneE164) setSimilar(data.matches);
+          else setProblem("Belum disimpan, karena nomor WA diubah. Tekan Simpan lagi.");
+          return;
+        }
+        const notice =
+          data.status === "created"
+            ? `Klien ditambahkan dengan kode ${data.code}.`
+            : `Klien ini sudah tersimpan sebelumnya dengan kode ${data.code}. Periksa datanya, karena perubahan terakhir Anda tidak ikut tersimpan.`;
+        if (isOpen.current) onAdded({ id: data.id, notice });
+        else toast(notice);
       } catch (error) {
         // Formulirnya ikut dibuang saat akun berganti, jadi alasannya disampaikan lewat toast.
         if (isActorMismatch(error)) {
@@ -219,7 +232,10 @@ export function ClientForm({ wasReset, onAdded, onClose }: Props) {
             </FormSection>
           )}
           {similar.length > 0 && (
-            <div role="alert" className="rounded-control bg-accent-soft px-3 py-2 text-accent-ink">
+            <div
+              role="alert"
+              className="min-w-0 rounded-control bg-accent-soft px-3 py-2 text-accent-ink"
+            >
               <p>Belum disimpan: nomor WA ini sudah dipakai klien lain.</p>
               <ul className="my-1 list-disc pl-5">
                 {similar.map(({ code, businessName, isArchived }) => (

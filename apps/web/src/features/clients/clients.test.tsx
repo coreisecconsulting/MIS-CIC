@@ -221,6 +221,61 @@ describe("kiriman ulang dan nomor yang sama", () => {
   });
 });
 
+describe("keadaan berubah selagi penyimpanan berjalan", () => {
+  /** Jawaban simpan yang ditahan sampai `answer` dipanggil. */
+  function held() {
+    let finish: (response: Response) => void = () => {};
+    return {
+      reply: {
+        "POST /api/v1/clients": () => new Promise<Response>((resolve) => (finish = resolve)),
+      } as Replies,
+      answer: (data: unknown) => act(async () => finish(ok(data))),
+    };
+  }
+  const saved = { status: "created", id: "k1", code: "CIC-C-0001" };
+
+  it("peringatan untuk nomor lama tidak ditampilkan di nomor yang baru diketik", async () => {
+    const { reply, answer } = held();
+    await openForm(OPERATIONS, reply);
+    await fillRequired();
+    await press("Simpan");
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    await userEvent.clear(screen.getByLabelText("Nomor WA pemilik"));
+    await enter("Nomor WA pemilik", "+62 999 999 999");
+    await answer({
+      status: "same-phone",
+      matches: [{ code: "CIC-C-0001", businessName: "Usaha Lama", isArchived: false }],
+    });
+    expect(await screen.findByText(/nomor WA diubah. Tekan Simpan lagi/)).toBeTruthy();
+    expect(screen.queryByText(/Usaha Lama/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tetap simpan" })).toBeNull();
+  });
+
+  it("formulir sudah ditutup: hasilnya disampaikan tanpa memindahkan halaman", async () => {
+    const { reply, answer } = held();
+    const router = await openForm(OPERATIONS, reply);
+    await fillRequired();
+    await press("Simpan");
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    await press("Batal");
+    await answer(saved);
+    expect(await screen.findByText("Klien ditambahkan dengan kode CIC-C-0001.")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/app/klien");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("pesan berhasil tidak muncul lagi saat rinciannya dibuka ulang", async () => {
+    const router = await openForm();
+    await fillRequired();
+    await press("Simpan");
+    await screen.findByText("Klien ditambahkan dengan kode CIC-C-0001.");
+    await press("Tutup");
+    await act(() => router.navigate("/app/klien/k1"));
+    expect(await screen.findByText("Pemilik Contoh")).toBeTruthy();
+    expect(screen.queryByText(/Klien ditambahkan dengan kode/)).toBeNull();
+  });
+});
+
 describe("rincian klien", () => {
   it("menampilkan setiap kelompok yang dikirim; nol bukan kosong", async () => {
     openApp("/app/klien/k1", replies(OPERATIONS));
