@@ -35,7 +35,7 @@ Hanya lewat workflow **Rilis production** (`.github/workflows/deploy-production.
 1. Ubah `DEPLOY_PRODUCTION` di tingkat repository menjadi `true`.
 2. **Actions → Rilis production → Run workflow**, dari branch `main`. Isi commit lengkap (40 karakter) dan ketik `coreisecconsulting.my.id`.
 3. Workflow menolak bila salah satu syarat tidak terpenuhi: commit ada di `main` dan CI-nya di sana lulus; `wrangler.jsonc` di commit itu memisahkan kedua lingkungan; ID database production terisi; dan Environment `production` mewajibkan persetujuan.
-4. Pemilik proyek menyetujui di halaman job. Kredensial production baru terbuka sesudah ini.
+4. Pemilik proyek menyetujui di halaman job. Semua syarat diperiksa sekali lagi, lalu kredensial production baru terbuka. Untuk membatalkan rilis yang masih menunggu, **batalkan run-nya** di tab Actions; mengubah sakelar saja belum tentu cukup.
 5. Build, catat titik pemulihan D1, migration, pasang Worker, lalu smoke test yang memastikan `production` yang menjawab.
 6. Kembalikan `DEPLOY_PRODUCTION` menjadi `false`.
 
@@ -68,9 +68,9 @@ Rollback Worker bisa ditolak bila D1 yang terhubung sudah dihapus atau diubah di
 
 ### Memulihkan D1
 
-Dijalankan **pemilik akun Cloudflare**, bukan Claude dan bukan CI. D1 menyimpan riwayat otomatis (*Time Travel*) selama **7 hari** di paket Free. Titik yang lebih lama tidak bisa dipulihkan. Perintah di bawah selalu bekerja pada database sungguhan, dan dijalankan dari folder `apps/api` sesudah `pnpm exec wrangler login`.
+Dijalankan **pemilik akun Cloudflare**, bukan Claude dan bukan CI. D1 menyimpan riwayat otomatis (*Time Travel*) selama **7 hari** di paket Free. Titik yang lebih lama tidak bisa dipulihkan. Contohnya untuk development; untuk production, ganti `core-isec-dev` dengan `core-isec-prod` **dan** `--env development` dengan `--env production` di setiap perintah, lalu matikan `DEPLOY_PRODUCTION` juga. Perintah di bawah selalu bekerja pada database sungguhan, dan dijalankan dari folder `apps/api` sesudah `pnpm exec wrangler login`.
 
-1. **Hentikan perubahan.** Pastikan `DEPLOY_DEVELOPMENT` bernilai `false`, dan minta semua orang berhenti memakai aplikasi. Permintaan yang sedang berjalan akan dibatalkan.
+1. **Hentikan perubahan.** Pastikan `DEPLOY_STAGING` bernilai `false`, dan minta semua orang berhenti memakai aplikasi. Permintaan yang sedang berjalan akan dibatalkan.
 2. **Pastikan databasenya benar.** ID yang tampil harus sama dengan `env.development` di `wrangler.jsonc`, dan keterangan versinya `production`:
 
    ```sh
@@ -107,7 +107,7 @@ Sumber: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel
 
 GitHub Actions dipakai untuk pemeriksaan dan deploy, sehingga hanya ada satu pipeline. Workers Builds (3.000 menit per bulan di Free) menjadi alternatif. Kuota menit GitHub Actions untuk repository privat **unverified**.
 
-Deploy production memerlukan persetujuan di GitHub Environment. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini. Pemisahan lingkungan di `wrangler.jsonc` dan kedua workflow diperiksa `scripts/deploy.test.mjs` di setiap CI.
+Deploy production memerlukan persetujuan di GitHub Environment. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini. Pemisahan lingkungan di `wrangler.jsonc` dan kedua workflow diperiksa `scripts/deploy.test.mjs` di setiap CI. Job yang memegang kredensial dibandingkan baris demi baris di sana.
 
 Worker Previews (100 per Worker di Free) bisa memberi URL per branch. Ini ditunda, karena URL-nya publik secara bawaan dan login Google butuh redirect URI terdaftar.
 
@@ -138,7 +138,7 @@ Untuk deploy pertama, ikuti [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md), yan
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | ID akun Cloudflare |
 | Variable | `DEVELOPMENT_URL` | Alamat Worker development |
 
-5. Isi variable `DEPLOY_DEVELOPMENT` dengan `true` di tingkat **repository**, bukan Environment, karena dibaca sebelum job dimulai.
+5. Isi variable `DEPLOY_STAGING` dengan `true` di tingkat **repository**, bukan Environment, karena dibaca sebelum job dimulai.
 
 Setelah itu setiap push ke `development` yang lolos CI akan menerapkan migration, deploy, dan menjalankan smoke test. Jangan mengirim token lewat chat atau menyimpannya di repository.
 

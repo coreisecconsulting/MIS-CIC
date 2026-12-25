@@ -35,8 +35,9 @@
         {
           "binding": "DB",
           "database_name": "core-isec-dev",
-          // Harus sama dengan ID di dashboard: D1 → core-isec-dev. Bukan rahasia.
-          "database_id": "eab4423b-d3a7-4733-9b42-32cec2c36525",
+          // Menunggu ID dari dashboard: D1 → core-isec-dev. Bukan rahasia. Selama belum diisi,
+          // pemasangan development ditolak scripts/check-target.mjs.
+          "database_id": "BELUM_DIISI_DEVELOPMENT",
           "migrations_dir": "../../database/migrations"
         }
       ]
@@ -54,7 +55,7 @@
           "binding": "DB",
           "database_name": "core-isec-prod",
           // Menunggu ID dari pemilik akun. Selama belum diisi, rilis production ditolak.
-          "database_id": "BELUM_DIISI",
+          "database_id": "BELUM_DIISI_PRODUCTION",
           "migrations_dir": "../../database/migrations"
         }
       ]
