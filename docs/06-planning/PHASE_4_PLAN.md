@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, P4-05 digabung dengan tinjauan GO, P4-06 digabung dengan tinjauan GO, P4-07 digabung dengan tinjauan akhir GO, dan P4-08 selesai dibuat dan menunggu tinjauan (25 Desember 2026). Keputusan bisnis untuk P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, P4-05 digabung dengan tinjauan GO, P4-06 digabung dengan tinjauan GO, P4-07 digabung dengan tinjauan akhir GO, dan P4-08 digabung (PR #98 dan #100) dengan perbaikan terakhir di PR #101 yang sudah ditinjau dan belum digabung (25 Desember 2026). Keputusan bisnis untuk P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -388,14 +388,16 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `GET /crm/board`, paling banyak 50 kartu per kolom dengan jumlah sebenarnya.
 - **Frontend:** halaman CRM dengan `KanbanBoard`, empat `StatCard` (salah satunya Konversi Lead ke Akad, 2E), dan tombol **Maju** di kartu. Manajemen dan QA melihat papan tanpa tombol. Tidak memakai tarik-lepas, sesuai prototipe.
 - **Selesai bila:** kartu tidak memuat kontak bagi yang tidak berhak; papan kosong dan kolom lebih dari 50 tampil benar.
-- **Status:** dibuat, menunggu tinjauan. Endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 13.
+- **Status:** digabung (PR #98 dan #100). Perbaikan terakhirnya di PR #101, sudah ditinjau dan belum digabung. Endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 13.
 - **Yang perlu diketahui:**
   - **Baru dua dari empat angka utama yang tampil:** klien baru dan Konversi Lead ke Akad. "Belum di-follow up" dan "follow up terlambat" menyusul bersama P4-09, karena datanya belum ada dan angka yang tampil sekarang akan menyesatkan.
-  - "Klien baru" dihitung sejak Senin minggu ini, WIB (Q-42).
+  - "Klien baru minggu ini" mengikuti ketentuan di P4-15 (Q-42). Angkanya berbeda dari jumlah klien di tahap atau kolom Klien Baru.
   - Kartu tidak memuat kontak untuk peran mana pun. Nama pemilik dan WA tetap di rincian.
   - Tombol **Maju** hanya dari tahap 1 sampai 7, sesuai 2A. Pindah ke Pendampingan lanjutan, Selesai, dan yang butuh alasan dilakukan dari rincian.
   - **Pemakaian D1:** dengan 3.000 klien, sekali memuat papan membaca sekitar 3.500 sampai 9.800 baris; paling banyak bila semua klien pernah Akad. Papan tidak dimuat ulang berkala.
-  - Bila jawaban server tidak sampai, papan dimuat ulang dulu dan pengguna diberi tahu tahap kliennya sekarang. Tanpa itu, menekan Maju lagi bisa memindahkan klien dua tahap.
+  - Bila jawaban server tidak sampai, papan dimuat ulang dulu dan pengguna diberi tahu tahap kliennya sekarang. Bila perubahannya baru terlihat belakangan, pesannya ikut diganti. Peringatan itu bertahan saat kartu lain dimajukan, dan sesudah papan ditinggalkan pengguna disuruh memeriksa, bukan mengulang.
+  - **Batas yang diterima pemilik proyek (25 Desember 2026):** bila pengguna kembali ke papan sebelum jawabannya datang, kartunya belum membawa peringatan sampai jawaban itu tiba. Tahap yang tampil tetap yang sebenarnya.
+  - **Menunggu keputusan pemilik proyek:** bila kegagalannya tiba tepat saat papan sedang ditutup (sekitar 0,1 detik), pesannya ikut hilang bersama papan dan tidak ada pemberitahuan. Tidak ada perpindahan ganda, dan papan menampilkan tahap yang benar saat dibuka lagi. Tanpa itu, menekan Maju lagi bisa memindahkan klien dua tahap.
 - **Tergantung:** P4-02, P4-07. **Branch:** `feature/crm-board`.
 
 ### P4-09 Follow up · M
@@ -453,6 +455,12 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 
 - **Tujuan:** Tim Pusat langsung tahu yang perlu dikerjakan.
 - **Backend:** `GET /dashboard/summary`: klien baru, belum di-follow up, terlambat, member baru, corong per tahap, dan follow up milik pengguna yang jatuh tempo, sesuai izin masing-masing. **Frontend:** `StatCard` yang membuka daftar tersaring.
+- **Klien baru minggu ini (diputuskan 25 Desember 2026, Q-42):**
+  - Senin 00.00 WIB termasuk, sampai Senin berikutnya 00.00 WIB tidak termasuk, menurut `created_at`.
+  - Klien yang diarsipkan tidak dihitung. Klien yang sudah pindah ke tahap lain tetap dihitung.
+  - Memulihkan klien tidak mengubah tanggal dibuatnya.
+  - Dihitung di server, dan berbeda dari jumlah klien yang sedang di tahap Klien Baru. Beranda memakai hitungan yang sama dengan papan CRM (`startOfWeek` dan `NEW_SINCE`), bukan membuat yang kedua.
+  - Query-nya hanya memakai batas awal. Batas akhirnya selalu terpenuhi, karena `created_at` diisi jam server dan tidak bisa berada di masa depan. Bila kelak tanggal itu bisa diisi dari impor, batas akhirnya wajib ditambahkan.
 - **Tergantung:** P4-09, P4-13. **Branch:** `feature/dashboard-summary`.
 
 ### P4-16 Tinjauan akhir dan UAT · M
