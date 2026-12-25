@@ -35,12 +35,29 @@
         {
           "binding": "DB",
           "database_name": "core-isec-dev",
-          // Diisi setelah database dibuat. Lihat DEPLOYMENT_STRATEGY bagian 7.
+          // Harus sama dengan ID di dashboard: D1 → core-isec-dev. Bukan rahasia.
           "database_id": "eab4423b-d3a7-4733-9b42-32cec2c36525",
           "migrations_dir": "../../database/migrations"
         }
       ]
+    },
+    // Hanya dipasang lewat .github/workflows/deploy-production.yml, atas persetujuan pemilik proyek.
+    "production": {
+      "name": "core-isec-dashboard-prod",
+      "routes": [{ "pattern": "coreisecconsulting.my.id", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": { "APP_ENV": "production", "APP_VERSION": "dev" },
+      "observability": { "enabled": true },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "core-isec-prod",
+          // Menunggu ID dari pemilik akun. Selama belum diisi, rilis production ditolak.
+          "database_id": "BELUM_DIISI",
+          "migrations_dir": "../../database/migrations"
+        }
+      ]
     }
-    // Lingkungan production ditambahkan di Phase R.
   }
 }

@@ -6,7 +6,7 @@
 
 | Aspek | Local | Development | Production |
 |---|---|---|---|
-| Worker | `wrangler dev` dan Vite | `core-isec-dashboard-dev` | `core-isec-dashboard` |
+| Worker | `wrangler dev` dan Vite | `core-isec-dashboard-dev` | `core-isec-dashboard-prod` |
 | D1 | File lokal Wrangler | `core-isec-dev` | `core-isec-prod` |
 | Google dan Zoom | Adapter palsu | Project dan akun uji | Akun lembaga |
 | Email | Dicetak ke konsol | Dialihkan ke satu alamat | Asli |
@@ -28,14 +28,18 @@ flowchart LR
   S -->|gagal| R["Rollback"]
 ```
 
-Langkah rilis production:
+### Rilis production
 
-1. Build frontend dan API dari commit yang sama.
-2. Catat bookmark Time Travel D1.
-3. Terapkan migration yang kompatibel dengan versi lama.
-4. Deploy Worker.
-5. Smoke test: halaman utama, `/api/v1/health`, login, dan satu query baca.
-6. Beri tag versi dan catatan rilis.
+Hanya lewat workflow **Rilis production** (`.github/workflows/deploy-production.yml`), dijalankan pemilik proyek dengan tangan. Tidak ada push atau penggabungan yang memasang production. Workflow ini baru bisa dijalankan setelah berkasnya ada di `main`.
+
+1. Ubah `DEPLOY_PRODUCTION` di tingkat repository menjadi `true`.
+2. **Actions → Rilis production → Run workflow**, dari branch `main`. Isi commit lengkap (40 karakter) dan ketik `coreisecconsulting.my.id`.
+3. Workflow menolak bila salah satu syarat tidak terpenuhi: commit ada di `main` dan CI-nya di sana lulus; `wrangler.jsonc` di commit itu memisahkan kedua lingkungan; ID database production terisi; dan Environment `production` mewajibkan persetujuan.
+4. Pemilik proyek menyetujui di halaman job. Kredensial production baru terbuka sesudah ini.
+5. Build, catat titik pemulihan D1, migration, pasang Worker, lalu smoke test yang memastikan `production` yang menjawab.
+6. Kembalikan `DEPLOY_PRODUCTION` menjadi `false`.
+
+Rilis production pertama tetap menunggu Phase R.
 
 ## 3. Rollback dan pemulihan
 
@@ -60,7 +64,7 @@ Mengembalikan **aplikasi** dan memulihkan **database** adalah dua tindakan terpi
 
 Rollback Worker bisa ditolak bila D1 yang terhubung sudah dihapus atau diubah di antara kedua versi, dan kode lama bisa gagal bila bentuk datanya sudah berbeda. Karena itu migration selalu memakai pola expand lalu contract.
 
-**Deploy pertama.** Belum ada versi Worker sebelumnya, jadi rollback tidak tersedia. Titik database sebelum deploy adalah database kosong. Selama isinya hanya data fiktif, lebih sederhana menutup alamatnya (**Settings → Domains & Routes**, nonaktifkan `workers.dev`) lalu mengulang dengan database baru.
+**Deploy pertama.** Belum ada versi Worker sebelumnya, jadi rollback tidak tersedia. Titik database sebelum deploy adalah database kosong. Selama isinya hanya data fiktif, lebih sederhana menutup alamatnya (**Settings → Domains & Routes**, hapus alamatnya) lalu mengulang dengan database baru.
 
 ### Memulihkan D1
 
@@ -103,7 +107,7 @@ Sumber: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel
 
 GitHub Actions dipakai untuk pemeriksaan dan deploy, sehingga hanya ada satu pipeline. Workers Builds (3.000 menit per bulan di Free) menjadi alternatif. Kuota menit GitHub Actions untuk repository privat **unverified**.
 
-Deploy production memerlukan persetujuan di GitHub Environment. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini.
+Deploy production memerlukan persetujuan di GitHub Environment. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini. Pemisahan lingkungan di `wrangler.jsonc` dan kedua workflow diperiksa `scripts/deploy.test.mjs` di setiap CI.
 
 Worker Previews (100 per Worker di Free) bisa memberi URL per branch. Ini ditunda, karena URL-nya publik secara bawaan dan login Google butuh redirect URI terdaftar.
 

@@ -1,0 +1,81 @@
+name: Rilis production
+
+# Tidak pernah berjalan sendiri: hanya dijalankan pemilik proyek dari tab Actions, untuk satu commit di
+# main yang CI-nya sudah lulus. Syaratnya di scripts/check-release.mjs, langkahnya di
+# docs/04-infrastructure/DEPLOYMENT_STRATEGY.md bagian 2.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit di main yang dirilis (40 karakter)
+        required: true
+        type: string
+      confirmation:
+        description: Ketik alamat production untuk memastikan
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Periksa syarat rilis
+    # Sakelar dibaca dari variable tingkat repository, sebelum job dimulai.
+    if: vars.DEPLOY_PRODUCTION == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: node scripts/check-release.mjs
+        env:
+          COMMIT: ${{ inputs.commit }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GATE: ${{ vars.DEPLOY_PRODUCTION }}
+          GH_TOKEN: ${{ github.token }}
+
+  deploy:
+    name: Rilis ke production
+    needs: verify
+    if: vars.DEPLOY_PRODUCTION == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Menunggu persetujuan di sini. Kredensial production baru terbuka sesudahnya.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # Titik pemulihan sebelum migration. Rilis berhenti bila titiknya tidak bisa dicatat.
+      - name: Catat titik pemulihan D1
+        run: pnpm --filter @cic/api exec wrangler d1 time-travel info DB --env production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: pnpm --filter @cic/api exec wrangler d1 migrations apply DB --env production --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: pnpm --filter @cic/api exec wrangler deploy --env production --var "APP_VERSION:${COMMIT::7}"
+        env:
+          COMMIT: ${{ inputs.commit }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: pnpm smoke "$APP_URL" production
+        env:
+          APP_URL: ${{ vars.PRODUCTION_URL }}

@@ -1,5 +1,7 @@
-// Smoke test setelah deploy. Pemakaian: pnpm smoke https://alamat-aplikasi
+// Smoke test setelah deploy. Pemakaian: pnpm smoke https://alamat-aplikasi [lingkungan]
 const base = process.argv[2] ?? "http://localhost:8787";
+/** Bila disebut, aplikasi yang menjawab harus berasal dari lingkungan itu. */
+const expected = process.argv[3];
 
 const checks = [
   { path: "/", status: 200, includes: 'data-entry="landing"' },
@@ -12,15 +14,20 @@ const checks = [
   { path: "/robots.txt", status: 200, includes: "User-agent: *" },
 ];
 /** Development tidak boleh muncul di mesin pencari; halaman depan lingkungan lain harus bisa. */
-const isDevelopment = await fetch(new URL("/api/v1/health", base), {
+const environment = await fetch(new URL("/api/v1/health", base), {
   signal: AbortSignal.timeout(10_000),
 })
   .then((response) => response.json())
-  .then(({ data }) => data.environment === "development")
+  .then(({ data }) => data.environment)
   // Tidak ditebak: pemeriksaan kesehatan di atas ikut gagal dan menyebutkan masalahnya.
-  .catch(() => false);
+  .catch(() => undefined);
+const isDevelopment = environment === "development";
 
 let failed = 0;
+if (expected && environment !== expected) {
+  failed += 1;
+  console.log(`GAGAL lingkungan: ${environment ?? "tidak terbaca"}, seharusnya ${expected}`);
+}
 for (const check of checks) {
   let problem = "";
   try {
