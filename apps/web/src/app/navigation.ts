@@ -1,6 +1,7 @@
 import type { Permission, Scope } from "@cic/contracts";
 import {
   Activity,
+  Building2,
   History,
   House,
   ListChecks,
@@ -29,6 +30,13 @@ export const navigation: NavigationItem[] = [
     label: "Konsultan",
     icon: UsersRound,
     permission: "consultants.read",
+    scope: "all",
+  },
+  {
+    to: "/app/klien",
+    label: "Klien",
+    icon: Building2,
+    permission: "clients.read",
     scope: "all",
   },
   { to: "/app/pengguna", label: "Pengguna", icon: Users, permission: "users.manage" },

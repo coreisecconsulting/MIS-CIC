@@ -71,6 +71,7 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | `ConsultantTable`, `ConsultantDetail`, `ConsultantForm`, `AvailabilitySwitch`, `ProfilePhotoUpload` | consultants | 3 | `DataTable`, `DetailDrawer`, `DescriptionList`, `Switch`, `Avatar` |
 | `MemberTable`, `JoinMemberForm` | members | 4 | `DataTable`, fields |
 | `ClientForm`, `ClientDetailPanel`, `FieldGroupSection` | clients | 4, dibuat di P4-04 | `Dialog`, `FormField`, `DescriptionList` |
+| `ClientTable`, `ClientFilters` | clients | 4, dibuat di P4-05 | `DataTable`, `Toolbar`, `SearchInput`, `FilterSelect` |
 | `FollowUpForm`, `CrmBoard` | clients | 4 | `Dialog`, `KanbanBoard` |
 | `DelegationPanel` | client-access | 6 | `CheckboxGroup`, `ConfirmDialog` |
 | `ProjectCard`, `ProjectRoom`, `TaskBoard`, `MemberList` | projects | 6 | `Tabs`, `KanbanBoard`, `PeoplePicker` |

@@ -1,11 +1,13 @@
 import {
   type CreateClientRequest,
   clientDetailResponseSchema,
+  clientFilterOptionsResponseSchema,
   clientFormOptionsResponseSchema,
+  clientPageSchema,
   createClientResponseSchema,
 } from "@cic/contracts";
-import { useQuery } from "@tanstack/react-query";
-import { apiGet, apiSend } from "@/lib/api-client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSearch, apiSend } from "@/lib/api-client";
 import {
   PRIVATE_DATA,
   useAuthorizationKey,
@@ -14,6 +16,43 @@ import {
 } from "@/session/private-data";
 
 const CLIENTS = ["clients"];
+const LIST = [...CLIENTS, "list"];
+const FILTER_OPTIONS = [...CLIENTS, "filter-options"];
+
+/** `search` sama bentuknya dengan `clientSearchSchema`, sebagai teks seperti di alamat. */
+export function useClients(search: Record<string, string>) {
+  const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
+  return useQuery({
+    ...PRIVATE_DATA,
+    queryKey: [...LIST, authorization, search],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, (actorHeaders) =>
+        apiSearch("/clients/search", search, clientPageSchema, { headers: actorHeaders(), signal }),
+      ),
+    // Halaman sebelumnya tetap tampil selagi memuat, kecuali milik akun atau izin lain.
+    placeholderData: (previous, last) =>
+      last?.queryKey[LIST.length] === authorization ? previous : undefined,
+    enabled: authorization !== null,
+  });
+}
+
+/** Memuat nama Tim Pusat, jadi diperlakukan sebagai data pribadi. */
+export function useClientFilterOptions() {
+  const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
+  return useQuery({
+    ...PRIVATE_DATA,
+    staleTime: 60_000,
+    queryKey: [...FILTER_OPTIONS, authorization],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, () =>
+        apiGet("/clients/filter-options", clientFilterOptionsResponseSchema, { signal }),
+      ),
+    select: (response) => response.data,
+    enabled: authorization !== null,
+  });
+}
 
 export function useClient(id: string) {
   const authorization = useAuthorizationKey();
@@ -47,7 +86,13 @@ export function useClientFormOptions() {
 }
 
 export function useAddClient() {
+  const client = useQueryClient();
   return useGuardedWrite({
+    // Juga sesudah gagal: jawabannya bisa hilang di jalan padahal kliennya tersimpan.
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: LIST });
+      void client.invalidateQueries({ queryKey: FILTER_OPTIONS });
+    },
     send: (input: CreateClientRequest, headers) =>
       apiSend("POST", "/clients", input, createClientResponseSchema, headers),
   });

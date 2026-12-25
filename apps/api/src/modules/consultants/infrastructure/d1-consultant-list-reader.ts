@@ -1,9 +1,10 @@
-import type {
-  ConsultantExportQuery,
-  ConsultantFilterOption,
-  ConsultantListQuery,
-  ConsultantSummary,
-  Page,
+import {
+  type ConsultantExportQuery,
+  type ConsultantFilterOption,
+  type ConsultantListQuery,
+  type ConsultantSummary,
+  type Page,
+  phoneSearchDigits,
 } from "@cic/contracts";
 import type { ConsultantListReader } from "../application/ports";
 
@@ -32,12 +33,6 @@ export const SORTS: Record<Sort, { order: string; joins: Joined[] }> = {
   },
   "createdAt:desc": { order: "c.created_at DESC, c.id", joins: [] },
 };
-
-/** Nomor WA disimpan sebagai +62812…; orang mencarinya sebagai 0812…, 62812…, atau 812…. */
-function phoneDigits(q: string): string | null {
-  const compact = q.replace(/[\s\-.()]/g, "");
-  return /^\+?[0-9]{4,}$/.test(compact) ? compact.replace(/^(\+|0)/, "") : null;
-}
 
 export function joinSql(needed: ReadonlySet<Joined>): string {
   return JOIN_ORDER.filter((name) => needed.has(name))
@@ -74,7 +69,7 @@ export function filtersOf(query: ConsultantExportQuery, searchContacts: boolean)
     if (searchContacts) columns.push("u.email");
     const matches = columns.map((column) => `instr(lower(${column}), lower(?)) > 0`);
     args.push(...columns.map(() => query.q));
-    const digits = searchContacts ? phoneDigits(query.q) : null;
+    const digits = searchContacts ? phoneSearchDigits(query.q) : null;
     if (digits) {
       matches.push("instr(u.phone_e164, ?) > 0");
       args.push(digits);

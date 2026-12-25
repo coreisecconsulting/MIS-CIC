@@ -59,7 +59,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Publik | `GET /public/landing`, `GET /public/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
 | Konsultan | `POST /consultants`, `POST /consultants/link`, `GET /consultants/linkable-users?q=`, `GET /consultants/form-options`, `GET /consultants`, `GET /consultants/filter-options`, `GET /consultants/{id}` (bagian 11); `PATCH /consultants/{id}`, `POST /consultants/{id}/archive`, `POST /consultants/{id}/restore`, `POST /consultants/export`, `POST /consultants/import` |
 | Member | `GET /members`, `POST /members/{id}/disable` |
-| Klien | `GET, POST /clients`, `GET, PATCH, DELETE /clients/{id}`, `POST /clients/{id}/stage`, `GET, POST /clients/{id}/followups`, `GET, POST /clients/{id}/delegations`, `DELETE /delegations/{id}` |
+| Klien | `POST /clients`, `POST /clients/search`, `GET, PATCH, DELETE /clients/{id}`, `POST /clients/{id}/stage`, `GET, POST /clients/{id}/followups`, `GET, POST /clients/{id}/delegations`, `DELETE /delegations/{id}` |
 | Proyek | `GET, POST /projects`, `GET, PATCH /projects/{code}`, `POST /projects/{code}/close`, `GET, POST /projects/{code}/members`, `DELETE /projects/{code}/members/{id}`, `GET, POST /projects/{code}/tasks`, `PATCH /tasks/{id}` |
 | Penugasan | `GET, POST /assignments`, `GET /assignments/{id}`, `POST /assignments/{id}/transitions`, `POST /assignments/{id}/submissions`, `POST /submissions/{id}/lead-approval`, `POST /submissions/{id}/review` |
 | Hasil | `POST /clients/{id}/results`, `DELETE /results/{id}` |
@@ -147,12 +147,14 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - `GET /api/v1/me` mengirim `scopes`, cakupan terluas setiap izin pengguna itu sendiri, dan `ownPermissions`, izin yang juga diberikan dengan cakupan `own`. Keduanya hanya untuk tampilan.
 - Scope `own` (Konsultan): rincian dijawab 404; membuat, menautkan, dan daftar akun dijawab 403. Profil sendiri lewat alamat di atas.
 
-## 12. Klien (P4-04)
+## 12. Klien (P4-04 dan P4-05)
 
 | Endpoint | Izin (scope `all`) | Jawaban |
 |---|---|---|
 | `POST /api/v1/clients` | `clients.manage`, ditambah izin melihat dan mengubah kelompok data setiap isian yang dikirim | 201 `created`, atau 200 `existing` atau `same-phone` |
 | `GET /api/v1/clients/form-options` | `clients.manage`, `clients.read`, dan `clients.identity.read`, sama dengan syarat membuat klien | Pilihan aktif hanya untuk isian yang boleh diisi pengguna itu, sumber, dan nama Tim Pusat yang aktif |
+| `POST /api/v1/clients/search` | `clients.read` | Halaman daftar, ditambah `stageCounts`. `ownerName` hanya ada untuk pemegang `clients.identity.read` |
+| `GET /api/v1/clients/filter-options` | `clients.read` | Tahap, bidang, dan sumber yang aktif, serta nama yang sekarang menjadi PIC |
 | `GET /api/v1/clients/{id}` | `clients.read` | `{ id, version, groups }`. Kelompok yang tidak boleh dilihat **tidak ada**, bukan kosong |
 
 - `POST` wajib membawa `X-Expected-Actor` dan `requestId` (UUID, dibuat sekali per formulir). Kiriman ulang dari pengguna yang sama menjawab `{ status: "existing", id, code }` dan tidak mengubah apa pun, walau isinya berbeda.
@@ -160,3 +162,5 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - Menyebut kolom di luar haknya, juga bila isinya `null`: 403. Kolom yang tidak dikenal, termasuk pembuat, kode, dan tahap: 400.
 - Pilihan harus aktif dan dari kelompok yang benar; PIC harus akun Tim Pusat yang aktif. Keduanya diperiksa lagi di dalam batch penyimpanan.
 - Nomor, klien, riwayat pertama, dan audit `client.created` tersimpan dalam satu batch. Audit hanya memuat nama kolom yang diisi. Membuka rincian tidak dicatat (Q-38).
+- `POST /clients/search` hanya membaca. Dipakai POST supaya `q` tidak ada di alamat; tetap wajib membawa `X-Expected-Actor`. Isi: `page`, `pageSize`, `q`, `stage`, `status`, `qualification`, `sector`, `source`, `province`, `pic`, `archive` (`active`, `archived`), dan `sort` (`createdAt:desc`, `createdAt:asc`, `name:asc`, `name:desc`, `stage:asc`). Kolom atau urutan lain, misalnya kontak dan keuangan: 400.
+- `q` dicari di nama usaha dan kode; nama pemilik dan WA hanya untuk pemegang `clients.identity.read` dengan scope `all`. `meta.total` dan `stageCounts` dihitung dari pencarian yang sama. `stageCounts` mengabaikan saringan `stage`.

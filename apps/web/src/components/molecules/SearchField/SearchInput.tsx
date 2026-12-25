@@ -18,6 +18,8 @@ export function SearchInput({ label, value, onChange }: SearchProps) {
   return (
     <Input
       type="search"
+      // Kata pencarian bisa berupa nama orang; peramban tidak perlu mengingatnya.
+      autoComplete="off"
       aria-label={label}
       placeholder={label}
       value={text}

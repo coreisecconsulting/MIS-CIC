@@ -5,9 +5,14 @@ import { D1AuditLogReader } from "./modules/audit/infrastructure/d1-audit-log-re
 import type { AuditServices } from "./modules/audit/presentation/audit.routes";
 import { createCreateClient } from "./modules/clients/application/create-client";
 import {
+  createListClientFilterOptions,
+  createSearchClients,
+} from "./modules/clients/application/list-clients";
+import {
   createGetClient,
   createListClientFormOptions,
 } from "./modules/clients/application/read-client";
+import { D1ClientListReader } from "./modules/clients/infrastructure/d1-client-list-reader";
 import { D1ClientReader } from "./modules/clients/infrastructure/d1-client-reader";
 import { D1ClientWriter } from "./modules/clients/infrastructure/d1-client-writer";
 import { requestEntryId } from "./modules/clients/infrastructure/request-entry-id";
@@ -152,7 +157,10 @@ export function auditServices(env: Env): AuditServices {
 
 export function clientServices(env: Env): ClientServices {
   const reader = new D1ClientReader(env.DB);
+  const list = new D1ClientListReader(env.DB);
   return {
+    searchClients: createSearchClients({ list }),
+    listFilterOptions: createListClientFilterOptions({ list }),
     createClient: createCreateClient({
       clients: new D1ClientWriter(env.DB),
       newId: uuidV7,

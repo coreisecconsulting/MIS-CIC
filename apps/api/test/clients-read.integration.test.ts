@@ -7,10 +7,10 @@ import {
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clientStageHistory, clients } from "../src/modules/clients/infrastructure/clients.schema";
-import { hashToken } from "../src/modules/identity/application/tokens";
 import {
   basic,
   created,
+  customRole,
   FULL,
   prepareClients,
   ROLES,
@@ -18,7 +18,6 @@ import {
   read,
   request,
 } from "./client-api";
-import { addUser } from "./fixtures";
 
 beforeEach(prepareClients);
 
@@ -160,27 +159,6 @@ it("Riwayat Aktivitas menyebut kolom yang diisi, tanpa isinya", async () => {
 });
 
 describe("izin yang tidak lengkap", () => {
-  /** Peran buatan: hanya memuat izin yang disebut, dengan cakupannya. */
-  async function customRole(grants: Record<string, "all" | "own">) {
-    const id = crypto.randomUUID();
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO roles (id, key, name, is_central, created_at) VALUES (?, ?, 'Uji', 1, 0)",
-      ).bind(id, id),
-      ...Object.entries(grants).map(([permission, scope]) =>
-        env.DB.prepare(
-          "INSERT INTO role_permissions (role_id, permission_key, scope) VALUES (?, ?, ?)",
-        ).bind(id, permission, scope),
-      ),
-    ]);
-    await addUser({ id, roles: [id] });
-    await env.DB.prepare(
-      "INSERT INTO sessions (id_hash, user_id, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?)",
-    )
-      .bind(await hashToken(`sesi-${id}`), id, Date.now(), Date.now(), Date.now() + 3_600_000)
-      .run();
-    return id as Role;
-  }
   const FULL_WRITE = {
     "clients.read": "all",
     "clients.identity.read": "all",
