@@ -132,6 +132,74 @@ describe("jawaban simpan tidak sampai", () => {
       await screen.findByRole("button", { name: "Majukan Kopi Satu ke Follow up" }),
     ).toBeTruthy();
   });
+
+  it("tersimpan belakangan, diulang, lalu pergi: disuruh memeriksa, bukan mengulang", async () => {
+    let reply: () => Response | Promise<Response> = lost;
+    const { router } = open({ "POST /api/v1/clients/k1/stage": () => reply() });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText(/Sepertinya belum tersimpan/);
+    const second = held();
+    reply = second.reply;
+    await userEvent.click(await advance("Kopi Satu"));
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    await act(() => router.navigate("/app"));
+    await screen.findByRole("heading", { name: /Selamat datang/ });
+    await second.answer(denied(409, "STALE_VERSION", "Sudah diubah."));
+    expect(await screen.findByText(/sudah berubah\. Periksa datanya dulu/)).toBeTruthy();
+    expect(screen.queryByText(/belum disimpan|ulangi/)).toBeNull();
+  });
+
+  it("tersimpan belakangan saat kartu lain dimajukan: peringatannya tetap ada", async () => {
+    let current = START;
+    open({
+      "GET /api/v1/crm/board": () => ok(current),
+      "POST /api/v1/clients/k1/stage": lost,
+      "POST /api/v1/clients/k2/stage": () => {
+        current = MOVED;
+        return ok({ version: 4 });
+      },
+    });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText(/Sepertinya belum tersimpan/);
+    await userEvent.click(await advance("Toko Dua"));
+    await screen.findByText("Toko Dua dipindahkan ke Kualifikasi.");
+    expect(await screen.findByText(/sekarang di tahap Kualifikasi/)).toBeTruthy();
+  });
+
+  it("dua kartu sama-sama belum pasti: keduanya diperingatkan", async () => {
+    open({ "POST /api/v1/clients/k1/stage": lost, "POST /api/v1/clients/k2/stage": lost });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText(/Sepertinya belum tersimpan/);
+    await userEvent.click(await advance("Toko Dua"));
+    await waitFor(() => expect(screen.getAllByText(/Sepertinya belum tersimpan/)).toHaveLength(2));
+  });
+
+  it("tersimpan belakangan, lalu rinciannya ditutup: papannya menyusul", async () => {
+    let current = START;
+    open({ "GET /api/v1/crm/board": () => ok(current), "POST /api/v1/clients/k1/stage": lost });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText(/Sepertinya belum tersimpan/);
+    await userEvent.click(screen.getByRole("link", { name: "Kopi Satu" }));
+    current = MOVED;
+    await userEvent.click(await screen.findByRole("button", { name: "Tutup" }));
+    expect(await screen.findByText(/sekarang di tahap Kualifikasi/)).toBeTruthy();
+  });
+
+  it("kartunya hilang dulu, lalu kembali di tahap baru: tahapnya disebut", async () => {
+    let current = START;
+    const { client } = open({
+      "GET /api/v1/crm/board": () => ok(current),
+      "POST /api/v1/clients/k1/stage": () => {
+        current = board({ "Klien Baru": { cards: [card("k2", "Toko Dua")] } });
+        return lost();
+      },
+    });
+    await userEvent.click(await advance("Kopi Satu"));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Kopi Satu" })).toBeNull());
+    current = MOVED;
+    await refresh(client);
+    expect(await screen.findByText(/sekarang di tahap Kualifikasi/)).toBeTruthy();
+  });
 });
 
 describe("pesan lama", () => {

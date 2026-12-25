@@ -1,6 +1,5 @@
 import type { CrmBoard, CrmCard } from "@cic/contracts";
-import { ApiError } from "@/lib/api-client";
-import { isUnknownResult, problemOf } from "./write-problems";
+import { isStale, isUnknownResult, problemOf } from "./write-problems";
 
 /** Kegagalan tombol Maju, beserta keadaan kartunya saat pesannya dibuat. */
 export type BoardProblem = {
@@ -14,7 +13,9 @@ export type BoardProblem = {
 export const findCard = (board: CrmBoard | undefined, id: string): CrmCard | undefined =>
   board?.columns.flatMap(({ cards }) => cards).find((card) => card.id === id);
 
-const isStale = (error: unknown) => error instanceof ApiError && error.code === "STALE_VERSION";
+/** Tahapnya mungkin sudah berpindah, jadi peringatannya tidak dihapus oleh tindakan di kartu lain. */
+export const mayHaveMoved = ({ error }: BoardProblem): boolean =>
+  isUnknownResult(error) || isStale(error);
 
 /**
  * Maju selalu satu langkah dari keadaan terbaru. Bila kliennya ternyata sudah berpindah, menekannya
@@ -55,6 +56,6 @@ export function settleProblem(
   if (!board) return problem;
   const now = findCard(board, card.id)?.version ?? "gone";
   if (now === seen) return problem;
-  const mayBeLate = seen === card.version && isUnknownResult(error);
+  const mayBeLate = (seen === card.version || seen === "gone") && isUnknownResult(error);
   return seen === "unread" || mayBeLate ? boardProblemOf(card, error, board) : null;
 }

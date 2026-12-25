@@ -262,6 +262,34 @@ describe("angka utama", () => {
     expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek + 1);
     expect((await rowOf(id)).archived_at).toBeNull();
   });
+
+  it("klien baru tetap dihitung sesudah pindah tahap, dan sesudah dipulihkan", async () => {
+    const { figures: before } = await board("qa");
+    await clientAt("agreement");
+    await clientAt("lost");
+    const { id } = await created("operations", basic());
+    const { created_at: createdAt } = await rowOf(id);
+    await setArchived("operations", id, "archive");
+    expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek + 2);
+    expect((await setArchived("operations", id, "restore", 2)).status).toBe(200);
+    expect((await rowOf(id)).created_at).toBe(createdAt);
+    expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek + 3);
+  });
+
+  it("klien minggu lalu yang dipulihkan minggu ini tidak menjadi klien baru", async () => {
+    const template = await created("operations", basic());
+    const { figures: before } = await board("qa");
+    const at = startOfWeek(Date.now()) - 1;
+    await env.DB.prepare(
+      `INSERT INTO clients (id, code, business_name, owner_name, owner_phone_e164, created_by, created_at, updated_at)
+       SELECT 'pulih-lama', 'CIC-C-70003', 'Lama', 'Pemilik Uji', '+6200099999998', created_by, ?, ? FROM clients WHERE id = ?`,
+    )
+      .bind(at, at, template.id)
+      .run();
+    expect((await setArchived("operations", "pulih-lama", "archive")).status).toBe(200);
+    expect((await setArchived("operations", "pulih-lama", "restore", 2)).status).toBe(200);
+    expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek);
+  });
 });
 
 it("yang ditambahkan tepat Senin 00.00 WIB ikut dihitung, sesaat sebelumnya tidak", async () => {
