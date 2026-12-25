@@ -103,6 +103,10 @@ export function isWritable(actor: Actor, field: string): boolean {
   );
 }
 
+/** Tanpa hak atas tiga isian wajib, tidak ada klien yang bisa dibuat. */
+export const assertCreatesClients = (actor: Actor): void =>
+  assertWritable(actor, ["businessName", "ownerName", "ownerPhoneE164"]);
+
 /** Kolom di luar haknya ditolak, bukan diabaikan. */
 export function assertWritable(actor: Actor, fields: readonly string[]): void {
   if (!fields.every((field) => isWritable(actor, field)))

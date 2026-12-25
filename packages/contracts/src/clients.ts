@@ -4,24 +4,40 @@ import { phoneE164Schema } from "./phone";
 
 const optionId = z.string().min(1).max(100).nullable();
 const count = z.number().int("Isi bilangan bulat.").min(0).max(100_000).nullable();
-const optionalText = (max: number) =>
+/** Karakter kendali dan karakter tak terlihat, termasuk pembalik arah tulisan. */
+const HIDDEN = /[\p{Cc}\p{Cf}]/u;
+/** Sama, tetapi baris baru dan tab boleh. */
+const HIDDEN_IN_PARAGRAPH = /[^\P{Cc}\n\r\t]/u;
+const HIDDEN_MESSAGE = "Ada karakter yang tidak terlihat. Ketik ulang isiannya.";
+const optionalText = (max: number, hidden: RegExp) =>
   z
     .string()
     .trim()
     .max(max, `Maksimal ${max} huruf.`)
+    .refine((value) => !hidden.test(value), HIDDEN_MESSAGE)
     .transform((value) => value || null)
     .nullable();
 
 /** Hanya tiga isian ini yang wajib saat menambah klien (PHASE_4_PLAN 2E). */
 const requiredFields = {
-  businessName: z.string().trim().min(2, "Isi nama usaha.").max(160, "Maksimal 160 huruf."),
-  ownerName: z.string().trim().min(2, "Isi nama pemilik.").max(120, "Maksimal 120 huruf."),
+  businessName: z
+    .string()
+    .trim()
+    .min(2, "Isi nama usaha.")
+    .max(160, "Maksimal 160 huruf.")
+    .refine((value) => !HIDDEN.test(value), HIDDEN_MESSAGE),
+  ownerName: z
+    .string()
+    .trim()
+    .min(2, "Isi nama pemilik.")
+    .max(120, "Maksimal 120 huruf.")
+    .refine((value) => !HIDDEN.test(value), HIDDEN_MESSAGE),
   ownerPhoneE164: phoneE164Schema,
 };
 
 /** Dilengkapi bertahap. Siapa yang boleh mengisi apa diperiksa server per kelompok data. */
 const gradualFields = {
-  ownerPosition: optionalText(120),
+  ownerPosition: optionalText(120, HIDDEN),
   sectorOptionId: optionId,
   ownershipOptionId: optionId,
   legalFormOptionId: optionId,
@@ -37,7 +53,7 @@ const gradualFields = {
   dailyManagerOptionId: optionId,
   revenueRangeOptionId: optionId,
   capitalSourceOptionId: optionId,
-  businessModel: optionalText(2000),
+  businessModel: optionalText(2000, HIDDEN_IN_PARAGRAPH),
   operatingPhaseOptionId: optionId,
   qualification: z.enum(["qualified", "not_qualified", "needs_data"]),
   intakeSourceId: optionId,
@@ -56,7 +72,7 @@ export type CreateClient = z.infer<typeof createClientSchema>;
 
 export const createClientRequestSchema = createClientSchema.extend({
   /** Dibuat sekali saat formulir dibuka. Kiriman ulang dengan ID yang sama tidak membuat klien baru. */
-  requestId: z.uuid(),
+  requestId: z.uuid().toLowerCase(),
   /** Pengguna sudah melihat klien lain yang memakai nomor WA ini, dan tetap ingin menyimpan. */
   confirmSamePhone: z.boolean().optional(),
 });

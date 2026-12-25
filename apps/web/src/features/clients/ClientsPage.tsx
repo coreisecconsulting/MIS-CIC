@@ -60,7 +60,10 @@ function ClientsScreen() {
           key={`${authorization} ${id}`}
           id={id}
           notice={added?.id === id ? added.notice : null}
-          onClose={() => navigate("/app/klien")}
+          onClose={() => {
+            setAdded(null);
+            navigate("/app/klien");
+          }}
         />
       )}
     </>
