@@ -7,9 +7,13 @@ import { denied, meData, openApp, type Replies, signedIn } from "../../../test/r
 const MARKETING = ["clients.read", "clients.identity.read", "clients.manage"];
 const OPERATIONS = [
   ...MARKETING,
+  "clients.staffing.read",
   "clients.staffing.manage",
+  "clients.operations.read",
   "clients.operations.manage",
+  "clients.financial.read",
   "clients.financial.manage",
+  "clients.performance.read",
   "clients.performance.manage",
 ];
 
@@ -24,7 +28,7 @@ const full = {
       ownership: null,
       legalForm: named("l1", "CV"),
       businessAge: null,
-      city: named("3201", "Kabupaten Bogor, Jawa Barat"),
+      city: { ...named("3201", "Kabupaten Bogor, Jawa Barat"), provinceCode: "32" },
       employeeCount: 12,
       branchCount: 0,
     },
@@ -63,6 +67,11 @@ const replies = (permissions: string[], extra: Replies = {}): Replies => ({
   ...signedIn(...permissions),
   "GET /api/v1/clients/form-options": () => ok(formOptions),
   "GET /api/v1/clients/k1": () => ok(full),
+  // Daftar kosong di belakang formulir dan panel; daftarnya sendiri diuji di client-list.test.tsx.
+  "GET /api/v1/clients/filter-options": () =>
+    ok({ stages: [], sectors: [], sources: [], pics: [] }),
+  "POST /api/v1/clients/search": () =>
+    Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 }, stageCounts: [] }),
   "GET /api/v1/regions/provinces": () => ok([{ code: "32", name: "Jawa Barat" }]),
   "GET /api/v1/regions/cities": () =>
     ok([{ code: "3201", provinceCode: "32", name: "Kabupaten Bogor" }]),
@@ -72,7 +81,7 @@ const replies = (permissions: string[], extra: Replies = {}): Replies => ({
 const posts = () =>
   vi
     .mocked(fetch)
-    .mock.calls.filter(([, init]) => init?.method === "POST")
+    .mock.calls.filter(([url, init]) => init?.method === "POST" && url === "/api/v1/clients")
     .map(([, init]) => JSON.parse(String(init?.body)));
 
 async function enter(label: string, text: string) {
@@ -126,7 +135,10 @@ describe("menambah klien", () => {
   it("angka dan pilihan terkirim dengan bentuk yang diminta server", async () => {
     await openForm();
     await fillRequired();
-    await userEvent.selectOptions(screen.getByLabelText("Bidang usaha"), "s1");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Bidang usaha", { selector: "dialog *" }),
+      "s1",
+    );
     await enter("Jumlah karyawan", "12");
     await userEvent.selectOptions(screen.getByLabelText("Omzet per bulan"), "r1");
     await press("Simpan");
@@ -153,7 +165,7 @@ describe("menambah klien", () => {
 
   it("Marketing tidak melihat isian SDM, operasional, keuangan, dan kinerja", async () => {
     await openForm(MARKETING);
-    expect(screen.getByLabelText("Bidang usaha")).toBeTruthy();
+    expect(screen.getByLabelText("Bidang usaha", { selector: "dialog *" })).toBeTruthy();
     for (const label of [
       "Skema imbalan karyawan",
       "Pengelola harian",

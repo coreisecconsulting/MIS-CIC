@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { listQuerySchema, pageSchema } from "./list";
 import { optionSetSchema } from "./master-data";
 import { phoneE164Schema } from "./phone";
 
+const qualificationSchema = z.enum(["qualified", "not_qualified", "needs_data"]);
+const clientStatusSchema = z.enum(["prospect", "client", "active", "completed", "lost"]);
 const optionId = z.string().min(1).max(100).nullable();
 const count = z.number().int("Isi bilangan bulat.").min(0).max(100_000).nullable();
 /** Karakter kendali dan karakter tak terlihat, termasuk pembalik arah tulisan. */
@@ -55,7 +58,7 @@ const gradualFields = {
   capitalSourceOptionId: optionId,
   businessModel: optionalText(2000, HIDDEN_IN_PARAGRAPH),
   operatingPhaseOptionId: optionId,
-  qualification: z.enum(["qualified", "not_qualified", "needs_data"]),
+  qualification: qualificationSchema,
   intakeSourceId: optionId,
   picUserId: z.string().min(1).max(64).nullable(),
 };
@@ -69,6 +72,25 @@ export const createClientSchema = z.strictObject({
   ...z.object(gradualFields).partial().shape,
 });
 export type CreateClient = z.infer<typeof createClientSchema>;
+
+const version = z.number().int().min(1);
+export const clientVersionSchema = z.strictObject({ version });
+export type ClientVersion = z.infer<typeof clientVersionSchema>;
+export const clientVersionResponseSchema = z.object({ data: clientVersionSchema });
+
+/**
+ * Hanya isian yang diubah. Yang tidak disebut tidak disentuh; `null` mengosongkan isian yang tidak
+ * wajib. Kode, tahap, pembuat, waktu, dan arsip ditolak seperti saat menambah.
+ */
+export const updateClientSchema = createClientSchema
+  .partial()
+  .extend({ version, confirmSamePhone: z.boolean().optional() })
+  .refine(
+    ({ version: _, confirmSamePhone: __, ...changes }) =>
+      Object.values(changes).some((value) => value !== undefined),
+    "Pilih data yang akan diubah.",
+  );
+export type UpdateClient = z.infer<typeof updateClientSchema>;
 
 export const createClientRequestSchema = createClientSchema.extend({
   /** Dibuat sekali saat formulir dibuka. Kiriman ulang dengan ID yang sama tidak membuat klien baru. */
@@ -85,15 +107,25 @@ export const similarClientSchema = z.object({
 });
 export type SimilarClient = z.infer<typeof similarClientSchema>;
 
+/** Belum disimpan: nomor WA-nya dipakai klien lain. */
+const samePhone = z.object({
+  status: z.literal("same-phone"),
+  matches: z.array(similarClientSchema).min(1),
+});
 const saved = { id: z.string(), code: z.string() };
 export const createClientResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("created"), ...saved }),
   /** Permintaan yang sama sudah tersimpan sebelumnya. Isian yang baru dikirim tidak dipakai. */
   z.object({ status: z.literal("existing"), ...saved }),
-  /** Belum disimpan: nomor WA-nya dipakai klien lain. */
-  z.object({ status: z.literal("same-phone"), matches: z.array(similarClientSchema).min(1) }),
+  samePhone,
 ]);
 export type CreateClientResult = z.infer<typeof createClientResultSchema>;
+export const updateClientResultSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("updated"), version }),
+  samePhone,
+]);
+export type UpdateClientResult = z.infer<typeof updateClientResultSchema>;
+export const updateClientResponseSchema = z.object({ data: updateClientResultSchema });
 export const createClientResponseSchema = z.object({ data: createClientResultSchema });
 
 const reference = z.object({ id: z.string(), label: z.string() });
@@ -120,7 +152,8 @@ export const clientDetailSchema = z.strictObject({
         ownership: named,
         legalForm: named,
         businessAge: named,
-        city: named,
+        /** `provinceCode` supaya pilihan kota di formulir ubah bisa terisi. */
+        city: reference.extend({ provinceCode: z.string() }).nullable(),
         employeeCount: z.number().nullable(),
         branchCount: z.number().nullable(),
       })
@@ -143,7 +176,7 @@ export const clientDetailSchema = z.strictObject({
       .strictObject({
         code: z.string(),
         stage: z.object({ key: z.string(), label: z.string() }),
-        status: z.enum(["prospect", "client", "active", "completed", "lost"]),
+        status: clientStatusSchema,
         createdBy: z.string(),
         createdAt: z.iso.datetime(),
         updatedAt: z.iso.datetime(),
@@ -163,3 +196,60 @@ export const clientFormOptionsSchema = z.object({
 });
 export type ClientFormOptions = z.infer<typeof clientFormOptionsSchema>;
 export const clientFormOptionsResponseSchema = z.object({ data: clientFormOptionsSchema });
+
+/** ID pilihan untuk menyaring. Teks kosong berarti tanpa saringan. */
+const filterId = z.string().max(100).default("");
+
+/**
+ * Isi permintaan daftar klien. Dikirim di badan permintaan, tidak pernah di alamat, karena `q` bisa
+ * berisi nama atau nomor telepon. `strictObject`: menyaring atau mengurutkan menurut kolom lain,
+ * misalnya kontak atau keuangan, ditolak, bukan diabaikan.
+ */
+export const clientSearchSchema = listQuerySchema.extend({
+  stage: filterId,
+  status: clientStatusSchema.or(z.literal("")).default(""),
+  qualification: qualificationSchema.or(z.literal("")).default(""),
+  sector: filterId,
+  source: filterId,
+  province: filterId,
+  pic: filterId,
+  archive: z.enum(["active", "archived"]).default("active"),
+  sort: z
+    .enum(["createdAt:desc", "createdAt:asc", "name:asc", "name:desc", "stage:asc"])
+    .default("createdAt:desc"),
+});
+export type ClientSearch = z.infer<typeof clientSearchSchema>;
+
+export const clientSummarySchema = z.strictObject({
+  id: z.string(),
+  code: z.string(),
+  businessName: z.string(),
+  /** Tidak ada bagi yang tidak boleh melihat identitas pemilik. */
+  ownerName: z.string().optional(),
+  sector: z.string().nullable(),
+  city: z.string().nullable(),
+  pic: z.string().nullable(),
+  stage: z.object({ key: z.string(), label: z.string() }),
+  status: clientStatusSchema,
+  qualification: qualificationSchema,
+  createdAt: z.iso.datetime(),
+  archivedAt: z.iso.datetime().nullable(),
+});
+export type ClientSummary = z.infer<typeof clientSummarySchema>;
+
+export const clientPageSchema = pageSchema(clientSummarySchema).extend({
+  /** Semua tahap, dengan saringan dan pencarian yang sama kecuali saringan tahap. */
+  stageCounts: z.array(z.object({ key: z.string(), total: z.number() })),
+});
+export type ClientPage = z.infer<typeof clientPageSchema>;
+
+export const clientFilterOptionsSchema = z.object({
+  /** `id` berisi kunci tahap. */
+  stages: z.array(reference),
+  sectors: z.array(reference),
+  sources: z.array(reference),
+  /** Yang sekarang menjadi PIC klien. */
+  pics: z.array(reference),
+});
+export type ClientFilterOptions = z.infer<typeof clientFilterOptionsSchema>;
+export const clientFilterOptionsResponseSchema = z.object({ data: clientFilterOptionsSchema });

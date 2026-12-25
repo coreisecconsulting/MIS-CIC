@@ -134,6 +134,13 @@ describe("fitur memakai pintu yang mengenal akun", () => {
     expect(sending.filter((file) => !guarded.includes(file))).toEqual([]);
   });
 
+  it("pencarian lewat POST selalu dibaca sebagai data pribadi", () => {
+    const searching = using(/\bapiSearch\b/).filter((file) => file !== "./lib/api-client.ts");
+    expect(searching.length).toBeGreaterThan(0);
+    const guarded = using(/\bactorHeaders\(\)/);
+    expect(searching.filter((file) => !guarded.includes(file))).toEqual([]);
+  });
+
   it("useNavigate langsung hanya di batas akun dan useAccountNavigate", () => {
     expect(using(/\buseNavigate\b/)).toEqual([
       "./app/AccountBoundary.tsx",
