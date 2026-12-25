@@ -12,7 +12,7 @@ import {
   type UpdateClient,
   updateClientResponseSchema,
 } from "@cic/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSearch, apiSend } from "@/lib/api-client";
 import {
   PRIVATE_DATA,
@@ -97,9 +97,31 @@ export function useCrmBoard() {
   });
 }
 
+/**
+ * Membaca papan lagi, dan menunggu sampai selesai. Pembacaan yang sudah berjalan dibatalkan, karena
+ * bisa dimulai sebelum perubahannya tersimpan. Bila papannya tidak sedang tampil, tidak ada yang
+ * ditunggu: papan selalu dibaca lagi saat dibuka.
+ */
+async function refreshBoard(client: QueryClient): Promise<void> {
+  await client.cancelQueries({ queryKey: BOARD });
+  await client.invalidateQueries({ queryKey: BOARD });
+  // Selagi koneksi terputus, pembacaannya tertunda dan baris di atas tidak menunggunya.
+  const cache = client.getQueryCache();
+  const isRead = () =>
+    cache.findAll({ queryKey: BOARD }).every(({ state }) => state.fetchStatus === "idle");
+  if (isRead()) return;
+  await new Promise<void>((resolve) => {
+    const stop = cache.subscribe(() => {
+      if (!isRead()) return;
+      stop();
+      resolve();
+    });
+  });
+}
+
 export function useRefreshBoard() {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: BOARD });
+  return () => refreshBoard(client);
 }
 
 /** Tombol Maju di papan. Aturannya sama dengan memindahkan tahap dari rincian klien. */
@@ -115,7 +137,7 @@ export function useAdvanceClient() {
         headers,
       ),
     // Papannya ditunggu, supaya kartunya sudah pindah dan versinya terbaru saat tombol aktif lagi.
-    onSuccess: () => client.invalidateQueries({ queryKey: BOARD }),
+    onSuccess: () => refreshBoard(client),
     // Sesudah gagal, papannya dimuat ulang halaman CRM sendiri, karena hasilnya menentukan pesannya.
     onSettled: () => {
       for (const queryKey of [DETAIL, STAGES, LIST]) void client.invalidateQueries({ queryKey });
