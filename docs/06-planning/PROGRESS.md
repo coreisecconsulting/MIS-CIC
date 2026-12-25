@@ -19,8 +19,9 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ### 25 Desember 2026 — Pemisahan staging dan production
 
-- `wrangler.jsonc` memuat lingkungan production tersendiri. Workflow **Rilis production** hanya bisa dijalankan dengan tangan, dari `main`, untuk commit yang CI-nya lulus, dan butuh persetujuan. Test di CI menolak lingkungan yang tertukar.
-- Urutan pemasangan pertama ada di [STAGING_RUNBOOK](../04-infrastructure/STAGING_RUNBOOK.md). **Belum ada yang dipasang.** Yang menahan: domain belum dikenal publik, dan ID database production belum diterima.
+- `wrangler.jsonc` memuat lingkungan production tersendiri. Workflow **Rilis production** hanya bisa dijalankan dengan tangan, dari `main`, untuk commit yang CI-nya lulus. Pemilik proyek memutuskan tidak memakai *Required reviewers*, karena pengembangnya satu orang; izin rilisnya bukan persetujuan independen. Test di CI menolak lingkungan yang tertukar.
+- Urutan pemasangan pertama ada di [STAGING_RUNBOOK](../04-infrastructure/STAGING_RUNBOOK.md). **Belum ada yang dipasang.** Yang menahan: domain belum dikenal publik. ID kedua database sudah diisi dan dikunci, dan pengaturan GitHub sudah diperiksa.
+- ID development yang sempat terpasang ternyata milik `cic_database` dari aplikasi lama. ID itu dicabut sebelum ada pemasangan, dan kini ditolak otomatis di kedua lingkungan.
 
 ### 24 Desember 2026 — Integritas klien (tinjauan P4-03)
 

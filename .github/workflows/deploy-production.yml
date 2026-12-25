@@ -49,9 +49,25 @@ jobs:
     if: vars.DEPLOY_PRODUCTION == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Menunggu persetujuan di sini. Kredensial production baru terbuka sesudahnya.
+    # Tanpa Required reviewers, job ini langsung berjalan sesudah `verify`: menjalankan workflow dan
+    # mengetik konfirmasinya adalah izin rilisnya. Itu bukan persetujuan dari orang kedua.
     environment: production
+    permissions:
+      contents: read
+      actions: read
     steps:
+      # Diperiksa lagi sebelum database disentuh: rilis bisa lama mengantre sesudah `verify`, dan
+      # mengulang job ini saja tidak mengulang `verify`. Skripnya dari main, bukan dari commit yang
+      # dirilis.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: node scripts/check-release.mjs
+        env:
+          COMMIT: ${{ inputs.commit }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GATE: ${{ vars.DEPLOY_PRODUCTION }}
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.commit }}
@@ -62,16 +78,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       # Titik pemulihan sebelum migration. Rilis berhenti bila titiknya tidak bisa dicatat.
+      # --config: tanpa ini Wrangler mendahulukan wrangler.json di folder mana pun di atasnya.
       - name: Catat titik pemulihan D1
-        run: pnpm --filter @cic/api exec wrangler d1 time-travel info DB --env production
+        run: pnpm --filter @cic/api exec wrangler --config wrangler.jsonc d1 time-travel info DB --env production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: pnpm --filter @cic/api exec wrangler d1 migrations apply DB --env production --remote
+      - run: pnpm --filter @cic/api exec wrangler --config wrangler.jsonc d1 migrations apply DB --env production --remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: pnpm --filter @cic/api exec wrangler deploy --env production --var "APP_VERSION:${COMMIT::7}"
+      - run: pnpm --filter @cic/api exec wrangler --config wrangler.jsonc deploy --env production --var "APP_VERSION:${COMMIT::7}"
         env:
           COMMIT: ${{ inputs.commit }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

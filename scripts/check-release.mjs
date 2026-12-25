@@ -2,7 +2,7 @@
 // Dipanggil .github/workflows/deploy-production.yml. Hanya membaca Git dan GitHub.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { isolationProblems, missingDatabase, parseConfig } from "./deploy-config.mjs";
+import { parseConfig, targetProblems } from "./deploy-config.mjs";
 
 export const CONFIRMATION = "coreisecconsulting.my.id";
 
@@ -13,8 +13,11 @@ export function releaseProblems(release) {
   if (release.ref !== "refs/heads/main") problems.push("Rilis hanya dijalankan dari branch main.");
   if (release.confirmation !== CONFIRMATION)
     problems.push(`Konfirmasi harus persis ${CONFIRMATION}.`);
-  if (!release.hasReviewers)
-    problems.push("Environment production belum mewajibkan persetujuan (Required reviewers).");
+  // Required reviewers sengaja tidak diminta: pengembangnya satu orang (keputusan pemilik proyek
+  // 25 Desember 2026). Yang tetap wajib: Environment-nya ada, karena GitHub membuat yang tidak ada
+  // tanpa perlindungan apa pun, dan hanya main yang boleh memakai kredensialnya.
+  if (!release.isLimitedToMain)
+    problems.push("Environment production belum ada, atau belum dibatasi hanya untuk branch main.");
   if (!/^[0-9a-f]{40}$/.test(release.sha)) {
     problems.push("Commit harus ditulis lengkap, 40 karakter.");
     return problems;
@@ -22,15 +25,11 @@ export function releaseProblems(release) {
   if (!release.isOnMain) problems.push("Commit itu tidak ada di main.");
   if (!release.hasPassedCi) problems.push("CI commit itu di main belum lulus.");
   if (!release.config) problems.push("apps/api/wrangler.jsonc di commit itu tidak terbaca.");
-  else
-    problems.push(
-      ...isolationProblems(release.config),
-      ...missingDatabase(release.config, "production"),
-    );
+  else problems.push(...targetProblems(release.config, "production", release.files));
   return problems;
 }
 
-const run = (command, args) => {
+const runCommand = (command, args) => {
   try {
     return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   } catch {
@@ -39,13 +38,11 @@ const run = (command, args) => {
   }
 };
 
-function readRelease({
-  COMMIT = "",
-  CONFIRMATION: typed = "",
-  GITHUB_REF,
-  GITHUB_REPOSITORY,
-  GATE,
-}) {
+/** `run` menjalankan perintah dan mengembalikan keluarannya, atau null bila gagal. */
+export function readRelease(
+  { COMMIT = "", CONFIRMATION: typed = "", GITHUB_REF, GITHUB_REPOSITORY, GATE },
+  run = runCommand,
+) {
   const sha = COMMIT.trim();
   const known = /^[0-9a-f]{40}$/.test(sha);
   const api = (path, filter) =>
@@ -63,14 +60,15 @@ function readRelease({
         `actions/workflows/ci.yml/runs?head_sha=${sha}&branch=main&event=push&per_page=1`,
         ".workflow_runs[0].conclusion",
       ) === "success",
-    hasReviewers:
-      Number(
-        api(
-          "environments/production",
-          '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length',
-        ),
-      ) > 0,
+    isLimitedToMain:
+      api(
+        "environments/production/deployment-branch-policies",
+        '[.branch_policies[] | .type + ":" + .name] | join(",")',
+      ) === "branch:main",
     config: text ? parseConfig(text) : null,
+    files: known
+      ? (run("git", ["ls-tree", "--name-only", sha, "apps/api/"]) ?? "").split("\n")
+      : [],
   };
 }
 
