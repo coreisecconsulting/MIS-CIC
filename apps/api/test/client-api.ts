@@ -1,0 +1,134 @@
+import { env } from "cloudflare:workers";
+import {
+  type ClientDetail,
+  type CreateClientResult,
+  clientDetailResponseSchema,
+  createClientResponseSchema,
+  EXPECTED_ACTOR_HEADER,
+  errorResponseSchema,
+} from "@cic/contracts";
+import { expect } from "vitest";
+import { createApp } from "../src/app";
+import { hashToken } from "../src/modules/identity/application/tokens";
+import { addUser } from "./fixtures";
+
+/**
+ * Lewat sesi dan peran sungguhan dari migration, supaya yang diuji adalah hak yang benar-benar
+ * dibagikan. Klien tidak bisa dihapus, jadi setiap test membuat miliknya sendiri.
+ */
+const app = createApp();
+export const ROLES = [
+  "super-admin",
+  "management",
+  "operations",
+  "qa",
+  "marketing",
+  "consultant",
+] as const;
+export type Role = (typeof ROLES)[number];
+
+export const request = async (
+  role: Role | null,
+  method: string,
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+) =>
+  app.request(
+    `/api/v1${path}`,
+    {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "Sec-Fetch-Site": "same-origin",
+        ...(role
+          ? { Cookie: `__Host-cic_session=sesi-${role}`, [EXPECTED_ACTOR_HEADER]: role }
+          : {}),
+        ...headers,
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    },
+    env,
+  );
+let phone = 0;
+export const basic = (changes: Record<string, unknown> = {}) => {
+  phone += 1;
+  return {
+    requestId: crypto.randomUUID(),
+    businessName: "Usaha Contoh",
+    ownerName: "Pemilik Rahasia",
+    ownerPhoneE164: `+6200${String(phone).padStart(8, "0")}`,
+    ...changes,
+  };
+};
+export const FULL = {
+  ownerPosition: "Direktur",
+  sectorOptionId: "bidang",
+  ownershipOptionId: "option-ownership-family",
+  legalFormOptionId: "option-legal-cv",
+  businessAgeOptionId: "option-age-1y-3y",
+  cityCode: "3201",
+  employeeCount: 12,
+  branchCount: 0,
+  paySchemeOptionId: "option-pay-salary",
+  dutyClarityOptionId: "option-duty-partly",
+  dailyManagerOptionId: "option-manager-owner",
+  revenueRangeOptionId: "option-revenue-10m-25m",
+  capitalSourceOptionId: "option-capital-family",
+  businessModel: "Model bisnis rahasia",
+  operatingPhaseOptionId: "option-phase-growing",
+  qualification: "qualified",
+  intakeSourceId: "source-event",
+  picUserId: "marketing",
+};
+export const create = async (role: Role, body: unknown): Promise<CreateClientResult> => {
+  const response = await request(role, "POST", "/clients", body);
+  expect(response.status, await response.clone().text()).toBeLessThan(300);
+  return createClientResponseSchema.parse(await response.json()).data;
+};
+export const created = async (role: Role, body: unknown) => {
+  const result = await create(role, body);
+  if (result.status !== "created") throw new Error(`Hasilnya ${result.status}`);
+  return result;
+};
+export const read = async (role: Role, id: string): Promise<ClientDetail> =>
+  clientDetailResponseSchema.parse(await (await request(role, "GET", `/clients/${id}`)).json())
+    .data;
+export const errorOf = async (response: Response) =>
+  errorResponseSchema.parse(await response.json()).error;
+export const count = async () =>
+  env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM clients) AS clients,
+            (SELECT COUNT(*) FROM client_stage_history) AS history,
+            (SELECT COUNT(*) FROM audit_logs WHERE action = 'client.created') AS audits,
+            (SELECT last_value FROM number_sequences WHERE scope_key = 'client') AS number`,
+  ).first();
+/** Ditolak tanpa meninggalkan apa pun, termasuk nomor yang terpakai. */
+export async function savesNothing(attempt: () => Promise<Response>) {
+  const before = await count();
+  const response = await attempt();
+  expect(await count()).toEqual(before);
+  return response;
+}
+
+/** Pilihan contoh dan satu akun untuk setiap peran. Panggil di `beforeEach`. */
+export async function prepareClients() {
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO master_options (id, set_key, code, label, created_at, updated_at)
+       VALUES ('bidang', 'business_sector', 'bidang', 'Perdagangan', 0, 0) ON CONFLICT DO NOTHING`,
+    ),
+    env.DB.prepare("UPDATE master_options SET is_active = 1"),
+  ]);
+  const { results } = await env.DB.prepare("SELECT id FROM users").all();
+  if (results.length > 0) return;
+  for (const role of ROLES) {
+    await addUser({ id: role, roles: [`role-${role}`] });
+    await env.DB.prepare(
+      "INSERT INTO sessions (id_hash, user_id, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+    )
+      .bind(await hashToken(`sesi-${role}`), role, Date.now(), Date.now(), Date.now() + 3_600_000)
+      .run();
+  }
+  await addUser({ id: "pusat-nonaktif", status: "disabled", roles: ["role-operations"] });
+}

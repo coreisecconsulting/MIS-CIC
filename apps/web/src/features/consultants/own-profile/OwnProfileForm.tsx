@@ -11,7 +11,7 @@ import { SelectField, TextField } from "@/components/molecules/FormField";
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { ApiError } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/form-errors";
-import { useCities, useProvinces } from "../api";
+import { useCities, useProvinces } from "@/lib/regions";
 
 type Values = {
   nickname: string;

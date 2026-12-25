@@ -3,6 +3,15 @@ import { uuidV7 } from "./kernel/uuid-v7";
 import { createListAuditLogs } from "./modules/audit/application/list-audit-logs";
 import { D1AuditLogReader } from "./modules/audit/infrastructure/d1-audit-log-reader";
 import type { AuditServices } from "./modules/audit/presentation/audit.routes";
+import { createCreateClient } from "./modules/clients/application/create-client";
+import {
+  createGetClient,
+  createListClientFormOptions,
+} from "./modules/clients/application/read-client";
+import { D1ClientReader } from "./modules/clients/infrastructure/d1-client-reader";
+import { D1ClientWriter } from "./modules/clients/infrastructure/d1-client-writer";
+import { requestEntryId } from "./modules/clients/infrastructure/request-entry-id";
+import type { ClientServices } from "./modules/clients/presentation/clients.routes";
 import {
   createCreateConsultant,
   createLinkConsultant,
@@ -139,6 +148,20 @@ export function regionServices(env: Env): RegionServices {
 
 export function auditServices(env: Env): AuditServices {
   return { listAuditLogs: createListAuditLogs({ logs: new D1AuditLogReader(env.DB) }) };
+}
+
+export function clientServices(env: Env): ClientServices {
+  const reader = new D1ClientReader(env.DB);
+  return {
+    createClient: createCreateClient({
+      clients: new D1ClientWriter(env.DB),
+      newId: uuidV7,
+      entryIdFor: requestEntryId,
+      now,
+    }),
+    getClient: createGetClient({ reader }),
+    listFormOptions: createListClientFormOptions({ reader }),
+  };
 }
 
 export function consultantImportServices(env: Env): ConsultantImportServices {

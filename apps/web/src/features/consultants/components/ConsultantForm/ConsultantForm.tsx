@@ -13,13 +13,8 @@ import {
 import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { ApiError } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/form-errors";
-import {
-  useAddConsultant,
-  useChangeConsultant,
-  useCities,
-  useFormOptions,
-  useProvinces,
-} from "../../api";
+import { useCities, useProvinces } from "@/lib/regions";
+import { useAddConsultant, useChangeConsultant, useFormOptions } from "../../api";
 import { AccountPicker } from "./AccountPicker";
 import {
   emptyValues,

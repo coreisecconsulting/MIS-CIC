@@ -42,7 +42,7 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | `StatCard` | Dibuat di P4-02, belum dipakai layar | Kartu angka ringkasan; bisa menjadi link. Susun dengan `grid-figures` | `label`, `value: number \| string`, `to?`, `tone?`: neutral, attention, `icon?`, `loading?` | `LoadingSkeleton`. `trend` menyusul bersama `Sparkline` (11) | Nama link memuat label dan angka; warna hanya penegas. Kartu angka di hero landing tetap terpisah karena landing tidak boleh memakai router | `components/molecules/StatCard/` | 4 (CRM, Beranda) |
 | `Sparkline` | Tunda | Garis tren kecil SVG | `values` | - | `aria-hidden`; angka utama tetap di teks | `components/charts/` | 11 |
 | `KanbanBoard` | Dibuat di P4-02, belum dipakai layar | Kolom bergulir mendatar dengan hitungan | `label`, `columns: {key, title, items, total?}[]`, `itemKey`, `renderCard`, `loading?` | `LoadingSkeleton` `variant="board"`. `KanbanColumn` dan `KanbanCard` hanya untuk di dalam family | Setiap kolom `section` dengan judul. Pindah tahap lewat tombol di kartu, bukan tarik-lepas; fokus mengikuti kartunya ke kolom baru. Tombol nonaktif saat menyimpan memakai `Button` `busy`. Pesan hasil pindah diumumkan layarnya lewat toast. Kolom berasal dari pemakainya, jadi papan tidak mengenal nama tahap | `components/organisms/KanbanBoard/` | 4 (CRM), lalu 6 dan 7 |
-| `DescriptionList` | Baru | Pasangan label dan nilai (`dl`) di panel detail | `items: {label, value}[]` | - | `dt` dan `dd` | `components/DescriptionList.tsx` | 3 |
+| `DescriptionList`, `DescriptionItem` | Dibuat di P4-04; dipakai kartu konsultan dan rincian klien | Pasangan label dan nilai (`dl`) di panel detail; yang kosong bertanda pisah | `DescriptionItem`: `label`, `children` | - | `dt` dan `dd` | `components/molecules/DescriptionList/` | 4 |
 | `Timeline` (agenda) | Tunda | Agenda per hari dengan titik berwarna | `groups` | - | Daftar berurutan; warna bukan satu-satunya penanda | `components/` | 4 |
 | `PeoplePicker` | Tunda | Pilih orang dengan pencarian, grup, Pilih semua | `groups`, `value`, `onChange` | - | `fieldset` per grup; jumlah terpilih diumumkan | `components/` | 6 |
 | `ImportWizard` | Tunda | Unggah, pratinjau, kirim per 50 baris | `template`, `validateRow`, `onSubmit` | Membaca Excel di browser (library perlu persetujuan) | Galat per baris terbaca pembaca layar | `components/` | 3 |
@@ -70,7 +70,8 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 |---|---|---|---|
 | `ConsultantTable`, `ConsultantDetail`, `ConsultantForm`, `AvailabilitySwitch`, `ProfilePhotoUpload` | consultants | 3 | `DataTable`, `DetailDrawer`, `DescriptionList`, `Switch`, `Avatar` |
 | `MemberTable`, `JoinMemberForm` | members | 4 | `DataTable`, fields |
-| `ClientDetail`, `FieldGroupSection`, `FollowUpForm`, `CrmBoard` | clients | 4 | `DetailDrawer`, `KanbanBoard` |
+| `ClientForm`, `ClientDetailPanel`, `FieldGroupSection` | clients | 4, dibuat di P4-04 | `Dialog`, `FormField`, `DescriptionList` |
+| `FollowUpForm`, `CrmBoard` | clients | 4 | `Dialog`, `KanbanBoard` |
 | `DelegationPanel` | client-access | 6 | `CheckboxGroup`, `ConfirmDialog` |
 | `ProjectCard`, `ProjectRoom`, `TaskBoard`, `MemberList` | projects | 6 | `Tabs`, `KanbanBoard`, `PeoplePicker` |
 | `TodoList` | to-do | 6 | `Panel` |

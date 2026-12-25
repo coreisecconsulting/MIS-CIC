@@ -51,6 +51,30 @@ const CONSULTANT_FIELDS: Record<string, string> = {
   isHiddenOnLanding: "Landing page",
 };
 
+const CLIENT_FIELDS: Record<string, string> = {
+  businessName: "Nama usaha",
+  sectorOptionId: "Bidang usaha",
+  ownerName: "Nama pemilik",
+  ownerPhoneE164: "WA pemilik",
+  ownerPosition: "Jabatan pemilik",
+  ownershipOptionId: "Kepemilikan",
+  legalFormOptionId: "Bentuk usaha",
+  businessAgeOptionId: "Masa usaha",
+  cityCode: "Lokasi",
+  employeeCount: "Jumlah karyawan",
+  branchCount: "Jumlah cabang",
+  paySchemeOptionId: "Skema imbalan",
+  dutyClarityOptionId: "Kejelasan tugas",
+  dailyManagerOptionId: "Pengelola harian",
+  revenueRangeOptionId: "Rentang omzet",
+  capitalSourceOptionId: "Sumber modal",
+  businessModel: "Model bisnis",
+  operatingPhaseOptionId: "Fase usaha",
+  qualification: "Kelayakan",
+  intakeSourceId: "Sumber",
+  picUserId: "PIC",
+};
+
 const EXPORT_SORTS: Record<string, string> = {
   "code:asc": "Kode",
   "name:asc": "Nama A\u2013Z",
@@ -102,6 +126,12 @@ function shortText(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value.slice(0, 120) : undefined;
 }
 
+/** Hanya nama kolom yang dikenal; nilainya tidak pernah dicatat. */
+function fieldNames(names: Record<string, string>, fields: unknown): string | undefined {
+  const shown = Array.isArray(fields) ? fields.flatMap((field) => known(names, field) ?? []) : [];
+  return shown.length > 0 ? shown.join(", ") : undefined;
+}
+
 export function auditDetails(
   action: string,
   metadataJson: string | null,
@@ -129,12 +159,11 @@ export function auditDetails(
       add("Status", known(USER_STATUS, metadata.status));
       break;
     }
+    case "client.created":
+      add("Diisi", fieldNames(CLIENT_FIELDS, metadata.fields));
+      break;
     case "consultant.updated": {
-      // Hanya nama kolom yang berubah; nilainya tidak pernah dicatat.
-      const fields = Array.isArray(metadata.fields)
-        ? metadata.fields.flatMap((field) => known(CONSULTANT_FIELDS, field) ?? [])
-        : [];
-      if (fields.length > 0) add("Diubah", fields.join(", "));
+      add("Diubah", fieldNames(CONSULTANT_FIELDS, metadata.fields));
       if (typeof metadata.isAvailable === "boolean")
         add("Ketersediaan", metadata.isAvailable ? "Bersedia" : "Tidak bersedia");
       break;

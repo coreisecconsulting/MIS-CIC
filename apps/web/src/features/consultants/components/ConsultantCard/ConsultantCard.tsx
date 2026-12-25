@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Avatar } from "@/components/atoms/Avatar";
 import { StatusBadge, type StatusTone } from "@/components/atoms/Badge";
 import { Button, ButtonLink } from "@/components/atoms/Button";
+import { DescriptionItem, DescriptionList } from "@/components/molecules/DescriptionList";
 
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -38,31 +39,35 @@ export function ConsultantCard({ consultant, tone = "brand", children }: Props) 
         </div>
       </div>
       {contact && <ContactActions contact={contact} />}
-      <dl className="grid grid-cols-[minmax(110px,40%)_minmax(0,1fr)] gap-x-3.5 gap-y-2">
-        <Row label="Panggilan">{consultant.nickname}</Row>
-        <Row label="Jenis kelamin">{consultant.gender === "male" ? "Laki-laki" : "Perempuan"}</Row>
+      <DescriptionList>
+        <DescriptionItem label="Panggilan">{consultant.nickname}</DescriptionItem>
+        <DescriptionItem label="Jenis kelamin">
+          {consultant.gender === "male" ? "Laki-laki" : "Perempuan"}
+        </DescriptionItem>
         {contact && (
           <>
-            <Row label="WA">{contact.phoneE164}</Row>
-            <Row label="Email">{contact.email}</Row>
+            <DescriptionItem label="WA">{contact.phoneE164}</DescriptionItem>
+            <DescriptionItem label="Email">{contact.email}</DescriptionItem>
           </>
         )}
-        <Row label="Domisili">
+        <DescriptionItem label="Domisili">
           {consultant.cityName}, {consultant.provinceName}
-        </Row>
-        <Row label="Asal kelas">{consultant.classOriginLabel}</Row>
-        <Row label="Expertise">
+        </DescriptionItem>
+        <DescriptionItem label="Asal kelas">{consultant.classOriginLabel}</DescriptionItem>
+        <DescriptionItem label="Expertise">
           <Chips labels={consultant.expertise} tone="info" />
-        </Row>
-        <Row label="Bidang keahlian">
+        </DescriptionItem>
+        <DescriptionItem label="Bidang keahlian">
           <Chips labels={consultant.businessSectors} tone="neutral" />
-        </Row>
-        <Row label="Wilayah tugas">
+        </DescriptionItem>
+        <DescriptionItem label="Wilayah tugas">
           <Chips labels={consultant.serviceProvinces} tone="neutral" />
-        </Row>
-        <Row label="Aktivitas">{consultant.currentActivity}</Row>
-        <Row label="Bergabung">{day.format(new Date(consultant.joinedOn))}</Row>
-        <Row label="Ketersediaan">
+        </DescriptionItem>
+        <DescriptionItem label="Aktivitas">{consultant.currentActivity}</DescriptionItem>
+        <DescriptionItem label="Bergabung">
+          {day.format(new Date(consultant.joinedOn))}
+        </DescriptionItem>
+        <DescriptionItem label="Ketersediaan">
           <Chips
             labels={[
               consultant.isAvailable ? "Bersedia" : "Tidak bersedia",
@@ -70,29 +75,29 @@ export function ConsultantCard({ consultant, tone = "brand", children }: Props) 
             ]}
             tone={consultant.isAvailable && !consultant.archivedAt ? "success" : "attention"}
           />
-        </Row>
+        </DescriptionItem>
         {contact && !internal && (
-          <Row label="Link rapat pribadi">
+          <DescriptionItem label="Link rapat pribadi">
             <MeetingLink url={contact.personalMeetingUrl} />
-          </Row>
+          </DescriptionItem>
         )}
-      </dl>
+      </DescriptionList>
       {internal && (
         <section aria-label="Data internal" className="mt-5">
           <h4 className="mb-2.5 font-display font-bold text-brand">Data internal</h4>
-          <dl className="grid grid-cols-[minmax(110px,40%)_minmax(0,1fr)] gap-x-3.5 gap-y-2">
-            <Row label="Link rapat pribadi">
+          <DescriptionList>
+            <DescriptionItem label="Link rapat pribadi">
               <MeetingLink url={internal.personalMeetingUrl} />
-            </Row>
-            <Row label="Landing page">
+            </DescriptionItem>
+            <DescriptionItem label="Landing page">
               {internal.isHiddenOnLanding ? "Disembunyikan" : "Tidak disembunyikan"}
-            </Row>
-            <Row label="Catatan internal">
+            </DescriptionItem>
+            <DescriptionItem label="Catatan internal">
               {internal.internalNotes && (
                 <span className="whitespace-pre-line">{internal.internalNotes}</span>
               )}
-            </Row>
-          </dl>
+            </DescriptionItem>
+          </DescriptionList>
         </section>
       )}
       {children}
@@ -136,15 +141,6 @@ function ContactActions({ contact }: { contact: OwnConsultant }) {
         {copy === "failed" && "Gagal menyalin. Pilih teks emailnya."}
       </span>
     </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-small text-ink-soft">{label}</dt>
-      <dd className="min-w-0 break-words">{children || "–"}</dd>
-    </>
   );
 }
 
