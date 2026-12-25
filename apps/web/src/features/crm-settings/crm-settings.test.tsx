@@ -182,6 +182,24 @@ it("akun berganti: formulir dan hasil simpan akun lama tidak tampil", async () =
   expect(screen.queryByText("Perubahan disimpan.")).toBeNull();
 });
 
+it("izin lain berubah selagi menyimpan: formulirnya tidak tertinggal tanpa kabar", async () => {
+  const { reply, answer } = held();
+  const client = createQueryClient();
+  let user = meData("u1", "Alya", ["crm-stages.manage"]);
+  open({ "GET /api/v1/me": () => ok(user), "PATCH /api/v1/crm/stages/agreement": reply }, client);
+  const dialog = await edit("Akad proyek");
+  await rename(dialog, "Akad");
+  await userEvent.click(dialog.getByRole("button", { name: "Simpan" }));
+  user = meData("u1", "Alya", ["crm-stages.manage", "clients.read"]);
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ["me"] });
+  });
+  await answer(ok());
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByRole("heading", { name: "Tahap Klien" })).toBeTruthy();
+});
+
 it("selain Super Admin tidak punya menu dan tidak meminta datanya", async () => {
   open({}, createQueryClient(), "clients.read");
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));

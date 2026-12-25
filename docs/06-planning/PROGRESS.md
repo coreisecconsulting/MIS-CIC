@@ -12,7 +12,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
 | 3 — Modul Konsultan | **Implementasi dan tinjauan selesai** (T1–T7, 24 Desember 2026). Belum dibuktikan berjalan di Cloudflare: pemakaian sungguhan, CPU, dan Excel menunggu deploy development. Foto profil ditunda sampai penyimpanan file (Phase 5) |
-| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 digabung (PR #83 dan #87). P4-05 digabung (PR #91); tinjauannya GO. P4-06 digabung (PR #94); tinjauan akhirnya GO. P4-07 selesai dibuat dan menunggu tinjauan. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
+| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 digabung (PR #83 dan #87). P4-05 digabung (PR #91); tinjauannya GO. P4-06 digabung (PR #94); tinjauan akhirnya GO. P4-07 digabung (PR #95 dan #97); tinjauan akhirnya GO. P4-08 selesai dibuat dan menunggu tinjauan. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
 | 5 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
@@ -49,6 +49,18 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 - `clients.notes.read` dan `clients.notes.manage`, terpisah dari kontak pemilik (keputusan pemilik proyek). Super Admin, Operasional, dan Marketing membaca dan menulis; Manajemen hanya membaca; QA dan Konsultan tidak.
 - Migration `0008`, tanpa mengubah `0007`. Menulis alasan pindah tahap kini butuh izin catatan **dan** izin memindahkannya.
+
+### 25 Desember 2026 — P4-08 papan CRM
+
+- Halaman **CRM**: tujuh kolom, paling banyak 50 kartu per kolom dengan jumlah sebenarnya, tombol **Maju**, dan dua angka utama. Dua angka soal follow up menunggu P4-09.
+- Tujuan tombol Maju dihitung server dengan aturan yang sama dengan P4-07. Layar tidak mengenal aturannya, dan tidak ada tarik-lepas.
+- Empat catatan ringan dari tinjauan akhir P4-07 ikut diselesaikan.
+- Tanpa migration, izin, atau dependency baru. Dicoba di Chrome dengan lima peran, di lebar 1280 dan 375 px, termasuk memajukan klien lewat papan ketik.
+
+### 25 Desember 2026 — P4-07 tinjauan akhir
+
+- Tinjauan pertama PR #95 menjawab **NO-GO** karena satu temuan sedang di layar: pesan penolakan hilang bila tidak ada lagi tujuan yang boleh. Sisi server tidak punya celah. PR itu sudah digabung lebih dulu, jadi perbaikannya di PR #97.
+- Tinjauan ulang menjawab **GO**. Isi `development` sesudah digabung sama persis dengan yang ditinjau, dan CI-nya hijau. Tinjauannya dari alat yang sama, bukan persetujuan independen.
 
 ### 25 Desember 2026 — P4-07 pindah tahap
 

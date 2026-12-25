@@ -75,7 +75,7 @@ function open(extra: Replies = {}, permissions = OPERATIONS) {
       await client.invalidateQueries({ queryKey: ["me"] });
     });
   };
-  return { router, become };
+  return { client, router, become };
 }
 const writes = () =>
   vi
@@ -344,6 +344,51 @@ describe("akun, izin, atau klien berganti di tengah jalan", () => {
     expect(screen.queryByDisplayValue("Belum dikirim")).toBeNull();
     expect(screen.queryByText("Alasan contoh")).toBeNull();
     expect(writes()).toEqual([]);
+  });
+
+  it("akses ke klien dicabut lalu kembali: alasan lama sudah dibuang", async () => {
+    let refuse = false;
+    const { client } = open({
+      "GET /api/v1/clients/k1": () =>
+        refuse ? denied(403, "FORBIDDEN", "Tidak boleh.") : ok(detail("k1", "Usaha Satu")),
+    });
+    await choose("lead_in");
+    await writeReason("Belum dikirim");
+    const reload = () =>
+      act(async () => {
+        await client.invalidateQueries({ queryKey: ["clients", "detail"] });
+      });
+    refuse = true;
+    await reload();
+    await waitFor(() => expect(screen.queryByLabelText("Pindahkan ke")).toBeNull());
+    refuse = false;
+    await reload();
+    const select = await screen.findByLabelText<HTMLSelectElement>("Pindahkan ke");
+    expect(select.value).toBe("");
+    expect(screen.queryByDisplayValue("Belum dikirim")).toBeNull();
+  });
+
+  it("pesan bentrok lama hilang sesudah klien berhasil diarsipkan", async () => {
+    let current = stages();
+    open(
+      {
+        "GET /api/v1/clients/k1/stages": () => ok(current),
+        "POST /api/v1/clients/k1/stage": () => {
+          current = stages({ version: 4, moves: [] });
+          return denied(409, "STALE_VERSION", "Sudah diubah.");
+        },
+        "POST /api/v1/clients/k1/archive": () => ok({ version: 5 }),
+      },
+      [...OPERATIONS, "clients.archive"],
+    );
+    await choose("initial_consultation");
+    await press();
+    await screen.findByText(/sudah diubah orang lain/);
+    await press("Arsipkan");
+    const dialog = screen.getByRole("dialog", { name: /Arsipkan/ });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Arsipkan" }));
+    expect(await screen.findByText("Klien diarsipkan.")).toBeTruthy();
+    expect(screen.queryByText(/sudah diubah orang lain/)).toBeNull();
   });
 
   it("pindah ke klien lain: hasilnya disampaikan tanpa menempel di klien itu", async () => {

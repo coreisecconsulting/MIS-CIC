@@ -82,6 +82,17 @@ export function allowedMoves(
 }
 
 /**
+ * Tujuan tombol Maju di papan: satu tahap berikutnya dari tahap 1 sampai 7 (PHASE_4_PLAN 2A), bila
+ * pengguna ini boleh. Dari tahap 7 Akadnya pasti sudah tercatat, dan `assertMove` memeriksanya lagi.
+ */
+export function nextStage(from: StageKey, actor: Actor): StageKey | null {
+  const next = STAGES[stageNumber(from)]?.key;
+  if (!next || stageNumber(from) > AGREEMENT || !has(actor, "clients.read")) return null;
+  const move = findMove(from, next);
+  return move?.kind === "advance" && isPermitted(move, actor) ? next : null;
+}
+
+/**
  * Memeriksa satu perpindahan di server, lewat jalan mana pun ia diminta. Mengembalikan alasan yang
  * sudah dirapikan. Database menolak hal yang sama untuk Akad, arsip, dan tahap asal (migration 0007).
  */

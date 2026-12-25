@@ -1,0 +1,52 @@
+import type { CrmCard } from "@cic/contracts";
+import { ArrowRight } from "lucide-react";
+import { Link, type To } from "react-router";
+import { StatusBadge } from "@/components/atoms/Badge";
+import { Button } from "@/components/atoms/Button";
+
+type Props = {
+  card: CrmCard;
+  detail: To;
+  /** Sedang menyimpan kartu ini. */
+  isMoving: boolean;
+  /** Kartu lain sedang disimpan. */
+  isBlocked: boolean;
+  problem: string | null;
+  onAdvance: (card: CrmCard) => void;
+};
+
+/** Isi satu kartu papan. Tombol Maju hanya ada bila server memberi tujuannya. */
+export function CrmCardContent({ card, detail, isMoving, isBlocked, problem, onAdvance }: Props) {
+  const { businessName, code, stage, pic, next } = card;
+  return (
+    <>
+      <Link to={detail} className="block font-semibold hover:text-brand-strong">
+        {businessName}
+      </Link>
+      <p className="text-small text-ink-soft">{code}</p>
+      <p className="mt-1.5">
+        <StatusBadge tone="info">{stage.label}</StatusBadge>
+      </p>
+      <p className="mt-1.5 text-small text-ink-soft">PIC: {pic ?? "belum ada"}</p>
+      {problem && (
+        <p role="alert" className="mt-2 text-small text-danger">
+          {problem}
+        </p>
+      )}
+      {next && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-2.5 max-desktop:min-h-11"
+          busy={isMoving}
+          disabled={isBlocked}
+          aria-label={`Majukan ${businessName} ke ${next.label}`}
+          onClick={() => onAdvance(card)}
+        >
+          Maju
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Button>
+      )}
+    </>
+  );
+}

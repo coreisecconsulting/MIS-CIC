@@ -11,5 +11,5 @@ export const HIDDEN_IN_PARAGRAPH = new RegExp(
   "u",
 );
 export const HIDDEN_MESSAGE = "Ada karakter yang tidak terlihat. Ketik ulang isiannya.";
-/** Benar bila yang tersisa hanya spasi dan karakter tak terlihat. */
-export const looksBlank = (value: string): boolean => value.replace(/\p{Cf}/gu, "").trim() === "";
+/** Benar bila tidak ada huruf, angka, tanda baca, atau simbol yang terlihat. */
+export const looksBlank = (value: string): boolean => !/[\p{L}\p{N}\p{P}\p{S}]/u.test(value);

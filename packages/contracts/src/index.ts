@@ -6,6 +6,7 @@ export * from "./client-stages";
 export * from "./clients";
 export * from "./consultant-import";
 export * from "./consultants";
+export * from "./crm-board";
 export * from "./errors";
 export * from "./health";
 export * from "./list";

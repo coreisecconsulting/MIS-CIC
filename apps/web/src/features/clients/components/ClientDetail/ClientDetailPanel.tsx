@@ -39,6 +39,12 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
     setStageDraft(EMPTY_DRAFT);
   }, [denied]);
 
+  /** Hasil arsip, pulihkan, atau ubah menggantikan pesan perpindahan sebelumnya. */
+  const announce = (text: string | null) => {
+    setMessage(text);
+    setStageDraft((current) => ({ ...current, message: null, problem: null }));
+  };
+
   /** False bila gagal: formulirnya tetap terbuka, supaya isiannya tidak hilang. */
   async function reload(): Promise<boolean> {
     const { data, isSuccess } = await client.refetch();
@@ -67,7 +73,7 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
             client={client.data}
             onEdit={canEdit ? () => setEditing(client.data) : null}
             canArchive={can("clients.archive", "all")}
-            onMessage={setMessage}
+            onMessage={announce}
           />
           <ClientStagesSection
             clientId={id}
@@ -88,7 +94,7 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
           onReload={reload}
           onSaved={() => {
             setEditing(null);
-            setMessage("Perubahan disimpan.");
+            announce("Perubahan disimpan.");
           }}
         />
       )}
