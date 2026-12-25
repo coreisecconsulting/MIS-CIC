@@ -319,7 +319,7 @@ Tahap klien kanonik. Papan CRM dan garis progres portal hanya proyeksi dari tabe
 | sort_order | INTEGER | tidak | - | - | Urutan |
 | version | INTEGER | tidak | `1` | - | Optimistic locking. Kolom `is_active` di rancangan awal tidak dibuat, karena menambah atau menghapus tahap butuh perubahan kode |
 
-Trigger menolak perubahan `id`, `key`, `client_status`, dan `portal_step_key`, serta penghapusan. Isinya sama dengan `modules/clients/domain/stages.ts`, diperiksa test.
+Trigger menolak penambahan, penghapusan, dan perubahan `id`, `key`, `client_status`, `portal_step_key`, atau `sort_order` (`0007` dan `0009`). `label` dan `board_column_key` tetap bisa diatur. Isinya sama dengan `modules/clients/domain/stages.ts`, diperiksa test. Migration yang kelak menambah tahap harus melepas trigger `crm_stages_closed` lebih dulu.
 
 ### intake_sources
 
@@ -342,7 +342,7 @@ Usaha calon klien atau klien. Pembagian kolom per izin mengikuti `modules/client
 |---|---|---|---|---|---|
 | id | TEXT | tidak | - | PK | UUIDv7 |
 | code | TEXT | tidak | - | U | CIC-C-0001 |
-| member_id | TEXT | ya | - | FK members, U | Akun member pemilik; NULL bila belum punya akun. Belum ada di `0007`; ditambahkan di `0010` |
+| member_id | TEXT | ya | - | FK members, U | Akun member pemilik; NULL bila belum punya akun. Belum ada di `0007`; ditambahkan di `0011` |
 | owner_name | TEXT | tidak | - | - | [identity] Nama owner |
 | owner_phone_e164 | TEXT | tidak | - | - | [identitas] Nomor WA owner. Boleh sama untuk beberapa usaha |
 | owner_position | TEXT | ya | - | - | [identity] Jabatan di bisnis |
@@ -376,11 +376,13 @@ Usaha calon klien atau klien. Pembagian kolom per izin mengikuti `modules/client
 
 index ix_clients_phone (owner_phone_e164); index ix_clients_created (created_at) bila `archived_at IS NULL`; index ix_clients_pic (pic_user_id) bila `archived_at IS NULL`; index ix_clients_stage (crm_stage_id, created_at) bila `archived_at IS NULL`.
 
-Trigger: klien baru harus di Lead masuk; `crm_stage_id` hanya berubah lewat `client_stage_history`; `id`, `code`, `created_by`, dan `created_at` tidak bisa diubah. `lost_reason` terisi hanya di tahap Tidak lanjut.
+Trigger (`0007` dan `0009`): klien baru harus di Lead masuk; `crm_stage_id` dan `lost_reason` hanya berubah lewat `client_stage_history`; `id`, `code`, `created_by`, dan `created_at` tidak bisa diubah; klien tidak bisa ditimpa (termasuk lewat `OR REPLACE` dan UPSERT) atau dihapus. Penghapusan atas permintaan orangnya memakai anonimisasi.
 
 ### client_stage_history
 
-Riwayat perpindahan tahap klien, sekaligus **sumber tahapnya**: menambah satu baris memindahkan kliennya lewat trigger, jadi keduanya tidak bisa berbeda. Tidak bisa diubah atau dihapus. Trigger juga menolak tahap asal yang tidak cocok, klien terarsip, dan tahap 8 sampai 10 tanpa Akad sejak terakhir dibuka kembali dari Tidak lanjut.
+Riwayat perpindahan tahap klien, sekaligus **sumber tahapnya**: menambah satu baris memindahkan kliennya lewat trigger, jadi keduanya tidak bisa berbeda. Tidak bisa diubah atau dihapus. Trigger juga menolak tahap asal yang tidak cocok, klien terarsip, dan tahap 8 sampai 10 tanpa Akad sejak terakhir dibuka kembali dari Tidak lanjut. Dari Tidak lanjut hanya bisa ke tahap 1 sampai 3. Urutannya dibaca dari `rowid`, jadi `rowid` tidak bisa dipilih dan baris hanya bertambah di ujung.
+
+**Batas penjagaannya:** trigger berlaku untuk semua penulisan data, bukan untuk orang yang boleh mengubah skema. Pemegang akses konsol D1 atau migration bisa melepas trigger. Pasangan tahap selengkapnya diperiksa di domain; database hanya menolak yang disebut di sini.
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|

@@ -12,10 +12,22 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
 | 3 — Modul Konsultan | **Implementasi dan tinjauan selesai** (T1–T7, 24 Desember 2026). Belum dibuktikan berjalan di Cloudflare: pemakaian sungguhan, CPU, dan Excel menunggu deploy development. Foto profil ditunda sampai penyimpanan file (Phase 5) |
-| 4 — Member, Klien, dan CRM | P4-01 (PR #64, #67, #71, #74), P4-02 (PR #69), dan P4-03 (PR #76) digabung. Menunggu tinjauan: perbaikan riwayat tab per akun, dan izin catatan klien (migration `0008`). P4-04 menunggu keduanya. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
+| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 selesai dibuat dan menunggu tinjauan. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
 | 5 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
+
+### 25 Desember 2026 — Pemisahan staging dan production
+
+- `wrangler.jsonc` memuat lingkungan production tersendiri. Workflow **Rilis production** hanya bisa dijalankan dengan tangan, dari `main`, untuk commit yang CI-nya lulus, dan butuh persetujuan. Test di CI menolak lingkungan yang tertukar.
+- Urutan pemasangan pertama ada di [STAGING_RUNBOOK](../04-infrastructure/STAGING_RUNBOOK.md). **Belum ada yang dipasang.** Yang menahan: domain belum dikenal publik, dan ID database production belum diterima.
+
+### 24 Desember 2026 — Integritas klien (tinjauan P4-03)
+
+- Tinjauan P4-03 menjawab NO-GO: aturan di aplikasi benar, tetapi penjagaan databasenya bisa dilewati lewat `OR REPLACE`, `rowid`, dan membuka klien langsung dari Tidak lanjut ke pendampingan. Belum ada endpoint atau data klien yang terdampak.
+- Migration `0009` menambah sepuluh trigger tanpa menyentuh tabel atau data. Lima temuan dan tujuh jalan sejenis kini ditolak dan menjadi test tetap; semua perpindahan yang diizinkan rencana tetap bisa.
+- Dicoba dari nol dan di atas salinan data Phase 3 dan P4-03: data lama tidak berubah. Cadangan bisa dipulihkan utuh. Belum pernah dijalankan di D1 jarak jauh.
+- **Tinjauan ulang menjawab GO** ([komentar](https://github.com/coreisecconsulting/MIS-CIC/pull/80)), sesudah PR-nya digabung. Peninjaunya Claude dengan konteks baru yang dijalankan sesi penulisnya; bukan persetujuan eksternal.
 
 ### 24 Desember 2026 — Riwayat tab per akun (tinjauan PR #74)
 
@@ -36,6 +48,12 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 - `clients.notes.read` dan `clients.notes.manage`, terpisah dari kontak pemilik (keputusan pemilik proyek). Super Admin, Operasional, dan Marketing membaca dan menulis; Manajemen hanya membaca; QA dan Konsultan tidak.
 - Migration `0008`, tanpa mengubah `0007`. Menulis alasan pindah tahap kini butuh izin catatan **dan** izin memindahkannya.
+
+### 25 Desember 2026 — P4-04 tambah dan rincian klien
+
+- Super Admin, Operasional, dan Marketing bisa menambah klien dengan tiga isian wajib, lalu melihat rinciannya. Manajemen dan QA hanya melihat; konsultan ditolak. Setiap peran hanya menerima kelompok data yang boleh dilihatnya.
+- Tanpa migration, izin, atau dependency baru. Dicoba di Chrome dengan enam peran contoh, di lebar 1280 dan 375 px.
+- Daftar pasangan label dan nilai di kartu konsultan kini memakai komponen bersama `DescriptionList`, dan pilihan wilayah pindah ke `lib/regions.ts`, karena dipakai dua fitur.
 
 ### 24 Desember 2026 — P4-03 fondasi klien
 

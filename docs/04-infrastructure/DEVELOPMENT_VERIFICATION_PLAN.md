@@ -2,7 +2,7 @@
 
 **Status:** siap dipakai; belum dijalankan · **Diperbarui:** 24 Desember 2026
 
-Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). Yang diperiksa hanya hal yang **tidak bisa dibuktikan di komputer pengembang**: login Google sungguhan, D1 dan Worker di Cloudflare, dan Excel. Aturan bisnis dan hak akses sudah diuji otomatis; di sini cukup contoh terpenting.
+Dijalankan sesudah [STAGING_RUNBOOK](STAGING_RUNBOOK.md). Yang diperiksa hanya hal yang **tidak bisa dibuktikan di komputer pengembang**: login Google sungguhan, D1 dan Worker di Cloudflare, dan Excel. Aturan bisnis dan hak akses sudah diuji otomatis; di sini cukup contoh terpenting.
 
 **Aturan data:** hanya data fiktif beralamat `@contoh.test`, dan akun Google penguji yang disetujui pemilik proyek. Impor data konsultan sungguhan dan pemakaian berkas ekspor untuk pekerjaan **tetap dilarang** sampai Bagian 5 dinyatakan lulus.
 
@@ -12,7 +12,7 @@ Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). 
 
 | # | Langkah | Lulus bila |
 |---|---|---|
-| 1.1 | 🟨 Baca log GitHub Actions | Migration `0001`–`0006` berhasil, dan 8 pemeriksaan otomatis lulus, termasuk `X-Robots-Tag: noindex` |
+| 1.1 | 🟨 Baca log GitHub Actions | Migration `0001`–`0009` berhasil, dan 8 pemeriksaan otomatis lulus, termasuk `X-Robots-Tag: noindex` |
 | 1.2 | 🟨 Jalankan `pnpm smoke <alamat>` lagi 10 menit kemudian | 8 lulus |
 | 1.3 | 🟦 Di **D1 → core-isec-dev → Console**: `SELECT (SELECT COUNT(*) FROM provinces) AS provinsi, (SELECT COUNT(*) FROM cities) AS kota` | 38 dan 514 |
 | 1.4 | 🟩 Buka halaman depan dan halaman masuk di laptop dan HP | Rapi; hanya ada **Masuk dengan Google**, tanpa daftar "Akun contoh" |
@@ -24,6 +24,13 @@ Dijalankan sesudah Bagian D di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md). 
 | 1.5 | 🟩 Buka `http://dev.coreisecconsulting.my.id` | Pindah sendiri ke `https://`, tanpa peringatan sertifikat |
 | 1.6 | 🟨 Buka alamat `workers.dev` milik aplikasi | Tidak menampilkan aplikasi |
 | 1.7 | 🟩 Buka `https://coreisecconsulting.my.id` | Tidak menampilkan aplikasi development |
+
+**Penjagaan klien** (migration `0007` dan `0009`), sesudah 1.3:
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 1.8 | 🟦 Console: `SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'` | 19 |
+| 1.9 | 🟦 Console: `INSERT INTO crm_stages (id, key, label, client_status, sort_order) VALUES ('uji', 'uji', 'Uji', 'lost', 99)` | Ditolak dengan `crm_stage_is_fixed` |
 
 ## 2. Login dan hak akses
 

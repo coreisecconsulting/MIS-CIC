@@ -10,6 +10,7 @@ import {
 } from "../src/modules/clients/domain/fields";
 import { assertManagesFollowUps, writesNotes } from "../src/modules/clients/domain/notes";
 import { STAGES, type StageKey, stageId, stageNumber } from "../src/modules/clients/domain/stages";
+import { addClient, clientAt, move, sql, stageOf } from "./client-fixtures";
 import { addUser } from "./fixtures";
 
 /**
@@ -17,60 +18,6 @@ import { addUser } from "./fixtures";
  * yang ditolak database sendiri. Izin dibaca dari tabel peran yang sebenarnya.
  */
 const db = env.DB;
-let sequence = 0;
-const sql = (query: string, ...values: unknown[]) => db.prepare(query).bind(...values);
-
-async function addClient(columns: Record<string, unknown> = {}): Promise<string> {
-  sequence += 1;
-  const row = {
-    id: `klien-${sequence}`,
-    code: `CIC-C-${String(sequence).padStart(4, "0")}`,
-    business_name: "Usaha Contoh",
-    owner_name: "Pemilik Contoh",
-    owner_phone_e164: "+6281200000001",
-    created_by: "pembuat",
-    created_at: 1,
-    updated_at: 1,
-    ...columns,
-  };
-  const names = Object.keys(row);
-  await sql(
-    `INSERT INTO clients (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`,
-    ...Object.values(row),
-  ).run();
-  return row.id;
-}
-const move = (
-  client: string,
-  from: StageKey | null,
-  to: StageKey,
-  reason: string | null = "Alasan",
-) => {
-  sequence += 1;
-  return sql(
-    `INSERT INTO client_stage_history
-       (id, client_id, from_stage_id, to_stage_id, reason, changed_by, changed_at)
-     VALUES (?, ?, ?, ?, ?, 'pembuat', ?)`,
-    `riwayat-${sequence}`,
-    client,
-    from && stageId(from),
-    stageId(to),
-    reason,
-    sequence,
-  ).run();
-};
-/** Klien dengan riwayat sah melewati tahap yang disebut, mulai dari Lead masuk. */
-async function clientAt(...path: StageKey[]): Promise<string> {
-  const client = await addClient();
-  let from: StageKey | null = null;
-  for (const to of ["lead_in", ...path] as StageKey[]) {
-    await move(client, from, to);
-    from = to;
-  }
-  return client;
-}
-const stageOf = (client: string) =>
-  sql("SELECT crm_stage_id, lost_reason FROM clients WHERE id = ?", client).first();
 
 beforeEach(async () => {
   await addUser({ id: "pembuat" }).catch(() => {});
@@ -164,7 +111,7 @@ describe("riwayat adalah sumber tahap", () => {
     ])
       await expect(sql(query, client).run()).rejects.toThrow(/stage_history_is_immutable/);
     await expect(sql("DELETE FROM clients WHERE id = ?", client).run()).rejects.toThrow(
-      /FOREIGN KEY/,
+      /client_is_kept/,
     );
     // `OR REPLACE` menghapus baris lama tanpa menjalankan trigger hapus, jadi ditolak saat masuk.
     const { id } = before[0] as { id: string };
@@ -301,7 +248,7 @@ describe("isi klien", () => {
   it("kode ganda ditolak", async () => {
     const client = await addClient();
     const code = await sql("SELECT code FROM clients WHERE id = ?", client).first("code");
-    await expect(addClient({ code })).rejects.toThrow(/UNIQUE/);
+    await expect(addClient({ code })).rejects.toThrow(/client_already_exists/);
   });
 
   it("kode, pembuat, dan waktu dibuat tidak bisa diubah", async () => {
@@ -467,6 +414,42 @@ describe("izin per peran (2B)", () => {
       expect(canFill(actor, ["businessName", "revenueRangeOptionId"])).toBe(false);
   });
 
+  it("daftar lengkapnya sama persis dengan matriks 2B, tidak lebih dan tidak kurang", async () => {
+    // S Super Admin, M Manajemen, O Operasional, Q QA, K Marketing.
+    const MATRIX: Record<string, string> = {
+      "clients.read": "SMOQK",
+      "clients.manage": "SOK",
+      "clients.identity.read": "SMOK",
+      "clients.notes.read": "SMOK",
+      "clients.notes.manage": "SOK",
+      "clients.staffing.read": "SMOQK",
+      "clients.staffing.manage": "SO",
+      "clients.operations.read": "SMOQ",
+      "clients.operations.manage": "SO",
+      "clients.financial.read": "SMO",
+      "clients.financial.manage": "SO",
+      "clients.performance.read": "SMO",
+      "clients.performance.manage": "SO",
+      "clients.crm.manage": "SOK",
+      "clients.engagement.manage": "SO",
+      "clients.reopen": "SO",
+      "clients.archive": "SO",
+      "clients.export": "SMO",
+      "crm-stages.manage": "S",
+    };
+    const letters = { S: "super-admin", M: "management", O: "operations", Q: "qa", K: "marketing" };
+    const planned = Object.entries(MATRIX).flatMap(([permission, roles]) =>
+      [...roles].map((role) => `role-${letters[role as keyof typeof letters]} ${permission} all`),
+    );
+    const { results } = await db
+      .prepare(
+        `SELECT role_id || ' ' || permission_key || ' ' || scope AS entry FROM role_permissions
+         WHERE permission_key LIKE 'clients.%' OR permission_key LIKE 'crm-%'`,
+      )
+      .all<{ entry: string }>();
+    expect(results.map(({ entry }) => entry).sort()).toEqual(planned.sort());
+  });
+
   it("izin tindakan: tahap, buka kembali, arsip, dan ekspor", async () => {
     const holders = async (permission: Permission) => {
       const all = await Promise.all(
@@ -533,6 +516,11 @@ describe("izin per peran (2B)", () => {
         }
       }),
     ).toEqual(writers);
+    // Menulis tanpa boleh membaca tidak cukup.
+    const blind = await actorOf("marketing");
+    const unread = new Map(blind.permissions);
+    unread.delete("clients.notes.read");
+    expect(writesNotes({ ...blind, permissions: unread })).toBe(false);
     // Izin catatan saja tidak memberi hak mengelola follow up.
     const notesOnly = await actorOf("marketing");
     const permissions = new Map(notesOnly.permissions);

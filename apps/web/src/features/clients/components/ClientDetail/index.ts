@@ -1,0 +1,1 @@
+export { ClientDetailPanel } from "./ClientDetailPanel";

@@ -6,6 +6,7 @@ import { RequirePermission } from "@/session/RequirePermission";
 import { AppLayout } from "./AppLayout";
 
 const AuditLogsPage = lazy(() => import("../features/audit-logs/AuditLogsPage"));
+const ClientsPage = lazy(() => import("../features/clients/ClientsPage"));
 const ConsultantsPage = lazy(() => import("../features/consultants/ConsultantsPage"));
 const DevicesPage = lazy(() => import("../features/devices/DevicesPage"));
 const HomePage = lazy(() => import("../features/home/HomePage"));
@@ -58,6 +59,10 @@ export const routes: RouteObject[] = [
       {
         element: <RequirePermission permission="consultants.read" scope="all" />,
         children: [{ path: "konsultan/:id?", element: <ConsultantsPage /> }],
+      },
+      {
+        element: <RequirePermission permission="clients.read" scope="all" />,
+        children: [{ path: "klien/:id?", element: <ClientsPage /> }],
       },
       {
         element: <RequirePermission permission="audit-logs.read" />,

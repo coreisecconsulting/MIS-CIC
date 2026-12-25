@@ -16,7 +16,7 @@
     "typecheck": "pnpm -r typecheck",
     "boundaries": "depcruise --config .dependency-cruiser.cjs apps packages",
     "test": "pnpm -r test",
-    "test:scripts": "node --test scripts/branch-rules.test.mjs",
+    "test:scripts": "node --test scripts/branch-rules.test.mjs scripts/deploy.test.mjs",
     "test:unit": "pnpm -r test:unit",
     "db:migrate:local": "pnpm --filter @cic/api exec wrangler d1 migrations apply DB --local",
     "db:prepare:local": "pnpm db:migrate:local && pnpm --filter @cic/api exec wrangler d1 execute DB --local --file ../../database/seeds/local.sql",

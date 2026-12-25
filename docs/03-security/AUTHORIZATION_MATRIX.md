@@ -126,10 +126,10 @@ Setelah proyek ditutup, anggota tetap bisa membaca arsip pekerjaannya, tetapi da
 | Kelompok | Kolom | Super Admin, Manajemen, Operasional | QA | Marketing | Konsultan | Member pemilik |
 |---|---|---|---|---|---|---|
 | Ringkasan penugasan | nama usaha, bidang usaha | ya | ya | ya | bila ditugaskan | ya |
-| identity | nama owner, WA, email, jabatan | ya | L, usulan –! | ya | bila dicentang | ya |
+| identity | nama owner, WA, email, jabatan | ya | – | ya | bila dicentang | ya |
 | business | profil usaha dan lokasi | ya | ya | ya | bila dicentang | ya |
 | operations | SDM dan operasional | ya | ya | – | bila dicentang | ya |
-| performance | model bisnis, omzet, modal | ya | ya | L, usulan –! | bila dicentang | ya |
+| performance | model bisnis, omzet, modal | ya | – | – | bila dicentang | ya |
 | system | kelayakan, sumber, PIC, alasan tidak lanjut | ya | L | ya | – | – |
 | Catatan follow up | semua | ya | – | ya | – | – |
 

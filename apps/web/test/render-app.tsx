@@ -9,6 +9,7 @@ import { routes } from "@/app/routes";
 // dan pernah melewati batas 5 detik saat komputer sibuk. AuditLogsPage tidak ikut, karena
 // app/account-navigation.test.tsx perlu menahannya di tengah pemuatan.
 await Promise.all([
+  import("@/features/clients/ClientsPage"),
   import("@/features/consultants/ConsultantsPage"),
   import("@/features/consultants/own-profile/OwnProfilePage"),
   import("@/features/devices/DevicesPage"),

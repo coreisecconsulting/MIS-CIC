@@ -4,7 +4,8 @@ import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { SearchInput } from "@/components/molecules/SearchField";
 import { Toolbar } from "@/components/organisms/Toolbar";
 import { ApiError } from "@/lib/api-client";
-import { useFilterOptions, useProvinces } from "../../api";
+import { useProvinces } from "@/lib/regions";
+import { useFilterOptions } from "../../api";
 
 /** Sama dengan bawaan `consultantListQuerySchema`. Teks kosong berarti tanpa filter. */
 export const defaultFilters = {

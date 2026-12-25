@@ -146,3 +146,17 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
   - Keduanya wajib membawa `X-Expected-Actor`. Tanpa profil 404, versi usang 409, profil terarsip 422.
 - `GET /api/v1/me` mengirim `scopes`, cakupan terluas setiap izin pengguna itu sendiri, dan `ownPermissions`, izin yang juga diberikan dengan cakupan `own`. Keduanya hanya untuk tampilan.
 - Scope `own` (Konsultan): rincian dijawab 404; membuat, menautkan, dan daftar akun dijawab 403. Profil sendiri lewat alamat di atas.
+
+## 12. Klien (P4-04)
+
+| Endpoint | Izin (scope `all`) | Jawaban |
+|---|---|---|
+| `POST /api/v1/clients` | `clients.manage`, ditambah izin melihat dan mengubah kelompok data setiap isian yang dikirim | 201 `created`, atau 200 `existing` atau `same-phone` |
+| `GET /api/v1/clients/form-options` | `clients.manage` | Pilihan aktif hanya untuk isian yang boleh diisi pengguna itu, sumber, dan nama Tim Pusat yang aktif |
+| `GET /api/v1/clients/{id}` | `clients.read` | `{ id, version, groups }`. Kelompok yang tidak boleh dilihat **tidak ada**, bukan kosong |
+
+- `POST` wajib membawa `X-Expected-Actor` dan `requestId` (UUID, dibuat sekali per formulir). Kiriman ulang dari pengguna yang sama menjawab `{ status: "existing", id, code }` dan tidak mengubah apa pun, walau isinya berbeda.
+- Nomor WA yang sudah dipakai klien lain: `{ status: "same-phone", matches }` berisi kode, nama usaha, dan penanda arsip, paling banyak lima. **Belum ada yang tersimpan.** Kirim lagi dengan `confirmSamePhone: true` untuk tetap menyimpan.
+- Menyebut kolom di luar haknya, juga bila isinya `null`: 403. Kolom yang tidak dikenal, termasuk pembuat, kode, dan tahap: 400.
+- Pilihan harus aktif dan dari kelompok yang benar; PIC harus akun Tim Pusat yang aktif. Keduanya diperiksa lagi di dalam batch penyimpanan.
+- Nomor, klien, riwayat pertama, dan audit `client.created` tersimpan dalam satu batch. Audit hanya memuat nama kolom yang diisi. Membuka rincian tidak dicatat (Q-38).

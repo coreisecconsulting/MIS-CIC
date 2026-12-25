@@ -10,5 +10,6 @@ export {
   PENDING_ACTIVATION,
   updateAccountContact,
 } from "./infrastructure/account-statements";
+export { ACTIVE_CENTRAL_USER } from "./infrastructure/central-user";
 /** Hanya untuk mengikat operasi bertahap ke satu sesi. Jangan disimpan, dicatat, atau dikirim. */
 export { readSessionToken } from "./presentation/session-cookie";

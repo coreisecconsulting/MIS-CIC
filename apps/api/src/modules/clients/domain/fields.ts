@@ -91,17 +91,20 @@ export function readableFields(actor: Actor): ClientField[] {
   return readableGroups(actor).flatMap((name) => [...FIELD_GROUPS[name].fields]);
 }
 
-/** Mengisi butuh izin mengubah sekaligus melihat. Kolom lain ditolak, bukan diabaikan. */
-export function assertWritable(actor: Actor, fields: readonly string[]): void {
+/** Mengisi butuh izin mengubah sekaligus melihat. */
+export function isWritable(actor: Actor, field: string): boolean {
   const readable = readableGroups(actor);
-  const isWritable = (field: string) =>
-    groups.some(
-      ([name, group]) =>
-        group.fields.includes(field) &&
-        group.write !== null &&
-        has(actor, group.write) &&
-        readable.includes(name),
-    );
-  if (!fields.every(isWritable))
+  return groups.some(
+    ([name, group]) =>
+      group.fields.includes(field) &&
+      group.write !== null &&
+      has(actor, group.write) &&
+      readable.includes(name),
+  );
+}
+
+/** Kolom di luar haknya ditolak, bukan diabaikan. */
+export function assertWritable(actor: Actor, fields: readonly string[]): void {
+  if (!fields.every((field) => isWritable(actor, field)))
     throw new ForbiddenError("Anda tidak punya izin mengisi sebagian data klien ini.");
 }
