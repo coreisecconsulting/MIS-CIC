@@ -97,6 +97,11 @@ export function useCrmBoard() {
   });
 }
 
+export function useRefreshBoard() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: BOARD });
+}
+
 /** Tombol Maju di papan. Aturannya sama dengan memindahkan tahap dari rincian klien. */
 export function useAdvanceClient() {
   const client = useQueryClient();

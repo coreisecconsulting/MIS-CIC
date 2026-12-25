@@ -2,87 +2,20 @@ import { focusManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { createQueryClient } from "@/app/query-client";
-import { denied, meData, openApp, type Replies } from "../../../test/render-app";
-
-const OPERATIONS = ["clients.read", "clients.crm.manage"];
-const ok = (data: unknown) => Response.json({ data });
-const NEXT = { key: "qualification", label: "Kualifikasi" };
-const card = (id: string, businessName: string, changes: Record<string, unknown> = {}) => ({
-  id,
-  code: `CIC-C-000${id.slice(1)}`,
-  businessName,
-  stage: { key: "lead_in", label: "Lead masuk" },
-  pic: null,
-  version: 3,
-  next: NEXT,
-  ...changes,
-});
-type Column = { cards: ReturnType<typeof card>[]; total?: number };
-const board = (columns: Record<string, Column>, figures = {}) => ({
-  columns: Object.entries(columns).map(([title, { cards, total }]) => ({
-    key: title,
-    title,
-    total: total ?? cards.length,
-    cards,
-  })),
-  figures: { newThisWeek: 3, agreement: { reached: 1, total: 3 }, ...figures },
-});
-const START = board({
-  "Klien Baru": { cards: [card("k1", "Kopi Satu"), card("k2", "Toko Dua")] },
-  "Follow Up": { cards: [] },
-});
-
-function open(extra: Replies = {}, permissions = OPERATIONS, path = "/app/crm") {
-  const client = createQueryClient();
-  let user = meData("u1", "Alya", permissions);
-  const router = openApp(
-    path,
-    {
-      "GET /api/v1/me": () => ok(user),
-      "GET /api/v1/crm/board": () => ok(START),
-      "POST /api/v1/clients/k1/stage": () => ok({ version: 4 }),
-      "GET /api/v1/clients/k1": () => denied(404, "NOT_FOUND", "Klien ini tidak ditemukan."),
-      ...extra,
-    },
-    client,
-  );
-  const become = async (id: string, next: string[]) => {
-    user = meData(id, "Alya", next);
-    await act(async () => {
-      await client.invalidateQueries({ queryKey: ["me"] });
-    });
-  };
-  const cached = () =>
-    JSON.stringify(
-      client
-        .getQueryCache()
-        .getAll()
-        .map(({ state }) => state.data),
-    );
-  return { client, router, become, cached };
-}
-const calls = (part: string) =>
-  vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith(part));
-const writes = () =>
-  calls("/stage").map(([url, init]) => ({
-    url,
-    body: JSON.parse(String(init?.body)),
-    actor: new Headers(init?.headers).get("X-Expected-Actor"),
-  }));
-const column = (name: string) => screen.findByRole("region", { name: new RegExp(`^${name}`) });
-const advance = (name: string) =>
-  screen.findByRole<HTMLButtonElement>("button", { name: `Majukan ${name} ke Kualifikasi` });
-function held() {
-  let finish: (response: Response) => void = () => {};
-  return {
-    reply: () =>
-      new Promise<Response>((resolve) => {
-        finish = resolve;
-      }),
-    answer: (response: Response) => act(async () => finish(response)),
-  };
-}
+import {
+  advance,
+  board,
+  calls,
+  card,
+  column,
+  held,
+  OPERATIONS,
+  ok,
+  open,
+  START,
+  writes,
+} from "../../../test/crm-board";
+import { denied } from "../../../test/render-app";
 
 describe("papan", () => {
   it("menampilkan kolom, kartu, dan angka utama", async () => {
@@ -221,104 +154,7 @@ describe("tombol Maju", () => {
     });
     await userEvent.click(await advance("Kopi Satu"));
     await waitFor(() => expect(screen.queryByRole("link", { name: "Kopi Satu" })).toBeNull());
-    expect(screen.getByRole("alert").textContent).toMatch(/^Kopi Satu: .*sudah diubah orang lain/);
-  });
-});
-
-describe("jawaban simpan tidak sampai", () => {
-  const lost = () => Promise.reject(new TypeError("putus"));
-
-  it("sudah tersimpan: pengguna diberi tahu tahapnya sekarang, bukan disuruh mengulang", async () => {
-    let current = START;
-    open({
-      "GET /api/v1/crm/board": () => ok(current),
-      "POST /api/v1/clients/k1/stage": () => {
-        current = board({
-          "Klien Baru": {
-            cards: [
-              card("k1", "Kopi Satu", {
-                version: 4,
-                stage: NEXT,
-                next: { key: "follow_up", label: "Follow up" },
-              }),
-            ],
-          },
-        });
-        return lost();
-      },
-    });
-    await userEvent.click(await advance("Kopi Satu"));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toMatch(/sekarang di tahap Kualifikasi/);
-    expect(alert.textContent).not.toMatch(/Coba lagi/i);
-    expect(writes()).toHaveLength(1);
-  });
-
-  it("belum tersimpan: boleh diulang, dengan versi yang sama", async () => {
-    let fail = true;
-    open({ "POST /api/v1/clients/k1/stage": () => (fail ? lost() : ok({ version: 4 })) });
-    await userEvent.click(await advance("Kopi Satu"));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Belum tersimpan/);
-    fail = false;
-    await userEvent.click(await advance("Kopi Satu"));
-    await screen.findByText("Kopi Satu dipindahkan ke Kualifikasi.");
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(writes().map(({ body }) => body.version)).toEqual([3, 3]);
-  });
-
-  it("papannya juga gagal dimuat: hasilnya disebut belum pasti, juga sesudah dimuat lagi", async () => {
-    let fail = false;
-    open({
-      "GET /api/v1/crm/board": () =>
-        fail ? denied(500, "INTERNAL", "Gangguan papan.") : ok(START),
-      "POST /api/v1/clients/k1/stage": () => {
-        fail = true;
-        return lost();
-      },
-    });
-    await userEvent.click(await advance("Kopi Satu"));
-    await screen.findByText(/Gangguan papan/);
-    expect(screen.getByText(/^Kopi Satu: Belum pasti tersimpan/)).toBeTruthy();
-    fail = false;
-    await userEvent.click(screen.getByRole("button", { name: /Coba lagi/ }));
-    const link = await screen.findByRole("link", { name: "Kopi Satu" });
-    expect(link.closest("li")?.textContent).toMatch(/Belum pasti tersimpan/);
-  });
-});
-
-describe("pesan lama", () => {
-  const refuse = {
-    "POST /api/v1/clients/k1/stage": () => denied(422, "BUSINESS_RULE", "Ditolak."),
-  };
-  const refresh = (client: ReturnType<typeof createQueryClient>) =>
-    act(async () => {
-      await client.invalidateQueries({ queryKey: ["clients", "board"] });
-    });
-
-  it("hilang begitu kartunya berubah lagi, tetapi bertahan bila tidak", async () => {
-    let current = START;
-    const { client } = open({ ...refuse, "GET /api/v1/crm/board": () => ok(current) });
-    await userEvent.click(await advance("Kopi Satu"));
-    await screen.findByRole("alert");
-    await refresh(client);
-    expect(screen.getByRole("alert").textContent).toBe("Ditolak.");
-    current = board({ "Klien Baru": { cards: [card("k1", "Kopi Satu", { version: 4 })] } });
-    await refresh(client);
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-  });
-
-  it("hilang sesudah rinciannya dibuka, dan saat kartu lain dimajukan", async () => {
-    open({ ...refuse, "POST /api/v1/clients/k2/stage": () => ok({ version: 4 }) });
-    await userEvent.click(await advance("Kopi Satu"));
-    await screen.findByText("Ditolak.");
-    await userEvent.click(screen.getByRole("link", { name: "Kopi Satu" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Tutup" }));
-    expect(screen.queryByText("Ditolak.")).toBeNull();
-    await userEvent.click(await advance("Kopi Satu"));
-    await screen.findByText("Ditolak.");
-    await userEvent.click(await advance("Toko Dua"));
-    await screen.findByText("Toko Dua dipindahkan ke Kualifikasi.");
-    expect(screen.queryByText("Ditolak.")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toMatch(/^Kopi Satu: Klien ini sudah diubah/);
   });
 });
 

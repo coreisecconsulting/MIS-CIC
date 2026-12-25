@@ -16,8 +16,8 @@ import {
   useAuthorizationKey,
   useRecoveryKey,
 } from "@/session/private-data";
-import { useAdvanceClient, useCrmBoard } from "./api";
-import { type BoardProblem, boardProblemOf, findCard, isStillTrue } from "./board-problem";
+import { useAdvanceClient, useCrmBoard, useRefreshBoard } from "./api";
+import { type BoardProblem, boardProblemOf, findCard, settleProblem } from "./board-problem";
 import { ClientDetailPanel } from "./components/ClientDetail";
 import { CrmCardContent } from "./components/CrmCardContent";
 import { problemAfterLeaving } from "./write-problems";
@@ -46,6 +46,7 @@ function CrmScreen() {
   const navigate = useAccountNavigate();
   const authorization = useAuthorizationKey();
   const board = useCrmBoard();
+  const refreshBoard = useRefreshBoard();
   const advance = useAdvanceClient();
   const toast = useToast();
   const isOpen = useIsOpen();
@@ -62,13 +63,16 @@ function CrmScreen() {
     } catch (error) {
       if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
       else if (!advance.isCurrent()) return;
-      else if (!isOpen.current) toast(problemAfterLeaving(error));
       else {
-        // Tombolnya baru aktif lagi sesudah keadaan terbaru diketahui.
-        const { data, isSuccess } = await board.refetch();
-        if (!advance.isCurrent()) return;
-        if (isOpen.current) setFailure(boardProblemOf(card, error, isSuccess ? data : undefined));
-        else toast(problemAfterLeaving(error));
+        // Alasannya langsung tampil. Tombolnya baru aktif lagi sesudah papan terbaru dibaca.
+        if (isOpen.current) {
+          setFailure(boardProblemOf(card, error, undefined));
+          await board.refetch();
+        }
+        if (isOpen.current || !advance.isCurrent()) return;
+        // Pengguna mungkin sudah kembali ke papan yang masih memuat tahap lama.
+        void refreshBoard();
+        toast(problemAfterLeaving(error));
       }
     } finally {
       setMovingId(null);
@@ -77,7 +81,11 @@ function CrmScreen() {
 
   const figures = board.data?.figures;
   const columns = board.data?.columns ?? [];
-  const problem = failure && isStillTrue(failure, board.data) ? failure : null;
+  const problem =
+    failure && movingId === null
+      ? settleProblem(failure, board.isError ? undefined : board.data)
+      : failure;
+  if (problem !== failure) setFailure(problem);
   // Kartunya bisa sudah hilang dari papan, misalnya diarsipkan orang lain, atau papannya gagal dimuat.
   // Pesannya tidak ikut hilang.
   const isOnCard = problem !== null && !board.isError && findCard(board.data, problem.card.id);
@@ -136,11 +144,7 @@ function CrmScreen() {
           key={`${authorization} ${id}`}
           id={id}
           notice={null}
-          onClose={() => {
-            // Pengguna baru saja melihat keadaan sebenarnya di rincian.
-            setFailure(null);
-            navigate("/app/crm");
-          }}
+          onClose={() => navigate("/app/crm")}
         />
       )}
     </>
