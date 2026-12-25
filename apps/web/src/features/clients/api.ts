@@ -7,6 +7,7 @@ import {
   clientStagesResponseSchema,
   clientVersionResponseSchema,
   createClientResponseSchema,
+  crmBoardResponseSchema,
   type MoveClientStage,
   type UpdateClient,
   updateClientResponseSchema,
@@ -24,6 +25,7 @@ const CLIENTS = ["clients"];
 const LIST = [...CLIENTS, "list"];
 const DETAIL = [...CLIENTS, "detail"];
 const STAGES = [...CLIENTS, "stages"];
+const BOARD = [...CLIENTS, "board"];
 const FILTER_OPTIONS = [...CLIENTS, "filter-options"];
 
 /** `search` sama bentuknya dengan `clientSearchSchema`, sebagai teks seperti di alamat. */
@@ -74,6 +76,45 @@ export function useClient(id: string) {
       ),
     select: (response) => response.data,
     enabled: authorization !== null,
+  });
+}
+
+/**
+ * Papan CRM. Tidak dimuat ulang berkala: membacanya menghitung semua klien. Dimuat ulang sesudah ada
+ * perubahan dari tab ini, dan saat jendela difokus lagi sesudah satu menit.
+ */
+export function useCrmBoard() {
+  const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
+  return useQuery({
+    ...PRIVATE_DATA,
+    staleTime: 60_000,
+    queryKey: [...BOARD, authorization],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, () => apiGet("/crm/board", crmBoardResponseSchema, { signal })),
+    select: (response) => response.data,
+    enabled: authorization !== null,
+  });
+}
+
+/** Tombol Maju di papan. Aturannya sama dengan memindahkan tahap dari rincian klien. */
+export function useAdvanceClient() {
+  const client = useQueryClient();
+  return useGuardedWrite({
+    send: ({ id, ...input }: MoveClientStage & { id: string }, headers) =>
+      apiSend(
+        "POST",
+        `/clients/${encodeURIComponent(id)}/stage`,
+        input,
+        clientVersionResponseSchema,
+        headers,
+      ),
+    // Papannya ditunggu, supaya kartunya sudah pindah dan versinya terbaru saat tombol aktif lagi.
+    onSuccess: () => client.invalidateQueries({ queryKey: BOARD }),
+    onSettled: (error) => {
+      if (error) void client.invalidateQueries({ queryKey: BOARD });
+      for (const queryKey of [DETAIL, STAGES, LIST]) void client.invalidateQueries({ queryKey });
+    },
   });
 }
 
@@ -135,6 +176,7 @@ export function useChangeClient(id: string) {
       ]),
     onSettled: (error) => {
       void client.invalidateQueries({ queryKey: LIST });
+      void client.invalidateQueries({ queryKey: BOARD });
       void client.invalidateQueries({ queryKey: FILTER_OPTIONS });
       if (!error) return;
       void client.invalidateQueries({ queryKey: DETAIL });
@@ -148,6 +190,7 @@ export function useAddClient() {
   return useGuardedWrite({
     // Juga sesudah gagal: jawabannya bisa hilang di jalan padahal kliennya tersimpan.
     onSettled: () => {
+      void client.invalidateQueries({ queryKey: BOARD });
       void client.invalidateQueries({ queryKey: LIST });
       void client.invalidateQueries({ queryKey: FILTER_OPTIONS });
     },

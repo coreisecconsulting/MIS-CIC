@@ -86,6 +86,17 @@ export function readableGroups(actor: Actor): FieldGroup[] {
   return groups.filter(([, group]) => has(actor, group.read)).map(([name]) => name);
 }
 
+/** Saringan, urutan, dan kartu papan memakai kelompok ini, jadi tanpa salah satunya ditolak. */
+const LISTED: readonly FieldGroup[] = ["summary", "business", "system", "origin"];
+
+/** Untuk daftar dan papan. Mengembalikan semua kelompok yang boleh dilihat. */
+export function assertReadsList(actor: Actor): FieldGroup[] {
+  const readable = readableGroups(actor);
+  if (!LISTED.every((group) => readable.includes(group)))
+    throw new ForbiddenError("Anda tidak punya izin melihat daftar klien.");
+  return readable;
+}
+
 /** Kolom yang boleh di-`SELECT` untuk pengguna ini. */
 export function readableFields(actor: Actor): ClientField[] {
   return readableGroups(actor).flatMap((name) => [...FIELD_GROUPS[name].fields]);

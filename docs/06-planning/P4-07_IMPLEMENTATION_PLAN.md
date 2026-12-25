@@ -1,6 +1,6 @@
 # P4-07 Pindah Tahap: Rencana Pengerjaan
 
-**Status:** dikerjakan, menunggu tinjauan · **Tanggal:** 25 Desember 2026
+**Status:** selesai dan digabung (PR #95 dan #97) · **Tanggal:** 25 Desember 2026
 
 Merinci P4-07 di [PHASE_4_PLAN](PHASE_4_PLAN.md). Aturan perpindahan, izin, dan arti setiap tahap sudah diputuskan di bagian 2A dan 2B, dan sudah ada di kode serta database sejak P4-03. Tugas ini memakainya, bukan membuat aturan baru. Pemilik proyek memberi aba-aba mulai pada 25 Desember 2026.
 

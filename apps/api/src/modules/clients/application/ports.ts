@@ -5,6 +5,7 @@ import type {
   ClientPage,
   ClientSearch,
   ClientStages,
+  CrmBoard,
   CrmSettings,
   OptionSet,
   OrderCrmColumns,
@@ -80,6 +81,32 @@ export interface ClientStageStore {
     change: { entry: StageEntry & { from: StageKey }; version: number },
     actor: Actor,
   ): Promise<void>;
+}
+
+export type BoardCard = {
+  id: string;
+  code: string;
+  businessName: string;
+  version: number;
+  createdAt: number;
+  pic: string | null;
+};
+export type BoardData = {
+  columns: { key: string; label: string }[];
+  /** Semua tahap. `cards` paling banyak `CRM_COLUMN_LIMIT` per tahap, terbaru lebih dulu. */
+  stages: {
+    key: StageKey;
+    label: string;
+    columnKey: string | null;
+    total: number;
+    cards: BoardCard[];
+  }[];
+  figures: CrmBoard["figures"];
+};
+
+export interface CrmBoardReader {
+  /** Klien yang tidak terarsip. `newSince` adalah awal hitungan klien baru. */
+  load(newSince: number): Promise<BoardData>;
 }
 
 export type StageChange = {

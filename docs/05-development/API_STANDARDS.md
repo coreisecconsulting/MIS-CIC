@@ -171,12 +171,13 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - Arsip dan pulihkan tidak mengubah tahap atau riwayat. Tidak ada penghapusan permanen, dan database menolaknya.
 - Audit `client.updated` hanya memuat nama kolom; `client.archived` dan `client.restored` tanpa rincian.
 
-## 13. Tahap klien (P4-07)
+## 13. Tahap klien dan papan CRM (P4-07 dan P4-08)
 
 | Endpoint | Izin (scope `all`) | Jawaban |
 |---|---|---|
 | `GET /api/v1/clients/{id}/stages` | `clients.read` | `{ version, history, moves }`. `reason` hanya ada untuk pemegang `clients.notes.read` |
 | `POST /api/v1/clients/{id}/stage` | `clients.read`, dan izin perpindahannya menurut tahap asal dan tujuan | `{ version }` |
+| `GET /api/v1/crm/board` | `clients.read` | `{ columns, figures }`. Hanya klien yang tidak terarsip dan belum di tahap akhir |
 | `GET /api/v1/crm/settings` | `crm-stages.manage` | `{ columns, stages }` |
 | `PATCH /api/v1/crm/stages/{key}` dan `/crm/columns/{key}` | `crm-stages.manage` | Pengaturan terbaru |
 | `PUT /api/v1/crm/column-order` | `crm-stages.manage` | Pengaturan terbaru |
@@ -185,3 +186,5 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - `POST .../stage` membawa `version`, `to` (kunci tahap), dan `reason` bila `needsReason`. Tahap asal, pelaku, dan waktu ditolak 400. Versi usang 409; aturan 2A, Akad, arsip, atau alasan yang kurang 422; izin yang kurang 403. Alasan yang dikirim walau tidak wajib ikut tersimpan, dan juga butuh `clients.notes.manage`.
 - Versi, riwayat, dan audit `client.stage-changed` tersimpan dalam satu batch. Audit memuat kunci tahap asal dan tujuan, **tanpa alasan**. `crm_stage_id` dan `lost_reason` hanya diturunkan trigger dari riwayat.
 - Pengaturan tidak bisa mengubah kunci, status, atau urutan tahap. Nama tidak boleh sama dengan tahap atau kolom lain; beda huruf besar, spasi, atau bentuk Unicode dianggap sama. Dua penyimpanan bersamaan hanya dibandingkan menurut huruf ASCII. Tahap akhir tidak punya kolom.
+- Papan memuat paling banyak 50 kartu terbaru per kolom; `total` adalah jumlah sebenarnya. Kartu berisi kode, nama usaha, tahap, PIC, dan versi, **tanpa kontak** untuk peran mana pun. `next` adalah tujuan tombol Maju bagi pengguna itu, atau `null`; kirim ke `POST /clients/{id}/stage` bersama `version`-nya.
+- `figures.agreement` dibaca dari riwayat tahap (PHASE_4_PLAN 2E): klien yang mundur atau tidak lanjut sesudah Akad tetap dihitung, yang terarsip tidak. `figures.newThisWeek` dihitung sejak Senin 00.00 WIB.

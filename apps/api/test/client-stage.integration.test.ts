@@ -243,6 +243,7 @@ describe("yang ditolak", () => {
     ["alasan terlalu panjang", { reason: "x".repeat(501) }, "reason"],
     ["alasan berisi karakter kendali", { reason: "a\u0000b" }, "reason"],
     ["alasan hanya karakter tak terlihat", { to: "lost", reason: "\u200b\u200d\u2060" }, "reason"],
+    ["alasan hanya penanda gabungan", { to: "lost", reason: "\ufe0f\u034f\u17b4" }, "reason"],
     ["alasan hanya huruf kosong", { to: "lost", reason: "\u3164\u3164" }, "reason"],
     ["alasan dengan pembalik arah tulisan", { to: "lost", reason: "\u202eAlasan" }, "reason"],
     ["versi berupa teks", { version: "1" }, "version"],

@@ -1,5 +1,6 @@
 import {
   type ClientStageKey,
+  type CrmBoard,
   type CrmSettings,
   clientStageKeySchema,
   type OrderCrmColumns,
@@ -18,6 +19,7 @@ import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
 
 export type CrmServices = {
+  getBoard: (actor: Actor) => Promise<CrmBoard>;
   getSettings: (actor: Actor) => Promise<CrmSettings>;
   updateStage: (actor: Actor, key: ClientStageKey, input: UpdateCrmStage) => Promise<CrmSettings>;
   updateColumn: (actor: Actor, key: string, input: UpdateCrmColumn) => Promise<CrmSettings>;
@@ -30,11 +32,14 @@ function stageKeyOf(value: string): ClientStageKey {
   return key.data;
 }
 
-/** Pengaturan nama tahap dan kolom papan. Semuanya menjawab keadaan terbaru. */
+/** Papan klien, serta pengaturan nama tahap dan kolomnya, yang selalu menjawab keadaan terbaru. */
 export function createCrmRoutes(services: (env: Env) => CrmServices): Hono<HttpEnv> {
   const canManage = requires("crm-stages.manage");
 
   return new Hono<HttpEnv>()
+    .get("/board", requires("clients.read"), async (c) =>
+      c.json({ data: await services(c.env).getBoard(c.get("actor")) }),
+    )
     .get("/settings", canManage, async (c) =>
       c.json({ data: await services(c.env).getSettings(c.get("actor")) }),
     )
