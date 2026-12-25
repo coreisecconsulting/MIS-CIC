@@ -2,79 +2,34 @@ import { env } from "cloudflare:workers";
 import {
   auditLogPageSchema,
   type ClientDetail,
-  clientVersionResponseSchema,
   EXPECTED_ACTOR_HEADER,
-  type UpdateClientResult,
   updateClientResponseSchema,
 } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import {
+  auditOf,
   basic,
+  changesNothing,
   created,
   customRole,
   errorOf,
   FULL,
+  full,
+  move,
+  patch,
   prepareClients,
-  type Role,
   read,
   request,
+  rowOf,
+  setArchived,
+  stateOf,
+  updated,
 } from "./client-api";
 import { addUser } from "./fixtures";
 
 const app = createApp();
 beforeEach(prepareClients);
-
-type Row = Record<string, unknown> & { version: number };
-const rowOf = async (id: string) =>
-  (await env.DB.prepare("SELECT * FROM clients WHERE id = ?").bind(id).first<Row>()) as Row;
-const historyOf = async (id: string) =>
-  (
-    await env.DB.prepare("SELECT * FROM client_stage_history WHERE client_id = ? ORDER BY rowid")
-      .bind(id)
-      .all()
-  ).results;
-const auditOf = async (id: string) =>
-  (
-    await env.DB.prepare(
-      "SELECT action, actor_user_id AS actor, metadata_json AS metadata FROM audit_logs WHERE entity_id = ? AND action <> 'client.created' ORDER BY rowid",
-    )
-      .bind(id)
-      .all<{ action: string; actor: string; metadata: string | null }>()
-  ).results;
-/** Semua yang tidak boleh berubah saat sebuah permintaan ditolak. */
-const stateOf = async (id: string) => ({
-  row: await rowOf(id),
-  history: await historyOf(id),
-  audit: await auditOf(id),
-});
-async function changesNothing(id: string, attempt: () => Promise<Response>) {
-  const before = await stateOf(id);
-  const response = await attempt();
-  expect(await stateOf(id)).toEqual(before);
-  return response;
-}
-const patch = (role: Role | null, id: string, body: Record<string, unknown>) =>
-  request(role, "PATCH", `/clients/${id}`, { version: 1, ...body });
-const updated = async (
-  role: Role,
-  id: string,
-  body: Record<string, unknown>,
-): Promise<UpdateClientResult> => {
-  const response = await patch(role, id, body);
-  expect(response.status, await response.clone().text()).toBe(200);
-  return updateClientResponseSchema.parse(await response.json()).data;
-};
-const setArchived = (role: Role | null, id: string, action: "archive" | "restore", version = 1) =>
-  request(role, "POST", `/clients/${id}/${action}`, { version });
-const move = (id: string, from: string, to: string, reason: string | null = null) =>
-  env.DB.prepare(
-    `INSERT INTO client_stage_history (id, client_id, from_stage_id, to_stage_id, reason, changed_at)
-     VALUES (?, ?, ?, ?, ?, 1)`,
-  )
-    .bind(crypto.randomUUID(), id, from, to, reason)
-    .run();
-const full = async () => (await created("operations", basic(FULL))).id;
 
 describe("mengubah klien", () => {
   it("hanya menulis kolom yang berubah, menaikkan versi, dan mencatat namanya saja", async () => {
@@ -389,74 +344,6 @@ describe("nomor WA", () => {
     expect((await updated("marketing", id, { ownerPhoneE164: own, version: 3 })).status).toBe(
       "updated",
     );
-  });
-});
-
-describe("arsip dan pulihkan", () => {
-  it("menyembunyikan klien tanpa menyentuh data, tahap, atau riwayatnya", async () => {
-    const id = await full();
-    await move(id, "stage-lead-in", "stage-follow-up");
-    const before = await stateOf(id);
-    const archived = await setArchived("operations", id, "archive");
-    expect(clientVersionResponseSchema.parse(await archived.json()).data).toEqual({ version: 2 });
-    const during = await rowOf(id);
-    expect(during.archived_at).toEqual(expect.any(Number));
-    expect(
-      (await changesNothing(id, () => patch("operations", id, { businessName: "X y", version: 2 })))
-        .status,
-    ).toBe(422);
-    expect(
-      (await changesNothing(id, () => setArchived("operations", id, "archive", 2))).status,
-    ).toBe(422);
-
-    expect((await setArchived("super-admin", id, "restore", 2)).status).toBe(200);
-    const after = await stateOf(id);
-    expect(after.row).toEqual({ ...before.row, version: 3, updated_at: after.row.updated_at });
-    expect(after.history).toEqual(before.history);
-    expect(after.audit.map(({ action, actor, metadata }) => [action, actor, metadata])).toEqual([
-      ["client.archived", "operations", null],
-      ["client.restored", "super-admin", null],
-    ]);
-    expect(
-      (await changesNothing(id, () => setArchived("operations", id, "restore", 3))).status,
-    ).toBe(422);
-  });
-
-  it("berpindah antara daftar aktif dan arsip", async () => {
-    const mark = `uji${crypto.randomUUID().slice(0, 8)}`;
-    const { id } = await created("operations", basic({ businessName: mark }));
-    const total = async (archive: string) => {
-      const response = await request("qa", "POST", "/clients/search", { q: mark, archive });
-      return ((await response.json()) as { meta: { total: number } }).meta.total;
-    };
-    expect([await total("active"), await total("archived")]).toEqual([1, 0]);
-    await setArchived("operations", id, "archive");
-    expect([await total("active"), await total("archived")]).toEqual([0, 1]);
-    await setArchived("operations", id, "restore", 2);
-    expect([await total("active"), await total("archived")]).toEqual([1, 0]);
-  });
-
-  it.each(["management", "marketing", "qa", "consultant"] as const)("%s ditolak", async (role) => {
-    const id = await full();
-    for (const action of ["archive", "restore"] as const)
-      expect((await changesNothing(id, () => setArchived(role, id, action))).status).toBe(403);
-  });
-
-  it.each([
-    ["arsip bercakupan own", { "clients.read": "all", "clients.archive": "own" }],
-    ["arsip tanpa melihat", { "clients.archive": "all" }],
-  ] as [string, Record<string, "all" | "own">][])("%s ditolak", async (_, grants) => {
-    const role = await customRole(grants);
-    const id = await full();
-    expect((await changesNothing(id, () => setArchived(role, id, "archive"))).status).toBe(403);
-  });
-
-  it("isian lain di permintaan arsip ditolak", async () => {
-    const id = await full();
-    const response = await changesNothing(id, () =>
-      request("operations", "POST", `/clients/${id}/archive`, { version: 1, archivedAt: 5 }),
-    );
-    expect(response.status).toBe(400);
   });
 });
 
