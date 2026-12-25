@@ -16,7 +16,7 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 
 **Kebijakan yang berlaku:** rilis production pertama menunggu [Phase R](../06-planning/IMPLEMENTATION_ROADMAP.md), dan Phase R mensyaratkan Phase 1 sampai 9 selesai. Proyek masih di Phase 4. Tingkat B hanya mungkin bila pemilik proyek menulis pengecualian yang menyebut commit, batasnya, dan tanggal berlakunya. **Pengecualian itu belum ada, dan dokumen ini bukan pengecualian.** Pengecualian untuk B tidak pernah berlaku untuk C.
 
-**Tanda:** ✅ terbukti (diperiksa langsung) · 👤 menurut pemilik, belum dilihat Claude · ⬜ belum · ❌ terbukti belum terpenuhi
+**Tanda:** ✅ terbukti (diperiksa langsung) · 👤 menurut pemilik, belum dilihat Claude · ⬜ belum
 
 ## 2. Tingkat A: infrastruktur
 
@@ -31,7 +31,7 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 | A7 | Token production tersendiri dengan izin sesedikit mungkin | ⬜ | TD-16. Token belum pernah dipakai dan izinnya belum diperiksa |
 | A8 | `core-isec-prod` ada, ID-nya cocok, dan kosong | 👤 | ID diterima dari pemilik; keadaan kosong belum diperiksa |
 | A9 | Tidak ada catatan DNS di alamat utama | ✅ | Tidak ada `A`, `AAAA`, atau `CNAME` di DNS publik, 26 Desember 2026. Periksa lagi pada hari rilis |
-| A10 | Tidak ada *route* yang menangkap alamat utama | ❌ | Diminta langsung ke jaringan Cloudflare 26 Desember 2026, `coreisecconsulting.my.id` dijawab **Worker development** (`"environment":"development"`, `fdd98fe`). *Route* mendahului alamat Worker, jadi sesudah rilis alamat production bisa menampilkan aplikasi dan database development. Harus dilepas pemilik akun |
+| A10 | Tidak ada *route* yang menangkap alamat utama | ⬜ | Pagi 26 Desember 2026 alamat ini dijawab Worker development. Diperiksa lagi hari itu juga: tidak lagi (galat 1016, tanpa aplikasi). Menunggu konfirmasi pemilik akun dari **Workers Routes** dan **Domains & Routes**; periksa lagi pada hari rilis |
 | A11 | Project dan *client* Google production terpisah | ⬜ | Belum dikonfirmasi pemilik |
 | A12 | Paket Cloudflare tetap Free | 👤 | Tidak ada langganan yang dibutuhkan rilis |
 

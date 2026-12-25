@@ -23,7 +23,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - **M1, diperbaiki:** menutup rincian klien selagi papan dibaca ulang membuat Maju aktif sebelum papan terbaru tampil, dengan pesan yang keliru menyarankan mencoba lagi. Server tetap menolak permintaan keduanya. Kini penutupan rincian tidak membatalkan pembacaan itu.
 - **L1, diperbaiki:** sesudah **Sudah diperiksa** ditekan, fokus pindah ke peringatan berikutnya, atau ke papan.
 - **L2 dan L3, dokumen:** TD-18 kini menyebut penerimaannya hanya sementara untuk staging terkendali, dan memuat dua risiko lama yang belum tercatat.
-- Ditemukan bahwa **alamat utama dilayani Worker development** bila diminta langsung ke jaringan Cloudflare. Belum terlihat publik, karena alamatnya belum punya catatan DNS. Menahan production (A10 di [PRODUCTION_READINESS](../04-infrastructure/PRODUCTION_READINESS.md)).
+- **Alamat utama sempat dilayani Worker development** bila diminta langsung ke jaringan Cloudflare; tidak terlihat publik, karena alamatnya tidak punya catatan DNS. Pada pemeriksaan berikutnya hari itu sudah tidak terjadi. Menunggu konfirmasi pemilik akun sebelum production (A10 di [PRODUCTION_READINESS](../04-infrastructure/PRODUCTION_READINESS.md)).
 - [Draf pengecualian](../04-infrastructure/LIMITED_PRODUCTION_EXCEPTION.md) untuk rilis production terbatas ditulis. **Belum berlaku.**
 
 ### 26 Desember 2026 — Stabilisasi P4-08: TD-14 dan TD-15

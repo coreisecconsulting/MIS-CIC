@@ -36,7 +36,7 @@ Bila satu saja belum terpenuhi, berhenti.
 | 2 | Paket Cloudflare tetap **Free** | **Manage Account → Billing**: tidak ada langganan. Jangan membeli *Advanced Certificate*; sertifikat alamat aplikasi dibuat otomatis | 🟦 |
 | 3 | Database benar dan kosong | ID di **D1 → core-isec-prod** sama dengan bagian 1. **Console**: `SELECT name FROM sqlite_master WHERE type = 'table'` tidak menampilkan `users` atau `d1_migrations` | 🟦 |
 | 4 | Alamat utama kosong | **DNS → Records**: tidak ada catatan `A`, `AAAA`, atau `CNAME` untuk `coreisecconsulting.my.id`. Deploy dari GitHub **menimpanya tanpa bertanya** *(Dokumentasi)*. Catatan email (`MX`, `TXT`) dibiarkan | 🟦 |
-| 5 | Tidak ada *route* yang menangkap alamat itu | **Workers Routes** di zona itu: tidak ada pola yang mencakup `coreisecconsulting.my.id`, termasuk yang memuat `*`. *Route* lama pernah menangkap alamat development, dan per 26 Desember 2026 alamat utama dijawab Worker development *(Terbukti)*. Periksa juga **Domains & Routes** di `core-isec-dashboard-dev` | 🟦 |
+| 5 | Tidak ada *route* yang menangkap alamat itu | **Workers Routes** di zona itu: tidak ada pola yang mencakup `coreisecconsulting.my.id`, termasuk yang memuat `*`. *Route* lama pernah menangkap alamat development, dan pada 26 Desember 2026 alamat utama sempat dijawab Worker development *(Terbukti)*. Periksa juga **Domains & Routes** di `core-isec-dashboard-dev` | 🟦 |
 | 6 | **Always Use HTTPS** menyala | **SSL/TLS → Edge Certificates** | 🟦 |
 | 7 | Token production sesuai bagian 3 | Ringkasan token di Cloudflare | 🟦 |
 | 8 | *Client* Google production siap | Bagian 6 langkah 1 sampai 3 | 🟦 |

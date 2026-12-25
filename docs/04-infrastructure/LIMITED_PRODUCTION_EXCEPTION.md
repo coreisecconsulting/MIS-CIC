@@ -23,7 +23,7 @@ Demonstrasi dengan data fiktif dilakukan di development.
 
 ## 3. Syarat sebelum disetujui
 
-1. Tingkat A di PRODUCTION_READINESS terpenuhi seluruhnya, termasuk A10 (alamat utama tidak lagi dilayani Worker development).
+1. Tingkat A di PRODUCTION_READINESS terpenuhi seluruhnya, termasuk A10 (tidak ada *route* yang menangkap alamat utama).
 2. B3 sampai B6 terpenuhi: UAT dicatat, deploy development kedua berhasil, TD-18 diputuskan, dan teks halaman depan disetujui.
 3. CI commit yang dirilis lulus di `main`, dan isinya sama dengan yang sudah lulus UAT di development.
 
