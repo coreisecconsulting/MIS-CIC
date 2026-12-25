@@ -152,7 +152,7 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 | Endpoint | Izin (scope `all`) | Jawaban |
 |---|---|---|
 | `POST /api/v1/clients` | `clients.manage`, ditambah izin melihat dan mengubah kelompok data setiap isian yang dikirim | 201 `created`, atau 200 `existing` atau `same-phone` |
-| `GET /api/v1/clients/form-options` | `clients.manage` | Pilihan aktif hanya untuk isian yang boleh diisi pengguna itu, sumber, dan nama Tim Pusat yang aktif |
+| `GET /api/v1/clients/form-options` | `clients.manage`, `clients.read`, dan `clients.identity.read`, sama dengan syarat membuat klien | Pilihan aktif hanya untuk isian yang boleh diisi pengguna itu, sumber, dan nama Tim Pusat yang aktif |
 | `GET /api/v1/clients/{id}` | `clients.read` | `{ id, version, groups }`. Kelompok yang tidak boleh dilihat **tidak ada**, bukan kosong |
 
 - `POST` wajib membawa `X-Expected-Actor` dan `requestId` (UUID, dibuat sekali per formulir). Kiriman ulang dari pengguna yang sama menjawab `{ status: "existing", id, code }` dan tidak mengubah apa pun, walau isinya berbeda.

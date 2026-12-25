@@ -14,6 +14,7 @@ import {
   request,
   savesNothing,
 } from "./client-api";
+import { addUser } from "./fixtures";
 
 const app = createApp();
 beforeEach(prepareClients);
@@ -115,7 +116,11 @@ describe("kiriman ulang", () => {
     const input = basic();
     const first = await created("marketing", input);
     const before = await count();
-    for (const change of [{}, { businessName: "Nama Lain", ownerPhoneE164: "+6200999999999" }]) {
+    for (const change of [
+      {},
+      { requestId: input.requestId.toUpperCase() },
+      { businessName: "Nama Lain", ownerPhoneE164: "+6200999999999" },
+    ]) {
       const again = await create("marketing", { ...input, ...change });
       expect(again).toEqual({ status: "existing", id: first.id, code: first.code });
     }
@@ -210,6 +215,10 @@ describe("yang ditolak", () => {
   it.each([
     ["nama usaha kosong", { businessName: " " }, "businessName"],
     ["nama pemilik kosong", { ownerName: "" }, "ownerName"],
+    ["karakter kendali di nama", { businessName: "ab\u0000cd" }, "businessName"],
+    ["nama tak terlihat", { ownerName: "\u200b\u200b\u200b" }, "ownerName"],
+    ["pembalik arah tulisan", { ownerPosition: "Dir\u202eektur" }, "ownerPosition"],
+    ["karakter kendali di model bisnis", { businessModel: "a\u0000b" }, "businessModel"],
     ["WA tanpa kode negara", { ownerPhoneE164: "0812000001" }, "ownerPhoneE164"],
     ["jumlah karyawan pecahan", { employeeCount: 1.5 }, "employeeCount"],
     [
@@ -271,37 +280,63 @@ describe("yang ditolak", () => {
   });
 });
 
-it("rujukan yang berubah sesudah diperiksa membatalkan seluruh simpanan", async () => {
-  const racing = new Proxy(env.DB, {
-    get(target, name) {
-      const value = Reflect.get(target, name);
-      if (name !== "batch") return typeof value === "function" ? value.bind(target) : value;
-      let calls = 0;
-      return async (statements: D1PreparedStatement[]) => {
-        calls += 1;
-        // Batch penyimpanan: pilihan dinonaktifkan orang lain tepat sebelum tersimpan.
-        if (statements.length > 4)
-          await target.prepare("UPDATE master_options SET is_active = 0 WHERE id = 'bidang'").run();
-        return calls > 0 ? target.batch(statements) : [];
-      };
-    },
-  });
-  const response = await savesNothing(async () =>
-    app.request(
-      "/api/v1/clients",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Sec-Fetch-Site": "same-origin",
-          Cookie: "__Host-cic_session=sesi-operations",
-          [EXPECTED_ACTOR_HEADER]: "operations",
-        },
-        body: JSON.stringify(basic({ sectorOptionId: "bidang" })),
+describe("rujukan yang berubah sesudah diperiksa membatalkan seluruh simpanan", () => {
+  /** `change` dijalankan orang lain tepat sebelum batch penyimpanan, yang berisi lebih dari 4 perintah. */
+  const racing = (change: string) =>
+    new Proxy(env.DB, {
+      get(target, name) {
+        const value = Reflect.get(target, name);
+        if (name !== "batch") return typeof value === "function" ? value.bind(target) : value;
+        return async (statements: D1PreparedStatement[]) => {
+          if (statements.length > 4) await target.prepare(change).run();
+          return target.batch(statements);
+        };
       },
-      { ...env, DB: racing },
-    ),
-  );
-  expect(response.status).toBe(400);
-  expect((await errorOf(response)).fields).toHaveProperty("sectorOptionId");
+    });
+
+  it.each([
+    [
+      "pilihan",
+      "UPDATE master_options SET is_active = 0 WHERE id = 'bidang'",
+      "sectorOptionId",
+      "bidang",
+    ],
+    [
+      "sumber",
+      "UPDATE intake_sources SET is_active = 0 WHERE id = 'source-other'",
+      "intakeSourceId",
+      "source-other",
+    ],
+    [
+      "PIC",
+      "UPDATE users SET status = 'disabled' WHERE id = 'pic-sementara'",
+      "picUserId",
+      "pic-sementara",
+    ],
+  ])("%s dinonaktifkan", async (_, change, field, value) => {
+    await addUser({ id: "pic-sementara", roles: ["role-operations"] });
+    const response = await savesNothing(async () =>
+      app.request(
+        "/api/v1/clients",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Sec-Fetch-Site": "same-origin",
+            Cookie: "__Host-cic_session=sesi-operations",
+            [EXPECTED_ACTOR_HEADER]: "operations",
+          },
+          body: JSON.stringify(basic({ [field]: value })),
+        },
+        { ...env, DB: racing(change) },
+      ),
+    );
+    expect(response.status).toBe(400);
+    expect((await errorOf(response)).fields).toHaveProperty(field);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE intake_sources SET is_active = 1"),
+      env.DB.prepare("DELETE FROM user_roles WHERE user_id = 'pic-sementara'"),
+      env.DB.prepare("DELETE FROM users WHERE id = 'pic-sementara'"),
+    ]);
+  });
 });
