@@ -55,13 +55,15 @@ Dijalankan sesudah [STAGING_RUNBOOK](STAGING_RUNBOOK.md). Yang diperiksa hanya h
 | 3.6 | Di HP: masuk, cari konsultan, buka rinciannya, lalu ubah ketersediaan di Profil Saya | Tidak ada gulir mendatar; menu bawah dan tombol mudah ditekan |
 | 3.7 | Saring Riwayat Aktivitas menurut kejadian dan tanggal | Hasilnya sesuai, jamnya WIB, tanpa email atau WA |
 
-**Papan CRM** (batas yang diterima di P4-08: [TD-14 dan TD-15](../06-planning/TECHNICAL_DEBT.md)). Pakai klien fiktif baru di setiap langkah, dengan peran Operasional. Untuk memperlambat jaringan: Chrome, tekan F12, tab **Network**, lalu pilih profil lambat di daftar **No throttling**. Riwayat tahap ada di rincian klien.
+**Papan CRM** (perbaikan [TD-14 dan TD-15](../06-planning/TECHNICAL_DEBT.md)). Pakai klien fiktif baru di setiap langkah, dengan peran Operasional. Untuk memperlambat jaringan: Chrome, tekan F12, tab **Network**, lalu pilih profil lambat di daftar **No throttling**. Riwayat tahap ada di rincian klien.
+
+**Langkah 3.9 dan 3.10 hanya sah pada deployment yang memuat perbaikannya.** Cocokkan versi di `/api/v1/health` dengan commit penggabungan `fix/crm-pending-moves` atau yang lebih baru. Versi `fdd98fe` belum memuatnya, jadi hasil di versi itu tidak menutup TD-14 atau TD-15.
 
 | # | Langkah | Lulus bila |
 |---|---|---|
 | 3.8 | Tekan **Maju** di satu kartu dengan jaringan biasa | Kartu pindah satu tahap; riwayatnya bertambah tepat satu |
-| 3.9 | **TD-14.** Jaringan lambat: tekan **Maju**, langsung buka Beranda, dan saat itu juga pilih **Offline**. Sambungkan lagi, lalu buka CRM. Ulangi 5 kali | Tahap di papan sama dengan riwayatnya, dan riwayat bertambah paling banyak satu per percobaan. Pesan yang tidak muncul bukan kegagalan; catat berapa kali terjadi |
-| 3.10 | **TD-15.** Jaringan lambat: tekan **Maju**, buka Beranda, lalu kembali ke CRM sebelum ada pemberitahuan. **Jangan menekan Maju lagi.** Ulangi 5 kali | Tahap di papan sama dengan riwayatnya, dan riwayat bertambah tepat satu. Catat berapa kali tombol Maju aktif tanpa penjelasan, dan apakah penguji mengira perpindahannya belum terjadi |
+| 3.9 | **TD-14.** Jaringan lambat: tekan **Maju**, langsung buka Beranda, dan saat itu juga pilih **Offline**. Sambungkan lagi, lalu buka CRM. Ulangi 5 kali | Setiap kali hasilnya belum pasti: tepat satu pemberitahuan "Belum pasti tersimpan", dan peringatannya ada di kartu saat CRM dibuka. Tahap di papan sama dengan riwayatnya, dan riwayat bertambah paling banyak satu per percobaan |
+| 3.10 | **TD-15.** Jaringan lambat: tekan **Maju**, buka Beranda, lalu kembali ke CRM sebelum ada pemberitahuan. Coba tekan Maju di kartu itu dan di kartu lain. Ulangi 5 kali | Selama menunggu: ada penjelasan di atas papan, dan semua tombol Maju nonaktif. Sesudah jawabannya datang: tombol aktif lagi, tahapnya sama dengan riwayat, dan riwayat bertambah tepat satu |
 
 Penguji diberi tahu: sesudah menekan Maju dan meninggalkan papan, periksa riwayat klien sebelum menekan Maju lagi.
 
@@ -155,6 +157,6 @@ Pemasangan: run CI [51785727118](https://github.com/coreisecconsulting/MIS-CIC/a
 
 - 1.3, 1.8, dan 1.9 (isi database lewat Console), dan tampilan pada 1.4.
 - Seluruh Bagian 2 (hak akses dan akun yang ditolak).
-- Seluruh Bagian 3, **termasuk 3.9 (TD-14) dan 3.10 (TD-15)**. Keduanya tetap terbuka.
+- Seluruh Bagian 3, **termasuk 3.9 (TD-14) dan 3.10 (TD-15)**. Perbaikannya sudah ditulis, tetapi belum terpasang di development.
 - Bagian 4 (impor, ekspor, Excel), Bagian 5 (CPU dan kuota), serta 6.2 dan 6.3.
 - Secret Google bertahan sesudah pemasangan kedua. Belum ada pemasangan kedua. Pastikan jenisnya **Secret**, bukan **Text**, sebelum itu.

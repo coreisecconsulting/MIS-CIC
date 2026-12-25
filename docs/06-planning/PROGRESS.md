@@ -17,6 +17,16 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 26 Desember 2026 — Stabilisasi P4-08: TD-14 dan TD-15
+
+- CI `development` gagal satu kali (run 51825052615, commit `5ee16fd`) pada test "gagal sesudah meninggalkan papan". Itu **cacat aplikasi**, bukan test yang rapuh: penanda "layar masih terbuka" baru berubah sesudah layar berikutnya tampil, dan jawaban yang datang di sela itu ditaruh di layar yang sudah hilang. Dengan penjadwal React ditunda 3 ms, test yang sama gagal setiap kali.
+- **Langkah 1:** `useIsOpen` kini berubah bersamaan dengan hilangnya layar. Kelima pemakainya diuji.
+- **Langkah 2:** catatan tombol Maju dipindahkan dari halaman CRM ke `board-moves.ts`, supaya umurnya sama dengan penulisannya. Rinciannya di [PHASE_4_PLAN](PHASE_4_PLAN.md), P4-08.
+- Ikut diperbaiki: dua klik di saat yang sama dulu mengirim dua permintaan (server menolak yang kedua), dan papan yang mulai dibaca sebelum jawabannya datang tidak lagi dipakai sebagai keadaan terbaru.
+- Satu test lain ("pesan berhasil tidak muncul lagi saat rinciannya dibuka ulang") juga gagal bila penjadwal ditunda. Penyebabnya di test: teksnya sudah ada di halaman sesaat sebelum dialognya dibuka. Test itu kini menunggu tombolnya; pemeriksaannya tidak berubah.
+- **Diuji:** 16 dari 20 skenario CRM pertama gagal di kode lama bila dijalankan sendirian; 4 lainnya menjaga perilaku yang memang sudah benar. 24 perusakan yang disengaja pada kode baru semuanya tertangkap. Di Chrome dengan Worker dan D1 lokal terpisah: lulus di 1280 dan 375 px, setiap perpindahan tercatat tepat satu kali.
+- Tanpa perubahan API, database, izin, atau dependency. **TD-14 dan TD-15 belum ditutup**: menunggu UAT 3.9 dan 3.10 di deployment yang memuat perbaikan ini. Batas yang tersisa dicatat sebagai TD-18.
+
 ### 26 Desember 2026 — Hasil deploy development dan persiapan production
 
 - **Development terpasang** 25 Desember 2026 pukul 19.46 WIB, commit `fdd98fe`. Migration `0001`–`0009` dan Worker berhasil. Tiga hal tidak berjalan sesuai rencana:
