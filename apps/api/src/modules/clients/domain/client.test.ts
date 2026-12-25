@@ -34,7 +34,6 @@ const details: ClientDetails = {
 const origin = {
   clientId: "c1",
   entryId: "h1",
-  code: clientCode(1),
   createdBy: "u-masuk",
   now: 1000,
 };
@@ -55,7 +54,6 @@ describe("klien baru", () => {
     expect(client).toMatchObject({
       stage: "lead_in",
       createdBy: "u-masuk",
-      code: "CIC-C-0001",
       version: 1,
       archivedAt: null,
       lostReason: null,
@@ -71,11 +69,11 @@ describe("klien baru", () => {
     });
   });
 
-  it("isian yang mencoba menentukan pembuat, kode, atau tahapnya tidak berpengaruh", () => {
-    const forged = { ...details, createdBy: "orang-lain", code: "CIC-C-9999", stage: "completed" };
+  it("isian yang mencoba menentukan pembuat, ID, atau tahapnya tidak berpengaruh", () => {
+    const forged = { ...details, createdBy: "orang-lain", id: "palsu", stage: "completed" };
     expect(startClient(forged, origin).client).toMatchObject({
       createdBy: "u-masuk",
-      code: "CIC-C-0001",
+      id: "c1",
       stage: "lead_in",
     });
   });

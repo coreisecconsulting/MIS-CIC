@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. Keputusan bisnis untuk P4-04 sampai P4-09 **lengkap** (24 Desember 2026); P4-04 siap dan menunggu perintah mulai. P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 selesai dibuat dan menunggu tinjauan (25 Desember 2026). Keputusan bisnis untuk P4-05 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -344,6 +344,11 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Frontend:** `ClientForm`, `ClientDetail` (panel samping), `FieldGroupSection`.
 - **Keamanan:** kelompok data yang tidak diizinkan tidak ada di jawaban, bukan kosong. Konsultan mendapat 403.
 - **Selesai bila:** mengirim ulang permintaan yang sama tidak membuat klien ganda; klien tersimpan hanya dengan tiga isian wajib; WA yang sudah ada diperingatkan, tidak ditolak, karena satu pemilik bisa punya beberapa usaha; Marketing yang mengirim SDM, operasional, keuangan, atau kinerja ditolak; pembuat klien tidak bisa dipalsukan.
+- **Status:** dibuat, menunggu tinjauan. Endpoint dan aturannya ada di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
+- **Yang perlu diketahui:**
+  - Kiriman ulang dikenali dari `requestId` yang dibuat sekali saat formulir dibuka. Server menurunkan ID riwayat pertama dari pengguna dan `requestId` itu, dan database menolak ID riwayat yang sama, jadi tidak ada tabel baru.
+  - Peringatan nomor WA diperiksa sebelum menyimpan. Dua orang yang menyimpan nomor sama pada saat bersamaan bisa sama-sama lolos tanpa peringatan; keduanya tersimpan sebagai klien terpisah.
+  - Menu dan daftar klien baru ada di P4-05. Sampai saat itu halamannya, `/app/klien`, dibuka lewat link **Tambah klien** di Beranda, dan rincian klien hanya terbuka sesudah menambah atau lewat alamatnya. P4-05 menghapus link itu.
 - **Tergantung:** P4-01, P4-03. **Branch:** `feature/client-create-detail`.
 
 ### P4-05 Daftar klien · M

@@ -1,7 +1,6 @@
 import {
   type ConsultantImportRow,
   type CreateConsultant,
-  cityListResponseSchema,
   consultantDetailResponseSchema,
   consultantFilterOptionsResponseSchema,
   consultantFormOptionsResponseSchema,
@@ -11,7 +10,6 @@ import {
   createdConsultantResponseSchema,
   type LinkConsultant,
   linkableUserListSchema,
-  provinceListResponseSchema,
   type UpdateConsultant,
 } from "@cic/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,27 +100,6 @@ export function useLinkableUsers(q: string) {
       ),
     select: (response) => response.data,
     enabled: authorization !== null,
-  });
-}
-
-/** Data wilayah tidak berubah selama aplikasi terbuka. */
-export function useProvinces() {
-  return useQuery({
-    queryKey: ["provinces"],
-    queryFn: ({ signal }) => apiGet("/regions/provinces", provinceListResponseSchema, { signal }),
-    select: (response) => response.data,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-}
-
-export function useCities(province: string) {
-  return useQuery({
-    queryKey: ["cities", province],
-    queryFn: ({ signal }) =>
-      apiGet(`/regions/cities?province=${province}`, cityListResponseSchema, { signal }),
-    select: (response) => response.data,
-    staleTime: Number.POSITIVE_INFINITY,
-    enabled: province !== "",
   });
 }
 

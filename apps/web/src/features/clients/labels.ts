@@ -1,0 +1,20 @@
+import type { ClientDetail } from "@cic/contracts";
+import type { StatusTone } from "@/components/atoms/Badge";
+
+type Groups = ClientDetail["groups"];
+type Status = NonNullable<Groups["origin"]>["status"];
+type Qualification = NonNullable<Groups["system"]>["qualification"];
+
+export const statusLabels: Record<Status, { label: string; tone: StatusTone }> = {
+  prospect: { label: "Calon Klien", tone: "info" },
+  client: { label: "Klien", tone: "info" },
+  active: { label: "Klien Aktif", tone: "success" },
+  completed: { label: "Klien Selesai", tone: "neutral" },
+  lost: { label: "Tidak Lanjut", tone: "neutral" },
+};
+
+export const qualificationLabels: Record<Qualification, string> = {
+  needs_data: "Perlu data",
+  qualified: "Layak",
+  not_qualified: "Belum layak",
+};

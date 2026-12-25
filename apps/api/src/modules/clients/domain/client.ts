@@ -53,22 +53,23 @@ export type StageEntry = Readonly<{
 type Origin = Readonly<{
   clientId: string;
   entryId: string;
-  code: Client["code"];
   /** Selalu dari sesi yang masuk, tidak pernah dari isian. */
   createdBy: string;
   now: number;
 }>;
 
-/** Klien baru selalu mulai di tahap pertama, beserta catatan riwayat pertamanya. */
+/**
+ * Klien baru selalu mulai di tahap pertama, beserta catatan riwayat pertamanya. Kodenya belum ada:
+ * nomornya baru dialokasikan di dalam penyimpanan.
+ */
 export function startClient(
   details: ClientDetails,
-  { clientId, entryId, code, createdBy, now }: Origin,
-): { client: Client; entry: StageEntry } {
+  { clientId, entryId, createdBy, now }: Origin,
+): { client: Omit<Client, "code">; entry: StageEntry } {
   return {
     client: {
       ...details,
       id: clientId,
-      code,
       stage: FIRST_STAGE,
       lostReason: null,
       createdBy,
