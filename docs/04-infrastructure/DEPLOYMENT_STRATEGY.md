@@ -23,7 +23,7 @@ flowchart LR
   F["feature/* atau fix/*"] -->|PR dan CI| D["development"]
   D -->|deploy otomatis| E["Lingkungan development"]
   D -->|PR rilis| M["main"]
-  M -->|persetujuan manual| P["Production"]
+  M -->|dijalankan dengan tangan| P["Production"]
   P --> S["Smoke test"]
   S -->|gagal| R["Rollback"]
 ```
@@ -34,12 +34,18 @@ Hanya lewat workflow **Rilis production** (`.github/workflows/deploy-production.
 
 1. Ubah `DEPLOY_PRODUCTION` di tingkat repository menjadi `true`.
 2. **Actions → Rilis production → Run workflow**, dari branch `main`. Isi commit lengkap (40 karakter) dan ketik `coreisecconsulting.my.id`.
-3. Workflow menolak bila salah satu syarat tidak terpenuhi: commit ada di `main` dan CI-nya di sana lulus; `wrangler.jsonc` di commit itu memisahkan kedua lingkungan; ID database production terisi; dan Environment `production` mewajibkan persetujuan.
-4. Pemilik proyek menyetujui di halaman job. Semua syarat diperiksa sekali lagi, lalu kredensial production baru terbuka. Untuk membatalkan rilis yang masih menunggu, **batalkan run-nya** di tab Actions; mengubah sakelar saja belum tentu cukup.
+3. Workflow menolak bila salah satu syarat tidak terpenuhi: commit ada di `main` dan CI-nya di sana lulus; `wrangler.jsonc` di commit itu memisahkan kedua lingkungan; setiap lingkungan memakai ID database-nya sendiri; dan Environment `production` ada serta dibatasi hanya untuk branch `main`.
+4. **Rilis langsung berjalan sesudah itu, tanpa jeda.** Semua syarat diperiksa sekali lagi sebelum database disentuh. Untuk membatalkan, segera **batalkan run-nya** di tab Actions; mengubah sakelar saja belum tentu cukup. Sesudah langkah migration dimulai, ikuti bagian 3.
 5. Build, catat titik pemulihan D1, migration, pasang Worker, lalu smoke test yang memastikan `production` yang menjawab.
 6. Kembalikan `DEPLOY_PRODUCTION` menjadi `false`.
 
 Rilis production pertama tetap menunggu Phase R.
+
+**Izin rilis, bukan persetujuan independen.** Pemilik proyek memutuskan pada 25 Desember 2026 untuk tidak memakai *Required reviewers*, karena pengembangnya satu orang. Menyalakan sakelar, memilih commit, dan mengetik konfirmasi adalah izin dari orang yang sama yang menulis atau menggabungkan kodenya; tidak ada orang kedua yang memeriksa. Akibatnya:
+
+- Siapa pun yang punya hak tulis di repository bisa menjalankan rilis selama sakelarnya menyala. Nyalakan hanya sesaat sebelum rilis, dan matikan segera sesudahnya.
+- `main` sebaiknya dilindungi di GitHub (wajib lewat Pull Request dan CI, tanpa syarat peninjau), karena isi workflow di `main` menentukan apa yang dijalankan dengan kredensial production.
+- Bila pengembang kedua bergabung, nyalakan lagi *Required reviewers* dan *Prevent self-review* di Environment `production`. Workflow tidak perlu diubah.
 
 ## 3. Rollback dan pemulihan
 
@@ -107,7 +113,7 @@ Sumber: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel
 
 GitHub Actions dipakai untuk pemeriksaan dan deploy, sehingga hanya ada satu pipeline. Workers Builds (3.000 menit per bulan di Free) menjadi alternatif. Kuota menit GitHub Actions untuk repository privat **unverified**.
 
-Deploy production memerlukan persetujuan di GitHub Environment. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini. Pemisahan lingkungan di `wrangler.jsonc` dan kedua workflow diperiksa `scripts/deploy.test.mjs` di setiap CI. Job yang memegang kredensial dibandingkan baris demi baris di sana.
+Deploy production dijalankan dengan tangan dan memakai GitHub Environment yang dibatasi ke `main`. Token Cloudflare di CI hanya boleh mengubah Worker dan D1 milik proyek ini. Pemisahan lingkungan di `wrangler.jsonc` dan kedua workflow diperiksa `scripts/deploy.test.mjs` di setiap CI. Job yang memegang kredensial dibandingkan baris demi baris di sana.
 
 Worker Previews (100 per Worker di Free) bisa memberi URL per branch. Ini ditunda, karena URL-nya publik secara bawaan dan login Google butuh redirect URI terdaftar.
 

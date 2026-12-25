@@ -13,8 +13,11 @@ export function releaseProblems(release) {
   if (release.ref !== "refs/heads/main") problems.push("Rilis hanya dijalankan dari branch main.");
   if (release.confirmation !== CONFIRMATION)
     problems.push(`Konfirmasi harus persis ${CONFIRMATION}.`);
-  if (!release.hasReviewers)
-    problems.push("Environment production belum mewajibkan persetujuan (Required reviewers).");
+  // Required reviewers sengaja tidak diminta: pengembangnya satu orang (keputusan pemilik proyek
+  // 25 Desember 2026). Yang tetap wajib: Environment-nya ada, karena GitHub membuat yang tidak ada
+  // tanpa perlindungan apa pun, dan hanya main yang boleh memakai kredensialnya.
+  if (!release.isLimitedToMain)
+    problems.push("Environment production belum ada, atau belum dibatasi hanya untuk branch main.");
   if (!/^[0-9a-f]{40}$/.test(release.sha)) {
     problems.push("Commit harus ditulis lengkap, 40 karakter.");
     return problems;
@@ -57,13 +60,11 @@ export function readRelease(
         `actions/workflows/ci.yml/runs?head_sha=${sha}&branch=main&event=push&per_page=1`,
         ".workflow_runs[0].conclusion",
       ) === "success",
-    hasReviewers:
-      Number(
-        api(
-          "environments/production",
-          '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length',
-        ),
-      ) > 0,
+    isLimitedToMain:
+      api(
+        "environments/production/deployment-branch-policies",
+        '[.branch_policies[] | .type + ":" + .name] | join(",")',
+      ) === "branch:main",
     config: text ? parseConfig(text) : null,
     files: known
       ? (run("git", ["ls-tree", "--name-only", sha, "apps/api/"]) ?? "").split("\n")

@@ -9,51 +9,59 @@ import {
   LEGACY_DATABASE,
   otherConfigs,
   parseConfig,
+  TARGETS,
   targetProblems,
 } from "./deploy-config.mjs";
 
 const FILES = ["wrangler.jsonc", "package.json"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const current = () => parseConfig(read("apps/api/wrangler.jsonc"));
-const DEVELOPMENT_ID = "66666666-7777-4888-8999-aaaaaaaaaaaa";
-const PRODUCTION_ID = "11111111-2222-4333-8444-555555555555";
-/** Konfigurasi sekarang dengan ID contoh, supaya syarat lain bisa diuji sendiri. */
-const complete = () => {
-  const config = current();
-  config.env.development.d1_databases[0].database_id = DEVELOPMENT_ID;
-  config.env.production.d1_databases[0].database_id = PRODUCTION_ID;
-  return config;
-};
+/** Ditulis lagi di sini, supaya mengubah tujuan butuh tiga perubahan yang disengaja. */
+const DEVELOPMENT_ID = "8c0b0e15-ef69-48bf-8cae-c539da53d784";
+const PRODUCTION_ID = "de455af6-c391-4572-bc82-e48167c4f6c6";
 const changed = (change) => {
-  const config = complete();
+  const config = current();
   change(config.env, config);
   return config;
 };
 
 test("wrangler.jsonc: development, production, dan lokal terpisah", () => {
   assert.deepEqual(isolationProblems(current()), []);
+  const id = (name) => current().env[name].d1_databases[0].database_id;
+  assert.deepEqual([id("development"), id("production")], [DEVELOPMENT_ID, PRODUCTION_ID]);
+  assert.deepEqual(
+    [TARGETS.development.databaseId, TARGETS.production.databaseId],
+    [DEVELOPMENT_ID, PRODUCTION_ID],
+  );
   assert.ok(!JSON.stringify(current()).includes(LEGACY_DATABASE));
   assert.deepEqual(otherConfigs(readdirSync(new URL("../apps/api/", import.meta.url))), []);
 });
 
 test("tujuan: diterima bila lengkap, ditolak bila ID-nya kosong, salah bentuk, atau tidak dikenal", () => {
   for (const name of ["development", "production"]) {
-    assert.deepEqual(targetProblems(complete(), name, FILES), []);
+    assert.deepEqual(targetProblems(current(), name, FILES), []);
     for (const id of [undefined, "", "local", "BELUM_DIISI_DEVELOPMENT", `${PRODUCTION_ID} `]) {
-      const config = complete();
+      const config = current();
       config.env[name].d1_databases[0].database_id = id;
       assert.notDeepEqual(targetProblems(config, name, FILES), [], `${name}: ${id}`);
     }
   }
   for (const name of ["", "local", "constructor"])
-    assert.notDeepEqual(targetProblems(complete(), name, FILES), []);
+    assert.notDeepEqual(targetProblems(current(), name, FILES), []);
   for (const file of ["wrangler.json", "apps/api/wrangler.toml"])
-    assert.notDeepEqual(targetProblems(complete(), "development", [file]), []);
+    assert.notDeepEqual(targetProblems(current(), "development", [file]), []);
 });
 
 const mixups = {
-  "database sama": (env) => {
-    env.production.d1_databases[0].database_id = env.development.d1_databases[0].database_id;
+  "database development dipakai production": (env) => {
+    env.production.d1_databases[0].database_id = DEVELOPMENT_ID;
+  },
+  "database production dipakai development": (env) => {
+    env.development.d1_databases[0].database_id = PRODUCTION_ID;
+  },
+  "ID kedua database tertukar": (env) => {
+    env.development.d1_databases[0].database_id = PRODUCTION_ID;
+    env.production.d1_databases[0].database_id = DEVELOPMENT_ID;
   },
   "database lama di development": (env) => {
     env.development.d1_databases[0].database_id = LEGACY_DATABASE;
@@ -126,13 +134,13 @@ const release = (change = {}) => ({
   confirmation: CONFIRMATION,
   isOnMain: true,
   hasPassedCi: true,
-  hasReviewers: true,
-  config: complete(),
+  isLimitedToMain: true,
+  config: current(),
   files: FILES,
   ...change,
 });
 
-test("rilis: diterima hanya bila semua syarat terpenuhi", () => {
+test("rilis: peninjau tidak diminta, dan diterima hanya bila semua syarat lain terpenuhi", () => {
   assert.deepEqual(releaseProblems(release()), []);
 });
 
@@ -145,7 +153,7 @@ const refusals = {
   "commit berisi perintah": { sha: `${"a".repeat(39)};` },
   "commit di luar main": { isOnMain: false },
   "CI belum lulus": { hasPassedCi: false },
-  "tanpa persetujuan": { hasReviewers: false },
+  "Environment tidak dibatasi ke main": { isLimitedToMain: false },
   "konfigurasi tidak terbaca": { config: null },
   "berkas konfigurasi kedua": { files: ["apps/api/wrangler.json"] },
   "ID production belum diisi": {
@@ -153,7 +161,7 @@ const refusals = {
       env.production.d1_databases[0].database_id = "BELUM_DIISI_PRODUCTION";
     }),
   },
-  "database development dipakai production": { config: changed(mixups["database sama"]) },
+  "ID kedua database tertukar": { config: changed(mixups["ID kedua database tertukar"]) },
 };
 for (const [name, change] of Object.entries(refusals))
   test(`rilis ditolak: ${name}`, () => assert.notDeepEqual(releaseProblems(release(change)), []));
@@ -163,11 +171,11 @@ const SHA = "b".repeat(40);
 const readWith = (answers = {}, env = {}) => {
   const calls = [];
   const replies = {
-    "git show": JSON.stringify(complete()),
+    "git show": JSON.stringify(current()),
     "git merge-base": "",
     "git ls-tree": "apps/api/package.json\napps/api/wrangler.jsonc\n",
     "/runs?": "success\n",
-    "environments/production": "1\n",
+    "environments/production": "branch:main\n",
     ...answers,
   };
   const run = (command, args) => {
@@ -192,7 +200,7 @@ test("syarat rilis dibaca dari commit yang diminta, main, CI main, dan Environme
   assert.deepEqual(problems, []);
   assert.deepEqual(calls.sort(), [
     `gh api repos/contoh/repo/actions/workflows/ci.yml/runs?head_sha=${SHA}&branch=main&event=push&per_page=1 --jq .workflow_runs[0].conclusion`,
-    'gh api repos/contoh/repo/environments/production --jq [.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length',
+    'gh api repos/contoh/repo/environments/production/deployment-branch-policies --jq [.branch_policies[] | .type + ":" + .name] | join(",")',
     `git ls-tree --name-only ${SHA} apps/api/`,
     `git merge-base --is-ancestor ${SHA} origin/main`,
     `git show ${SHA}:apps/api/wrangler.jsonc`,
@@ -204,9 +212,11 @@ const unreadable = {
   "CI gagal": { "/runs?": "failure\n" },
   "CI tidak pernah berjalan": { "/runs?": "null\n" },
   "GitHub tidak menjawab soal CI": { "/runs?": null },
-  "tanpa peninjau": { "environments/production": "0\n" },
+  "Environment tanpa batas branch": { "environments/production": "\n" },
+  "branch lain juga boleh": { "environments/production": "branch:main,branch:development\n" },
+  "semua branch boleh": { "environments/production": "branch:*\n" },
+  "tag bernama main": { "environments/production": "tag:main\n" },
   "Environment tidak ada": { "environments/production": null },
-  "jawaban bukan angka": { "environments/production": "null\n" },
   "konfigurasi tidak ada": { "git show": null },
   "wrangler.json di commit itu": { "git ls-tree": "apps/api/wrangler.json\n" },
 };
@@ -353,7 +363,7 @@ test("pemasangan development: sakelar, pemeriksaan tujuan, migration, lalu aplik
   ]);
 });
 
-test("rilis production: diperiksa, disetujui, diperiksa lagi, titik pemulihan, migration, aplikasi", () => {
+test("rilis production: diperiksa, diperiksa lagi, titik pemulihan, migration, aplikasi", () => {
   assert.deepEqual(production.jobs.verify, [
     "    name: Periksa syarat rilis",
     PRODUCTION_GATE,
