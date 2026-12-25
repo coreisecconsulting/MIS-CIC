@@ -49,12 +49,20 @@ const GROUPS: {
       ${option("business_age_option_id")}, c.city_code,
       (SELECT ci.name || ', ' || p.name FROM cities ci JOIN provinces p ON p.code = ci.province_code
        WHERE ci.code = c.city_code) AS city_code_label,
+      (SELECT province_code FROM cities WHERE code = c.city_code) AS province_code,
       c.employee_count, c.branch_count`,
     read: (row) => ({
       ownership: reference(row, "ownership_option_id"),
       legalForm: reference(row, "legal_form_option_id"),
       businessAge: reference(row, "business_age_option_id"),
-      city: reference(row, "city_code"),
+      city:
+        row.city_code === null
+          ? null
+          : {
+              id: String(row.city_code),
+              label: String(row.city_code_label),
+              provinceCode: String(row.province_code),
+            },
       employeeCount: count(row.employee_count),
       branchCount: count(row.branch_count),
     }),

@@ -107,6 +107,12 @@ export function isWritable(actor: Actor, field: string): boolean {
 export const assertCreatesClients = (actor: Actor): void =>
   assertWritable(actor, ["businessName", "ownerName", "ownerPhoneE164"]);
 
+/** Arsip dan pulihkan punya izin sendiri. Boleh mengubah saja tidak cukup. */
+export function assertArchives(actor: Actor): void {
+  if (!has(actor, "clients.archive") || !has(actor, "clients.read"))
+    throw new ForbiddenError("Anda tidak punya izin mengarsipkan atau memulihkan klien.");
+}
+
 /** Kolom di luar haknya ditolak, bukan diabaikan. */
 export function assertWritable(actor: Actor, fields: readonly string[]): void {
   if (!fields.every((field) => isWritable(actor, field)))

@@ -6,66 +6,23 @@ import { D1UnitOfWork } from "../../../platform/database/d1-unit-of-work";
 import { incrementSequence } from "../../../platform/database/number-sequence";
 import { ACTIVE_CENTRAL_USER } from "../../identity/public";
 import type { ClientWriter, NewClient, SavedClient } from "../application/ports";
-import type { ClientDetails } from "../domain/client";
-import { type ClientReferences, OPTION_FIELDS, OPTION_SETS } from "../domain/selection";
+import type { ClientReferences, ReferenceDetails } from "../domain/selection";
 import { stageId } from "../domain/stages";
+import {
+  COLUMN_OF,
+  DETAIL_FIELDS,
+  REFERENCES_STILL_VALID,
+  referenceArgs,
+  wantedOptions,
+} from "./client-columns";
 
 const SEQUENCE = "client";
 const SAME_PHONE_LIMIT = 5;
 
-/** Kolom yang diisi orang, dengan urutan yang sama untuk nama dan nilainya. */
-const COLUMNS = {
-  business_name: "businessName",
-  sector_option_id: "sectorOptionId",
-  owner_name: "ownerName",
-  owner_phone_e164: "ownerPhoneE164",
-  owner_position: "ownerPosition",
-  ownership_option_id: "ownershipOptionId",
-  legal_form_option_id: "legalFormOptionId",
-  business_age_option_id: "businessAgeOptionId",
-  city_code: "cityCode",
-  employee_count: "employeeCount",
-  branch_count: "branchCount",
-  pay_scheme_option_id: "paySchemeOptionId",
-  duty_clarity_option_id: "dutyClarityOptionId",
-  daily_manager_option_id: "dailyManagerOptionId",
-  revenue_range_option_id: "revenueRangeOptionId",
-  capital_source_option_id: "capitalSourceOptionId",
-  business_model: "businessModel",
-  operating_phase_option_id: "operatingPhaseOptionId",
-  qualification: "qualification",
-  intake_source_id: "intakeSourceId",
-  pic_user_id: "picUserId",
-} as const satisfies Record<string, keyof ClientDetails>;
-const names = Object.keys(COLUMNS);
-const fields = Object.values(COLUMNS);
-
-/** Pilihan yang disebut, beserta kelompok yang wajib. Satu parameter JSON. */
-const wantedOptions = (details: ClientDetails) =>
-  JSON.stringify(
-    OPTION_FIELDS.flatMap((field) => {
-      const id = details[field];
-      return id === null ? [] : [{ id, set: OPTION_SETS[field] }];
-    }),
-  );
-
-/**
- * Benar bila pilihan, sumber, dan PIC masih sah **saat batch berjalan**. Kota tidak perlu: isinya
- * hanya berubah lewat migration dan dijaga foreign key. Parameter: pilihan, sumber dua kali, PIC dua
- * kali.
- */
-const STILL_VALID = `NOT EXISTS (
-    SELECT 1 FROM json_each(?) AS wanted
-    LEFT JOIN master_options o ON o.id = json_extract(wanted.value, '$.id')
-      AND o.set_key = json_extract(wanted.value, '$.set') AND o.is_active = 1
-    WHERE o.id IS NULL)
-  AND (? IS NULL OR EXISTS (SELECT 1 FROM intake_sources WHERE id = ? AND is_active = 1))
-  AND (? IS NULL OR EXISTS (SELECT 1 FROM users u WHERE u.id = ? AND ${ACTIVE_CENTRAL_USER}))`;
-
 export class D1ClientWriter implements ClientWriter {
   constructor(private readonly db: D1Database) {}
 
-  async loadReferences(details: ClientDetails): Promise<ClientReferences> {
+  async loadReferences(details: ReferenceDetails): Promise<ClientReferences> {
     const [options, city, source, pic] = await this.db.batch<Record<string, unknown>>([
       this.db
         .prepare(
@@ -105,13 +62,13 @@ export class D1ClientWriter implements ClientWriter {
       .first<SavedClient>();
   }
 
-  async findSamePhone(phoneE164: string): Promise<SimilarClient[]> {
+  async findSamePhone(phoneE164: string, exceptId = ""): Promise<SimilarClient[]> {
     const { results } = await this.db
       .prepare(
         `SELECT code, business_name AS businessName, archived_at IS NOT NULL AS archived
-         FROM clients WHERE owner_phone_e164 = ? ORDER BY created_at DESC, id LIMIT ?`,
+         FROM clients WHERE owner_phone_e164 = ? AND id <> ? ORDER BY created_at DESC, id LIMIT ?`,
       )
-      .bind(phoneE164, SAME_PHONE_LIMIT)
+      .bind(phoneE164, exceptId, SAME_PHONE_LIMIT)
       .all<{ code: string; businessName: string; archived: number }>();
     return results.map(({ archived, ...client }) => ({ ...client, isArchived: archived === 1 }));
   }
@@ -129,23 +86,20 @@ export class D1ClientWriter implements ClientWriter {
       .addVersioned(
         this.db
           .prepare(
-            `INSERT INTO clients (id, code, ${names.join(", ")}, created_by, created_at, updated_at)
-             SELECT ?, 'CIC-C-' || printf('%04d', last_value), ${names.map(() => "?").join(", ")},
+            `INSERT INTO clients (id, code, ${DETAIL_FIELDS.map((field) => COLUMN_OF[field]).join(", ")},
+               created_by, created_at, updated_at)
+             SELECT ?, 'CIC-C-' || printf('%04d', last_value), ${DETAIL_FIELDS.map(() => "?").join(", ")},
                ?, ?, ?
-             FROM number_sequences WHERE scope_key = ? AND ${STILL_VALID}`,
+             FROM number_sequences WHERE scope_key = ? AND ${REFERENCES_STILL_VALID}`,
           )
           .bind(
             client.id,
-            ...fields.map((field) => client[field]),
+            ...DETAIL_FIELDS.map((field) => client[field]),
             client.createdBy,
             at,
             at,
             SEQUENCE,
-            wantedOptions(client),
-            client.intakeSourceId,
-            client.intakeSourceId,
-            client.picUserId,
-            client.picUserId,
+            ...referenceArgs(client),
           ),
       )
       .add(

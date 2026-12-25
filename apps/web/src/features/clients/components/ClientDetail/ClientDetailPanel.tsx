@@ -1,33 +1,82 @@
 import type { ClientDetail } from "@cic/contracts";
+import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/atoms/Badge";
 import { LoadingSkeleton } from "@/components/atoms/Skeleton";
 import { DescriptionItem } from "@/components/molecules/DescriptionList";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { Dialog } from "@/components/organisms/Dialog";
+import { isAccessError } from "@/session/private-data";
+import { useCan } from "@/session/session";
 import { useClient } from "../../api";
 import { qualificationLabels, statusLabels } from "../../labels";
+import { ClientForm } from "../ClientForm";
 import { FieldGroupSection } from "../FieldGroupSection";
+import { ClientActions } from "./ClientActions";
 
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" });
 
 type Props = { id: string; notice: string | null; onClose: () => void };
 
-/** Pasang dengan `key` dari `useAuthorizationKey` dan ID. */
+/**
+ * Pasang dengan `key` dari `useAuthorizationKey` dan ID: formulir ubah dan konfirmasi hidup di sini,
+ * jadi ikut dibuang saat pengguna, izin, atau kliennya berganti.
+ */
 export function ClientDetailPanel({ id, notice, onClose }: Props) {
   const client = useClient(id);
+  const can = useCan();
+  const canEdit = can("clients.manage", "all");
+  const [editing, setEditing] = useState<ClientDetail | null>(null);
+  /** Bagian dari `key` formulir: memuat ulang selalu membuat formulir baru, juga bila versinya sama. */
+  const [reloads, setReloads] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+  // Gangguan sementara tidak membuang isian; penolakan akses membuangnya.
+  const denied = isAccessError(client.error);
+  useEffect(() => {
+    if (denied) setEditing(null);
+  }, [denied]);
+
+  async function reload() {
+    const { data, isSuccess } = await client.refetch();
+    // Gagal memuat: formulirnya tetap terbuka, supaya isiannya tidak hilang.
+    if (!isSuccess) return;
+    setEditing(data.groups.origin?.archivedAt ? null : data);
+    setReloads((count) => count + 1);
+  }
   return (
     <Dialog title="Rincian klien" placement="side" onClose={onClose}>
       <div className="pr-12">
-        {notice && (
+        {(message ?? notice) && (
           <p role="status" className="mb-4 rounded-control bg-brand-soft px-3 py-2 text-brand">
-            {notice}
+            {message ?? notice}
           </p>
         )}
         {client.isPending && <LoadingSkeleton label="Memuat rincian klien…" rows={8} />}
         {client.isError && <ErrorNotice error={client.error} onRetry={() => client.refetch()} />}
       </div>
       {/* Bila pemeriksaan ulang gagal, hak aksesnya tidak pasti: data lama tidak ditampilkan. */}
-      {client.isSuccess && <Groups groups={client.data.groups} />}
+      {client.isSuccess && (
+        <>
+          <Groups groups={client.data.groups} />
+          <ClientActions
+            client={client.data}
+            onEdit={canEdit ? () => setEditing(client.data) : null}
+            canArchive={can("clients.archive", "all")}
+            onMessage={setMessage}
+          />
+        </>
+      )}
+      {editing && !denied && (
+        <ClientForm
+          key={`${editing.version} ${reloads}`}
+          editing={editing}
+          onClose={() => setEditing(null)}
+          onReload={reload}
+          onSaved={() => {
+            setEditing(null);
+            setMessage("Perubahan disimpan.");
+          }}
+        />
+      )}
     </Dialog>
   );
 }

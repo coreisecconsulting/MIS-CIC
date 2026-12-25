@@ -88,6 +88,9 @@ function currentAuthorization(client: QueryClient): string | null {
 export const isAccessError = (error: unknown) =>
   error instanceof ApiError && [401, 403, 404].includes(error.status);
 
+/** Akun yang pembacaannya terakhir ditolak karena dianggap berganti, sampai ada yang berhasil. */
+const mismatchedReader = new WeakMap<QueryClient, string | null>();
+
 /**
  * Membaca data pribadi, dan membuang data lamanya dari cache bila server menolak akses.
  *
@@ -97,16 +100,33 @@ export const isAccessError = (error: unknown) =>
 export function usePrivateRead() {
   const client = useQueryClient();
   const actorId = useAccountId();
-  const actorHeaders = () => ({ [EXPECTED_ACTOR_HEADER]: sameActorOrCancel(client, actorId) });
   return async <T>(
     queryKey: QueryKey,
     read: (actorHeaders: () => Record<string, string>) => Promise<T>,
   ): Promise<T> => {
+    let named = false;
+    const actorHeaders = () => {
+      named = true;
+      return { [EXPECTED_ACTOR_HEADER]: sameActorOrCancel(client, actorId) };
+    };
     try {
-      return await read(actorHeaders);
+      const result = await read(actorHeaders);
+      // Hanya pembacaan yang menyebut penggunanya yang membuktikan server setuju lagi.
+      if (named) mismatchedReader.delete(client);
+      return result;
     } catch (error) {
-      if (isActorMismatch(error)) recoverFromMismatch(client);
-      else if (isAccessError(error)) {
+      if (isActorMismatch(error)) {
+        // Penolakan untuk akun yang sudah ditinggalkan tidak mengganggu akun yang sekarang. Satu
+        // pemulihan per akun: bila server tetap menolak, galatnya ditampilkan, bukan dicoba terus.
+        if (currentActorId(client) !== actorId) throw error;
+        if (mismatchedReader.get(client) !== actorId) {
+          mismatchedReader.set(client, actorId);
+          recoverFromMismatch(client);
+        }
+        // Identitasnya tetap diperiksa sekali, supaya "Coba lagi" berhasil bila akunnya berganti lagi.
+        // Tanpa pergantian, layarnya tidak dibuat ulang, jadi tidak berputar.
+        else void client.invalidateQueries({ queryKey: ["me"], exact: true });
+      } else if (isAccessError(error)) {
         // TanStack Query menyimpan data lama saat pemuatan ulang gagal, jadi dihapus di sini.
         client
           .getQueryCache()

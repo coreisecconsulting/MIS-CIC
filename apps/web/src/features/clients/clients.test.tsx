@@ -7,9 +7,13 @@ import { denied, meData, openApp, type Replies, signedIn } from "../../../test/r
 const MARKETING = ["clients.read", "clients.identity.read", "clients.manage"];
 const OPERATIONS = [
   ...MARKETING,
+  "clients.staffing.read",
   "clients.staffing.manage",
+  "clients.operations.read",
   "clients.operations.manage",
+  "clients.financial.read",
   "clients.financial.manage",
+  "clients.performance.read",
   "clients.performance.manage",
 ];
 
@@ -24,7 +28,7 @@ const full = {
       ownership: null,
       legalForm: named("l1", "CV"),
       businessAge: null,
-      city: named("3201", "Kabupaten Bogor, Jawa Barat"),
+      city: { ...named("3201", "Kabupaten Bogor, Jawa Barat"), provinceCode: "32" },
       employeeCount: 12,
       branchCount: 0,
     },

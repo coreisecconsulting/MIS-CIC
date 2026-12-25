@@ -20,6 +20,9 @@ export const actionLabels: Record<AuditAction, string> = {
   "consultant.export-finished": "Halaman terakhir ekspor konsultan terkirim",
   "consultant.restored": "Profil konsultan dipulihkan",
   "client.created": "Klien ditambahkan",
+  "client.updated": "Data klien diubah",
+  "client.archived": "Klien diarsipkan",
+  "client.restored": "Klien dipulihkan",
 };
 
 const targetLabels: Record<string, string> = {

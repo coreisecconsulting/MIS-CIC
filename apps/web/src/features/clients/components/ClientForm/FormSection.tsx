@@ -5,12 +5,14 @@ type Props = {
   hint: string;
   /** Ada isian yang ditandai di dalamnya, jadi bagiannya dibuka. */
   hasError: boolean;
+  /** Saat mengubah, isinya langsung terlihat. */
+  startsOpen: boolean;
   children: ReactNode;
 };
 
 /** Bagian isian yang boleh dilengkapi nanti. Tertutup dari awal supaya tiga isian wajib menonjol. */
-export function FormSection({ title, hint, hasError, children }: Props) {
-  const [open, setOpen] = useState(false);
+export function FormSection({ title, hint, hasError, startsOpen, children }: Props) {
+  const [open, setOpen] = useState(startsOpen);
   useEffect(() => {
     if (hasError) setOpen(true);
   }, [hasError]);

@@ -6,6 +6,8 @@ import {
   createClientResponseSchema,
   EXPECTED_ACTOR_HEADER,
   errorResponseSchema,
+  type UpdateClientResult,
+  updateClientResponseSchema,
 } from "@cic/contracts";
 import { expect } from "vitest";
 import { createApp } from "../src/app";
@@ -153,4 +155,95 @@ export async function customRole(grants: Record<string, "all" | "own">) {
     .bind(await hashToken(`sesi-${id}`), id, Date.now(), Date.now(), Date.now() + 3_600_000)
     .run();
   return id as Role;
+}
+
+export type Row = Record<string, unknown> & { version: number };
+export const rowOf = async (id: string) =>
+  (await env.DB.prepare("SELECT * FROM clients WHERE id = ?").bind(id).first<Row>()) as Row;
+export const historyOf = async (id: string) =>
+  (
+    await env.DB.prepare("SELECT * FROM client_stage_history WHERE client_id = ? ORDER BY rowid")
+      .bind(id)
+      .all()
+  ).results;
+export const auditOf = async (id: string) =>
+  (
+    await env.DB.prepare(
+      "SELECT action, actor_user_id AS actor, metadata_json AS metadata FROM audit_logs WHERE entity_id = ? AND action <> 'client.created' ORDER BY rowid",
+    )
+      .bind(id)
+      .all<{ action: string; actor: string; metadata: string | null }>()
+  ).results;
+/** Semua yang tidak boleh berubah saat sebuah permintaan ditolak. */
+export const stateOf = async (id: string) => ({
+  row: await rowOf(id),
+  history: await historyOf(id),
+  audit: await auditOf(id),
+});
+export async function changesNothing(id: string, attempt: () => Promise<Response>) {
+  const before = await stateOf(id);
+  const response = await attempt();
+  expect(await stateOf(id)).toEqual(before);
+  return response;
+}
+export const patch = (role: Role | null, id: string, body: Record<string, unknown>) =>
+  request(role, "PATCH", `/clients/${id}`, { version: 1, ...body });
+export const updated = async (
+  role: Role,
+  id: string,
+  body: Record<string, unknown>,
+): Promise<UpdateClientResult> => {
+  const response = await patch(role, id, body);
+  expect(response.status, await response.clone().text()).toBe(200);
+  return updateClientResponseSchema.parse(await response.json()).data;
+};
+export const setArchived = (
+  role: Role | null,
+  id: string,
+  action: "archive" | "restore",
+  version = 1,
+) => request(role, "POST", `/clients/${id}/${action}`, { version });
+export const move = (id: string, from: string, to: string, reason: string | null = null) =>
+  env.DB.prepare(
+    `INSERT INTO client_stage_history (id, client_id, from_stage_id, to_stage_id, reason, changed_at)
+     VALUES (?, ?, ?, ?, ?, 1)`,
+  )
+    .bind(crypto.randomUUID(), id, from, to, reason)
+    .run();
+export const full = async () => (await created("operations", basic(FULL))).id;
+
+/**
+ * Permintaan Operasional yang didahului orang lain: `rival` berjalan sesudah data dibaca dan
+ * diperiksa, tepat sebelum batch penyimpanannya (ubah, penjaga, dan audit).
+ */
+export function requestRacing(
+  rival: D1PreparedStatement,
+  method: string,
+  path: string,
+  body: unknown,
+) {
+  const racing = new Proxy(env.DB, {
+    get(target, name) {
+      const value = Reflect.get(target, name);
+      if (name !== "batch") return typeof value === "function" ? value.bind(target) : value;
+      return async (statements: D1PreparedStatement[]) => {
+        if (statements.length === 3) await rival.run();
+        return target.batch(statements);
+      };
+    },
+  });
+  return app.request(
+    `/api/v1${path}`,
+    {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: "__Host-cic_session=sesi-operations",
+        [EXPECTED_ACTOR_HEADER]: "operations",
+      },
+      body: JSON.stringify(body),
+    },
+    { ...env, DB: racing },
+  );
 }
