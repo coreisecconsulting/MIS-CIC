@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/organisms/Dialog";
 import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
+import { useForgetBoardProblem } from "../../board-moves";
 import { problemAfterLeaving, problemOf } from "../../write-problems";
 
 type Props = {
@@ -22,6 +23,7 @@ export function ClientActions({ client, onEdit, canArchive, onMessage }: Props) 
   const change = useChangeClient(id);
   const toast = useToast();
   const isOpen = useIsOpen();
+  const forgetBoardProblem = useForgetBoardProblem();
   const [confirming, setConfirming] = useState<"archive" | "restore" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const isArchived = groups.origin?.archivedAt != null;
@@ -34,6 +36,7 @@ export function ClientActions({ client, onEdit, canArchive, onMessage }: Props) 
     try {
       await change.mutateAsync({ kind, version });
       if (!change.isCurrent()) return;
+      forgetBoardProblem(id);
       if (isOpen.current) onMessage(done);
       else toast(done);
     } catch (error) {

@@ -293,7 +293,8 @@ describe("keadaan berubah selagi penyimpanan berjalan", () => {
     await fillRequired();
     await press("Simpan");
     await screen.findByText("Klien ditambahkan dengan kode CIC-C-0001.");
-    await press("Tutup");
+    // Teksnya ada di halaman sesaat sebelum panelnya dibuka, jadi tombolnya ditunggu.
+    await userEvent.click(await screen.findByRole("button", { name: "Tutup" }));
     await act(() => router.navigate("/app/klien/k1"));
     expect(await screen.findByText("Pemilik Contoh")).toBeTruthy();
     expect(screen.queryByText(/Klien ditambahkan dengan kode/)).toBeNull();

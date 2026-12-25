@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api-client";
 import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
+import { useForgetBoardProblem } from "../../board-moves";
 import { problemAfterLeaving, problemOf } from "../../write-problems";
 import { EMPTY_DRAFT, type StageDraft } from "./stage-draft";
 
@@ -38,6 +39,7 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
   const change = useChangeClient(clientId);
   const toast = useToast();
   const isOpen = useIsOpen();
+  const forgetBoardProblem = useForgetBoardProblem();
   const { to, reason, reasonProblem } = draft;
   const [isConfirming, setIsConfirming] = useState(false);
   // Tujuan yang tidak berlaku lagi sesudah data dimuat ulang dianggap belum dipilih.
@@ -51,6 +53,7 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
         input: { version: stages.version, to: key, ...(needsReason && { reason }) },
       });
       if (!change.isCurrent()) return;
+      forgetBoardProblem(clientId);
       const done = `Klien dipindahkan ke ${label}.`;
       onDraft({ ...EMPTY_DRAFT, message: done });
       if (!isOpen.current) toast(done);
