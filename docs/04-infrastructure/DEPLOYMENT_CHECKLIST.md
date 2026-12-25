@@ -165,6 +165,8 @@ Sumber: [batas D1](https://developers.cloudflare.com/d1/platform/limits/), [pene
 | Domain `coreisecconsulting.my.id` | Terkonfirmasi | DNS publik menjawab dua nameserver Cloudflare. Nama `dev` belum ada di DNS publik |
 | Zona dan sertifikat di Cloudflare | Menurut pemilik, aktif | Universal SSL mencakup `*.coreisecconsulting.my.id`, berlaku sampai 25 Maret 2027. *Advanced Certificate* yang masih *Pending* tidak menahan dan tidak perlu dibeli |
 | Catatan `dev` dan **Always Use HTTPS** di dashboard | Belum dikonfirmasi | B6 |
+| Alamat utama `coreisecconsulting.my.id` | Terkonfirmasi, perlu diperiksa pemilik | Menampilkan "Hello world" bawaan Worker Cloudflare di semua alamat, bukan aplikasi ini. Tidak menahan development selama tidak ada *route* yang mencakup `dev`. Harus dilepas sebelum rilis production |
+| Token GitHub untuk zona baru | Perlu dipastikan | Dipasang 23 Desember 2026, sebelum zona ini aktif (runbook syarat 9) |
 | `DEVELOPMENT_URL` | Terkonfirmasi benar | `https://dev.coreisecconsulting.my.id` |
 | Environment `development` | Terkonfirmasi | Hanya branch `development`; kedua secret ada |
 | ID database development dan production | Menurut pemilik, diterima 25 Desember 2026 | Keduanya di `wrangler.jsonc` dan dikunci di `scripts/deploy-config.mjs`; ID yang tertukar, sama, atau milik `cic_database` (`eab4423b-…`) ditolak. Belum dicocokkan dengan dashboard oleh Claude, karena tidak punya akses (runbook syarat 5) |

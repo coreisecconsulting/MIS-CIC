@@ -17,6 +17,12 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 25 Desember 2026 — Persiapan deploy staging pertama
+
+- P4-08 digabung ke `development` (PR #101 dan #103). `main` memuat kodenya (PR #102), tetapi belum catatan penerimaannya; itu ikut pada penggabungan `development` ke `main` berikutnya.
+- STAGING_RUNBOOK diperbaiki: sakelar baru dimatikan sesudah job deploy berjalan, dan dinyalakan lagi sebelum job diulang. Urutan lamanya bisa membuat job terlewat.
+- **Belum ada yang dipasang.** Menunggu pemeriksaan pemilik akun di Cloudflare dan aba-aba tertulis.
+
 ### 25 Desember 2026 — Pemisahan staging dan production
 
 - `wrangler.jsonc` memuat lingkungan production tersendiri. Workflow **Rilis production** hanya bisa dijalankan dengan tangan, dari `main`, untuk commit yang CI-nya lulus. Pemilik proyek memutuskan tidak memakai *Required reviewers*, karena pengembangnya satu orang; izin rilisnya bukan persetujuan independen. Test di CI menolak lingkungan yang tertukar.

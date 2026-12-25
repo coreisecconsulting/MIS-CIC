@@ -16,21 +16,27 @@ Semua harus terpenuhi pada hari itu. Bila satu saja belum, berhenti.
 |---|---|---|---|
 | 1 | Domain dikenal publik | `nslookup -type=NS coreisecconsulting.my.id 1.1.1.1` menjawab dua nameserver Cloudflare, bukan `Non-existent domain` | 🟨 |
 | 2 | Zona berstatus **Active** di Cloudflare | Halaman depan zona | 🟦 |
-| 3 | Tidak ada catatan DNS bernama `dev` | **DNS → Records**. Deploy menimpanya tanpa bertanya | 🟦 |
+| 3 | Tidak ada catatan DNS bernama `dev` atau `*`, dan tidak ada *route* Worker yang mencakup `dev` | **DNS → Records**, lalu **Workers Routes** di zona itu. Deploy menimpa catatan `dev` tanpa bertanya, dan *route* seperti `*.coreisecconsulting.my.id/*` bisa mendahului alamat aplikasi | 🟦 |
 | 4 | **Always Use HTTPS** menyala | **SSL/TLS → Edge Certificates** | 🟦 |
 | 5 | ID database cocok | ID di **D1 → core-isec-dev** sama dengan `env.development` di `apps/api/wrangler.jsonc`, dan **bukan** `eab4423b-…` (itu `cic_database` milik aplikasi lama). `node scripts/check-target.mjs development` menjawab benar | 🟦 🟨 |
 | 6 | Database kosong | **Console**: `SELECT name FROM sqlite_master WHERE type = 'table'` tidak menampilkan `users` atau `d1_migrations` | 🟦 |
 | 7 | GitHub siap | `DEVELOPMENT_URL` persis `https://dev.coreisecconsulting.my.id`; `DEPLOY_STAGING` ada di tingkat **repository** | 🟨 |
 | 8 | CI `development` hijau pada commit terbaru | Tab **Actions** | 🟨 |
-| 9 | Aba-aba tertulis untuk hari itu | Pesan pemilik proyek | 🟩 |
+| 9 | Token GitHub mencakup zona baru | Token dipasang 23 Desember 2026, sebelum zona ini aktif. Ringkasannya harus memuat **Workers Scripts · Edit**, **D1 · Edit**, dan **Workers Routes · Edit** untuk `coreisecconsulting.my.id` | 🟦 |
+| 10 | Tidak ada Pull Request lain yang akan digabung ke `development`, dan tidak ada run `development` yang masih berjalan | Tab **Pull requests** dan **Actions** | 🟨 🟩 |
+| 11 | Aba-aba tertulis untuk hari itu | Pesan pemilik proyek | 🟩 |
+
+**Jangan membuka `dev.coreisecconsulting.my.id` sebelum aplikasinya terpasang.** Jawaban "alamat tidak ada" bisa tersimpan di jaringan Anda sampai 30 menit.
 
 ## 2. Memasang
 
-1. 🟨 Siapkan satu Pull Request kecil ke `development` sebagai pemicu. Tunjukkan commit yang akan dipasang.
+1. 🟨 Siapkan satu Pull Request kecil ke `development` sebagai pemicu, dengan CI hijau. **Jangan digabung dulu.**
 2. 🟦 Ubah `DEPLOY_STAGING` di tingkat repository menjadi `true`. **Sejak saat ini setiap penggabungan ke `development` memasang aplikasi.**
-3. 🟩 Gabungkan Pull Request itu.
-4. 🟨 Ikuti job **Deploy ke development**: build, migration, pasang aplikasi, lalu 8 uji otomatis.
-5. 🟦 Kembalikan `DEPLOY_STAGING` menjadi `false`, apa pun hasilnya.
+3. 🟩 Gabungkan Pull Request itu saja. Commit penggabungannya adalah yang dipasang.
+4. 🟨 Pastikan run **CI** yang benar: kejadian *push*, branch `development`, dan commit yang sama dengan langkah 3.
+5. 🟨 Tunggu dua job pemeriksaan selesai, sekitar 2 menit, sampai **Deploy ke development** berstatus **In progress**. Bila berstatus *Skipped*, sakelarnya belum terbaca `true` dan belum ada yang berubah.
+6. 🟦 **Baru sesudah job itu berjalan**, kembalikan `DEPLOY_STAGING` menjadi `false`. Job yang sudah berjalan tidak membacanya lagi. Bila dikembalikan lebih awal, job bisa terlewat.
+7. 🟨 Ikuti job sampai selesai: periksa tujuan, build, migration, pasang aplikasi dan alamatnya, lalu 8 uji otomatis.
 
 **Yang diterapkan ke database**, berurutan dan masing-masing utuh atau batal:
 
@@ -59,19 +65,24 @@ Semuanya hanya menambah: 19 tabel dan 19 trigger (ditambah tabel catatan migrati
 
 ## 5. Bila gagal
 
-Kembalikan `DEPLOY_STAGING` ke `false` dulu.
+Pastikan `DEPLOY_STAGING` sudah `false` dulu, lalu cari penyebabnya. Jangan menghapus database atau mengubah tabel.
 
-"Jalankan ulang job" di bawah hanya berlaku untuk run terbaru dari hari pemasangan. **Jangan pernah mengulang run CI yang lebih lama**: konfigurasinya menunjuk database aplikasi lama.
+**"Jalankan ulang job"** di bawah berarti: 🟦 ubah `DEPLOY_STAGING` menjadi `true`, buka run dari hari pemasangan, pilih **Re-run failed jobs**, tunggu sampai job berstatus *In progress*, lalu kembalikan ke `false`. Tanpa langkah pertama job bisa terlewat. GitHub memakai commit yang sama dengan semula, jadi perbaikan kode atau migration butuh Pull Request baru, bukan pengulangan.
+
+**Jangan pernah mengulang run CI yang lebih lama**: isinya memasang kode lama, dan sebagian konfigurasinya menunjuk database aplikasi lama.
 
 | Yang gagal | Keadaan | Tindakan |
 |---|---|---|
-| Izin atau *authentication* | Belum ada yang berubah | 🟦 Periksa izin token (checklist B3), lalu jalankan ulang job |
+| Izin atau *authentication*, di langkah migration | Belum ada yang berubah | 🟦 Periksa izin token (checklist B3), lalu jalankan ulang job |
+| Izin, di langkah pemasangan aplikasi | Database sudah lengkap; aplikasi belum terpasang | 🟦 Lengkapi izin **Workers Scripts** pada token, lalu jalankan ulang job. Migration yang sudah berhasil dilewati |
 | Migration | File yang gagal batal; file sebelumnya terpasang; aplikasi tidak dipasang | 🟨 Perbaiki dengan migration baru. Jangan mengubah tabel di Console |
 | Pemasangan domain | Database dan Worker mungkin sudah ada, tanpa alamat | 🟦 Periksa syarat 1 sampai 3, lalu jalankan ulang job |
-| Uji otomatis, tepat sesudah pemasangan pertama | Aplikasi sudah terpasang; sertifikat mungkin belum siap | 🟨 Tunggu beberapa menit, lalu jalankan `pnpm smoke` |
+| Uji otomatis, tepat sesudah pemasangan pertama | Aplikasi sudah terpasang; alamat dan sertifikatnya mungkin belum siap. **Ini cukup mungkin terjadi**, karena ujinya langsung berjalan dan tidak menunggu | 🟨 Tunggu 10 menit, lalu jalankan `pnpm smoke`. Jangan memasang ulang. Bila masih gagal sesudah 30 menit, 🟦 periksa status alamat di **Settings → Domains & Routes** |
+| "Login Google belum disiapkan", atau API menjawab 500 sesudah secret diisi | Aplikasi jalan; secret kosong atau hanya satu yang terisi | 🟦 Ulangi bagian 3 langkah 1 dengan kedua secret sekaligus |
+| Google menolak akun, atau aplikasi menyebut akun tidak terdaftar | Login jalan | 🟦 Pastikan emailnya ada di *Test users* Google, dan sama dengan email di langkah Super Admin |
 | `redirect_uri_mismatch` | Aplikasi jalan, login belum | 🟦 Samakan alamat di Google: `https://dev.coreisecconsulting.my.id/auth/google/callback` |
 
-**Tidak ada versi sebelumnya untuk dikembalikan pada pemasangan pertama.** Bila perlu mengulang, hapus alamatnya di **Settings → Domains & Routes**, lalu mulai lagi dengan database kosong. Sesudah ada data, pemulihan mengikuti [Memulihkan D1](DEPLOYMENT_STRATEGY.md#memulihkan-d1) dan butuh persetujuan tertulis.
+**Tidak ada versi sebelumnya untuk dikembalikan pada pemasangan pertama.** Untuk menutup aplikasi, 🟦 hapus alamatnya di **Settings → Domains & Routes**; databasenya dibiarkan. Mengulang dengan database kosong hanya atas persetujuan tertulis pemilik proyek. Sesudah ada data, pemulihan mengikuti [Memulihkan D1](DEPLOYMENT_STRATEGY.md#memulihkan-d1) dan butuh persetujuan tertulis.
 
 ## 6. Yang baru terbukti sesudah deploy ini
 
