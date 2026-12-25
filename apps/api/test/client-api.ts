@@ -211,3 +211,39 @@ export const move = (id: string, from: string, to: string, reason: string | null
     .bind(crypto.randomUUID(), id, from, to, reason)
     .run();
 export const full = async () => (await created("operations", basic(FULL))).id;
+
+/**
+ * Permintaan Operasional yang didahului orang lain: `rival` berjalan sesudah data dibaca dan
+ * diperiksa, tepat sebelum batch penyimpanannya (ubah, penjaga, dan audit).
+ */
+export function requestRacing(
+  rival: D1PreparedStatement,
+  method: string,
+  path: string,
+  body: unknown,
+) {
+  const racing = new Proxy(env.DB, {
+    get(target, name) {
+      const value = Reflect.get(target, name);
+      if (name !== "batch") return typeof value === "function" ? value.bind(target) : value;
+      return async (statements: D1PreparedStatement[]) => {
+        if (statements.length === 3) await rival.run();
+        return target.batch(statements);
+      };
+    },
+  });
+  return app.request(
+    `/api/v1${path}`,
+    {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: "__Host-cic_session=sesi-operations",
+        [EXPECTED_ACTOR_HEADER]: "operations",
+      },
+      body: JSON.stringify(body),
+    },
+    { ...env, DB: racing },
+  );
+}

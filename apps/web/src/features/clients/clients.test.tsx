@@ -7,9 +7,13 @@ import { denied, meData, openApp, type Replies, signedIn } from "../../../test/r
 const MARKETING = ["clients.read", "clients.identity.read", "clients.manage"];
 const OPERATIONS = [
   ...MARKETING,
+  "clients.staffing.read",
   "clients.staffing.manage",
+  "clients.operations.read",
   "clients.operations.manage",
+  "clients.financial.read",
   "clients.financial.manage",
+  "clients.performance.read",
   "clients.performance.manage",
 ];
 

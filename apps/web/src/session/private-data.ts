@@ -112,16 +112,20 @@ export function usePrivateRead() {
     try {
       const result = await read(actorHeaders);
       // Hanya pembacaan yang menyebut penggunanya yang membuktikan server setuju lagi.
-      if (named && mismatchedReader.get(client) === actorId) mismatchedReader.delete(client);
+      if (named) mismatchedReader.delete(client);
       return result;
     } catch (error) {
       if (isActorMismatch(error)) {
         // Penolakan untuk akun yang sudah ditinggalkan tidak mengganggu akun yang sekarang. Satu
         // pemulihan per akun: bila server tetap menolak, galatnya ditampilkan, bukan dicoba terus.
-        if (currentActorId(client) === actorId && mismatchedReader.get(client) !== actorId) {
+        if (currentActorId(client) !== actorId) throw error;
+        if (mismatchedReader.get(client) !== actorId) {
           mismatchedReader.set(client, actorId);
           recoverFromMismatch(client);
         }
+        // Identitasnya tetap diperiksa sekali, supaya "Coba lagi" berhasil bila akunnya berganti lagi.
+        // Tanpa pergantian, layarnya tidak dibuat ulang, jadi tidak berputar.
+        else void client.invalidateQueries({ queryKey: ["me"], exact: true });
       } else if (isAccessError(error)) {
         // TanStack Query menyimpan data lama saat pemuatan ulang gagal, jadi dihapus di sini.
         client

@@ -13,8 +13,11 @@ const MARKETING = [
 const OPERATIONS = [
   ...MARKETING,
   "clients.staffing.manage",
+  "clients.operations.read",
   "clients.operations.manage",
+  "clients.financial.read",
   "clients.financial.manage",
+  "clients.performance.read",
   "clients.performance.manage",
   "clients.archive",
 ];
@@ -282,6 +285,53 @@ describe("data sudah diubah orang lain", () => {
   });
 });
 
+describe("gangguan saat menyimpan atau memuat ulang", () => {
+  const stale = { "PATCH /api/v1/clients/k1": () => denied(409, "STALE_VERSION", "Sudah diubah.") };
+
+  it("gagal memuat data terbaru: isian tidak hilang dan bisa dicoba lagi", async () => {
+    let fail = false;
+    await startEditing(OPERATIONS, {
+      ...stale,
+      "GET /api/v1/clients/k1": () => (fail ? denied(500, "INTERNAL", "Gangguan.") : ok(detail())),
+    });
+    await retype("Nama usaha", "Tulisan Saya");
+    await press("Simpan");
+    await screen.findByRole("button", { name: "Muat data terbaru" });
+    fail = true;
+    await press("Muat data terbaru");
+    await screen.findAllByText(/Gangguan/);
+    expect(field("Nama usaha").value).toBe("Tulisan Saya");
+    fail = false;
+    // Versinya sama seperti semula; formulirnya tetap harus bisa dipakai lagi.
+    await press("Muat data terbaru");
+    await waitFor(() => expect(field("Nama usaha").value).toBe("Usaha Contoh"));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Simpan" }).disabled).toBe(false);
+  });
+
+  it.each([
+    ["galat server", () => denied(500, "INTERNAL", "Gangguan.")],
+    ["ditolak aturan", () => denied(422, "BUSINESS_RULE", "Pulihkan dulu.")],
+    [
+      "nomor yang sama",
+      () =>
+        ok({
+          status: "same-phone",
+          matches: [{ code: "CIC-C-0009", businessName: "Usaha Lain", isArchived: false }],
+        }),
+    ],
+  ])("formulir sudah ditinggalkan, lalu %s: pengguna tetap diberi tahu", async (_, response) => {
+    const { reply, answer } = held();
+    const { router } = await startEditing(OPERATIONS, { "PATCH /api/v1/clients/k1": reply });
+    await retype("Nama usaha", "Nama Baru");
+    await press("Simpan");
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await act(() => router.navigate("/app/klien"));
+    await answer(response());
+    expect(await screen.findByText(/Data klien belum disimpan/)).toBeTruthy();
+    expect(screen.queryByText(/Usaha Lain/)).toBeNull();
+  });
+});
+
 describe("arsip dan pulihkan", () => {
   it("meminta konfirmasi, mengirim versinya, lalu memuat keadaan terbaru", async () => {
     let latest = detail();
@@ -321,6 +371,18 @@ describe("arsip dan pulihkan", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Arsipkan" }));
     expect(await screen.findByText(/sudah diubah orang lain/)).toBeTruthy();
     expect(screen.queryByText("Klien diarsipkan.")).toBeNull();
+  });
+
+  it("galat lama hilang begitu pengguna melanjutkan mengubah", async () => {
+    open(OPERATIONS, {
+      "POST /api/v1/clients/k1/archive": () => denied(409, "STALE_VERSION", "Sudah diubah."),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Arsipkan" }));
+    const dialog = screen.getByRole("dialog", { name: /Arsipkan/ });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Arsipkan" }));
+    await screen.findByText(/sudah diubah orang lain/);
+    await press("Ubah");
+    expect(screen.queryByText(/sudah diubah orang lain/)).toBeNull();
   });
 
   it("tombolnya mengikuti izin", async () => {
@@ -365,7 +427,11 @@ describe("akun, izin, atau klien berganti di tengah jalan", () => {
     const { become } = await startEditing();
     await retype("Nama usaha", "Belum Disimpan");
     await become("u1", ["clients.read"]);
-    await waitFor(() => expect(screen.queryByDisplayValue("Belum Disimpan")).toBeNull());
+    // Sesudah semuanya selesai dimuat ulang, bukan hanya sesaat di tengahnya.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(await screen.findByRole("heading", { name: "Usaha Contoh" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Ubah klien" })).toBeNull();
+    expect(screen.queryByDisplayValue("Belum Disimpan")).toBeNull();
     expect(writes()).toEqual([]);
   });
 

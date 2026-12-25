@@ -39,6 +39,8 @@ type EditProps = {
 };
 type Props = (AddProps | EditProps) & { onClose: () => void };
 
+const NOT_SAVED = "Data klien belum disimpan. Buka lagi, lalu ulangi.";
+
 /**
  * Menambah dan mengubah klien. Pasang dengan `key` dari `useAuthorizationKey`, supaya isiannya tidak
  * terbawa ke akun lain; saat mengubah, juga dengan ID dan versinya.
@@ -108,6 +110,7 @@ export function ClientForm(props: Props) {
       try {
         const matches = await send(values, confirmSamePhone);
         if (matches.length === 0) return;
+        if (!isOpen.current) return toast(NOT_SAVED);
         // Jawabannya tentang nomor yang dikirim. Nomor yang diketik sesudahnya belum diperiksa.
         if (form.getValues("ownerPhoneE164") === values.ownerPhoneE164) setSimilar(matches);
         else setProblem("Belum disimpan, karena nomor WA diubah. Tekan Simpan lagi.");
@@ -118,10 +121,11 @@ export function ClientForm(props: Props) {
           return;
         }
         if (!write.isCurrent()) return;
-        if (editing && error instanceof ApiError && error.code === "STALE_VERSION") {
-          if (isOpen.current) setIsStale(true);
-          else toast("Perubahan klien belum disimpan, karena datanya sudah diubah orang lain.");
-        } else setProblem(applyServerErrors(form, error));
+        // Formulirnya sudah ditinggalkan, jadi galat di dalamnya tidak akan terbaca.
+        if (!isOpen.current) return toast(NOT_SAVED);
+        if (editing && error instanceof ApiError && error.code === "STALE_VERSION")
+          setIsStale(true);
+        else setProblem(applyServerErrors(form, error));
       }
     });
 

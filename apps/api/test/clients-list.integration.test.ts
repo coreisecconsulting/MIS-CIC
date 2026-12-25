@@ -235,7 +235,7 @@ describe("yang ditolak", () => {
   });
 
   it("isi yang tidak dikirim sebagai JSON ditolak, bukan dijawab tanpa saringan", async () => {
-    for (const type of ["text/plain", "application/x-www-form-urlencoded"]) {
+    for (const type of ["text/plain", "application/x-www-form-urlencoded", "application/json-x"]) {
       const response = await request(
         "qa",
         "POST",

@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, P4-05 digabung dengan tinjauan GO, dan P4-06 selesai dibuat dan menunggu tinjauan (25 Desember 2026). Keputusan bisnis untuk P4-07 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, P4-05 digabung dengan tinjauan GO, dan P4-06 selesai dibuat dengan tinjauan GO (25 Desember 2026). Keputusan bisnis untuk P4-07 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -370,7 +370,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `PATCH /clients/{id}`, arsip, pulihkan; PIC hanya akun Tim Pusat aktif.
 - **Selesai bila:** dua orang menyimpan bersamaan tidak saling menimpa; isian yang tidak terlihat tidak ikut berubah atau terhapus; audit mencatat nama kolom saja.
 - **Keamanan:** Manajemen dan Marketing mendapat 403 untuk arsip dan pulihkan.
-- **Status:** dibuat, menunggu tinjauan. Rincian dan keputusannya di [P4-06_IMPLEMENTATION_PLAN](P4-06_IMPLEMENTATION_PLAN.md); endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
+- **Status:** dibuat, tinjauan GO, menunggu digabung (PR #94). Rincian dan keputusannya di [P4-06_IMPLEMENTATION_PLAN](P4-06_IMPLEMENTATION_PLAN.md); endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
 - **Tergantung:** P4-05. **Branch:** `feature/client-edit-archive`.
 
 ### P4-07 Pindah tahap · M
@@ -379,6 +379,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `POST /clients/{id}/stage` dengan riwayat. Aturan perpindahan dan pembatasan Marketing mengikuti 2A. `proposeStageChange()` di `public.ts` ditunda sampai Phase 7 memakainya.
 - **Frontend:** pemilih tahap yang hanya menampilkan tujuan yang boleh, riwayatnya di rincian, dan layar Super Admin untuk nama tahap dan kolom papan.
 - **Selesai bila:** dua perpindahan bersamaan hanya satu yang berhasil; riwayat dan tahap tidak pernah berbeda.
+- **Rencana:** [P4-07_IMPLEMENTATION_PLAN](P4-07_IMPLEMENTATION_PLAN.md), menunggu persetujuan.
 - **Tergantung:** P4-06. **Branch:** `feature/client-stage`.
 
 ### P4-08 Papan CRM · M

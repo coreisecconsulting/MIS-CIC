@@ -1,6 +1,8 @@
+import { env } from "cloudflare:workers";
 import { clientVersionResponseSchema } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  auditOf,
   basic,
   changesNothing,
   created,
@@ -10,6 +12,7 @@ import {
   patch,
   prepareClients,
   request,
+  requestRacing,
   rowOf,
   setArchived,
   stateOf,
@@ -46,6 +49,27 @@ describe("arsip dan pulihkan", () => {
       (await changesNothing(id, () => setArchived("operations", id, "restore", 3))).status,
     ).toBe(422);
   });
+
+  it.each(["archive", "restore"] as const)(
+    "%s: perubahan orang lain tepat sebelumnya tidak tertimpa",
+    async (action) => {
+      const id = await full();
+      if (action === "restore") await setArchived("operations", id, "archive");
+      const { version, archived_at: archivedAt } = await rowOf(id);
+      const audits = (await auditOf(id)).length;
+      const rival = env.DB.prepare(
+        "UPDATE clients SET owner_position = 'Menang', version = version + 1 WHERE id = ?",
+      ).bind(id);
+      const response = await requestRacing(rival, "POST", `/clients/${id}/${action}`, { version });
+      expect(response.status).toBe(409);
+      expect(await rowOf(id)).toMatchObject({
+        owner_position: "Menang",
+        archived_at: archivedAt,
+        version: version + 1,
+      });
+      expect(await auditOf(id)).toHaveLength(audits);
+    },
+  );
 
   it("berpindah antara daftar aktif dan arsip", async () => {
     const mark = `uji${crypto.randomUUID().slice(0, 8)}`;

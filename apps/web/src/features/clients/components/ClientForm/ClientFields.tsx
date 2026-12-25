@@ -26,6 +26,9 @@ const toChoices = (items: { id: string; label: string }[]): Choice[] =>
 /** Isian klien, dipakai menambah dan mengubah. Yang tampil mengikuti izin; server memeriksa lagi. */
 export function ClientFields({ form, options, provinces, kept, onPhoneChange }: Props) {
   const can = useCan();
+  /** Sama dengan `isWritable` di server: mengisi butuh izin mengubah sekaligus melihat. */
+  const writes = (group: "staffing" | "operations" | "financial" | "performance") =>
+    can(`clients.${group}.manage`, "all") && can(`clients.${group}.read`, "all");
   const { errors } = form.formState;
   const province = form.watch("province");
   const cities = useCities(province);
@@ -125,7 +128,7 @@ export function ClientFields({ form, options, provinces, kept, onPhoneChange }: 
         {select("intakeSourceId", "Sumber", toChoices(options.sources))}
         {select("picUserId", "PIC Tim Pusat", toChoices(options.pics))}
       </FormSection>
-      {can("clients.staffing.manage", "all") && (
+      {writes("staffing") && (
         <FormSection
           title="SDM"
           {...section}
@@ -139,12 +142,12 @@ export function ClientFields({ form, options, provinces, kept, onPhoneChange }: 
           )}
         </FormSection>
       )}
-      {can("clients.operations.manage", "all") && (
+      {writes("operations") && (
         <FormSection title="Operasional" {...section} hasError={anyError("dailyManagerOptionId")}>
           {select("dailyManagerOptionId", "Pengelola harian", optionsOf("daily_manager"))}
         </FormSection>
       )}
-      {can("clients.financial.manage", "all") && (
+      {writes("financial") && (
         <FormSection
           title="Keuangan"
           {...section}
@@ -154,7 +157,7 @@ export function ClientFields({ form, options, provinces, kept, onPhoneChange }: 
           {select("capitalSourceOptionId", "Sumber modal utama", optionsOf("capital_source"))}
         </FormSection>
       )}
-      {can("clients.performance.manage", "all") && (
+      {writes("performance") && (
         <FormSection
           title="Kinerja"
           {...section}

@@ -10,7 +10,8 @@ export function validate<Schema extends ZodType, Target extends "json" | "query"
   return zValidator(target, schema, (result, c) => {
     // Hono mengabaikan isi yang bukan JSON dan memeriksa objek kosong, sehingga skema yang semua
     // isiannya punya nilai bawaan akan lolos tanpa isian yang sebenarnya dikirim.
-    if (target === "json" && !/^application\/json\b/i.test(c.req.header("Content-Type") ?? ""))
+    const [mediaType = ""] = (c.req.header("Content-Type") ?? "").split(";");
+    if (target === "json" && mediaType.trim().toLowerCase() !== "application/json")
       throw new ValidationError({ _: "Kirim isinya sebagai JSON." });
     if (result.success) return;
     const fields: Record<string, string> = {};

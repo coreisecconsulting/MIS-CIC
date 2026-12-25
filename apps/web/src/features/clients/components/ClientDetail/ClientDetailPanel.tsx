@@ -26,6 +26,8 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
   const can = useCan();
   const canEdit = can("clients.manage", "all");
   const [editing, setEditing] = useState<ClientDetail | null>(null);
+  /** Bagian dari `key` formulir: memuat ulang selalu membuat formulir baru, juga bila versinya sama. */
+  const [reloads, setReloads] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   // Gangguan sementara tidak membuang isian; penolakan akses membuangnya.
   const denied = isAccessError(client.error);
@@ -35,7 +37,10 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
 
   async function reload() {
     const { data, isSuccess } = await client.refetch();
-    setEditing(isSuccess && !data.groups.origin?.archivedAt ? data : null);
+    // Gagal memuat: formulirnya tetap terbuka, supaya isiannya tidak hilang.
+    if (!isSuccess) return;
+    setEditing(data.groups.origin?.archivedAt ? null : data);
+    setReloads((count) => count + 1);
   }
   return (
     <Dialog title="Rincian klien" placement="side" onClose={onClose}>
@@ -62,7 +67,7 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
       )}
       {editing && !denied && (
         <ClientForm
-          key={editing.version}
+          key={`${editing.version} ${reloads}`}
           editing={editing}
           onClose={() => setEditing(null)}
           onReload={reload}

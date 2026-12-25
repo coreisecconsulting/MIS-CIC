@@ -276,6 +276,65 @@ describe("akun atau izin berganti", () => {
     expect(await screen.findByText("Kopi Satu")).toBeTruthy();
   });
 
+  it("akun yang pernah ditolak lalu berhasil lagi tetap pulih pada pergantian berikutnya", async () => {
+    const people = { u1: "Alya", u2: "Bima" };
+    let cookie: keyof typeof people = "u1";
+    let identity: Promise<void> = Promise.resolve();
+    const { client, router } = open("/app/klien", OPERATIONS, {
+      "GET /api/v1/me": () => identity.then(() => ok(meData(cookie, people[cookie], OPERATIONS))),
+      "POST /api/v1/clients/search": () =>
+        searches().at(-1)?.actor === cookie
+          ? page([row("k1", `Milik ${cookie}`)])
+          : denied(409, "ACTOR_MISMATCH", "Akun berganti."),
+    });
+    /** Akun berganti di tab lain, dan tab ini mengetahuinya lewat bacaan yang disebut. */
+    const switchTo = async (next: keyof typeof people, noticedBy: string[]) => {
+      cookie = next;
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: noticedBy });
+      });
+      await waitFor(() =>
+        expect(client.getQueryData(["me"])).toMatchObject({ data: { id: next } }),
+      );
+      await act(() => router.navigate("/app/klien"));
+      await screen.findByText(`Milik ${next}`);
+    };
+    await screen.findByText("Milik u1");
+    await switchTo("u2", ["clients", "list"]);
+    // Kembali ke u1 tanpa penolakan, lalu u1 ditolak untuk kedua kalinya. Datanya langsung dibuang,
+    // tanpa menunggu identitas barunya.
+    await switchTo("u1", ["me"]);
+    let release = () => {};
+    identity = new Promise((resolve) => {
+      release = resolve;
+    });
+    cookie = "u2";
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: ["clients", "list"] });
+    });
+    await waitFor(() => expect(client.getQueryData(["me"])).toBeUndefined());
+    expect(screen.queryByText("Milik u1")).toBeNull();
+    release();
+    expect((await screen.findAllByText(/Bima/)).length).toBeGreaterThan(0);
+  });
+
+  it("ditolak lagi sebelum sempat berhasil: Coba lagi memulihkan", async () => {
+    const cookie = "u2";
+    let me = "u1";
+    open("/app/klien", OPERATIONS, {
+      // /me tertinggal: masih menyebut u1 saat pemulihan pertama.
+      "GET /api/v1/me": () => ok(meData(me, me === "u1" ? "Alya" : "Bima", OPERATIONS)),
+      "POST /api/v1/clients/search": () =>
+        searches().at(-1)?.actor === cookie
+          ? page([row("k1", `Milik ${cookie}`)])
+          : denied(409, "ACTOR_MISMATCH", "Akun berganti."),
+    });
+    await screen.findByText(/Akun berganti/);
+    me = "u2";
+    await userEvent.click(screen.getByRole("button", { name: /Coba lagi/ }));
+    expect((await screen.findAllByText(/Bima/)).length).toBeGreaterThan(0);
+  });
+
   it("penolakan lama yang terlambat tidak mengganggu akun baru", async () => {
     let late: (response: Response) => void = () => {};
     let first = true;

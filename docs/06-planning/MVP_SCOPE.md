@@ -18,7 +18,7 @@ Dokumen ini hanya mempersempit batas rilis di [IMPLEMENTATION_ROADMAP](IMPLEMENT
 | 4 | Konsultan | FR-CON-01, 02, 03 (status) | Phase 3 | Selesai di lokal; impor data sungguhan masih dilarang |
 | 5 | Pendaftaran member | FR-MEM-01, 02 | P4-11, P4-12, P4-13 | Belum |
 | 6 | Pengajuan konsultasi | FR-PRT-01 (pengajuan) | P4-14 | Belum |
-| 7 | Klien dan CRM | FR-CLI-01, FR-CRM-01 | P4-01–P4-09 | P4-01 sampai P4-03 selesai di lokal, P4-04 dan P4-05 digabung, P4-06 menunggu tinjauan, sisanya belum |
+| 7 | Klien dan CRM | FR-CLI-01, FR-CRM-01 | P4-01–P4-09 | P4-01 sampai P4-03 selesai di lokal, P4-04 dan P4-05 digabung, P4-06 menunggu digabung, sisanya belum |
 | 8 | Penugasan konsultan | FR-PRJ-01, 02 (minimal), FR-CLI-02 | Phase 6, sebagian | Belum; rencana rinci belum ada |
 | 9 | IBC dan Pre-Assessment dasar | FR-PRG-01, FR-ASG-01, 02 | Phase 7 | Belum; ketentuan pengiriman di 1A, rencana rinci belum ada |
 | 10 | Pemeriksaan QA, revisi, persetujuan | FR-QA-01, FR-ASG-03 (papan) | Phase 7 | Belum |

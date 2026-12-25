@@ -6,7 +6,6 @@ import {
   updateClientResponseSchema,
 } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../src/app";
 import {
   auditOf,
   basic,
@@ -21,6 +20,7 @@ import {
   prepareClients,
   read,
   request,
+  requestRacing,
   rowOf,
   setArchived,
   stateOf,
@@ -28,7 +28,6 @@ import {
 } from "./client-api";
 import { addUser } from "./fixtures";
 
-const app = createApp();
 beforeEach(prepareClients);
 
 describe("mengubah klien", () => {
@@ -282,6 +281,11 @@ describe("rujukan", () => {
       { picUserId: "pic-balapan" },
     ],
     ["arsip", "UPDATE clients SET archived_at = 1 WHERE id = ?", { businessName: "Telat" }],
+    [
+      "data oleh orang lain",
+      "UPDATE clients SET owner_position = 'Menang', version = version + 1 WHERE id = ?",
+      { businessName: "Telat" },
+    ],
   ])("%s berubah tepat sebelum tersimpan: tidak ada yang tersimpan", async (_, change, body) => {
     await addUser({ id: "pic-balapan", roles: ["role-operations"] }).catch(() => {});
     await env.DB.prepare("UPDATE users SET status = 'active' WHERE id = 'pic-balapan'").run();
@@ -289,33 +293,12 @@ describe("rujukan", () => {
     const statement = change.includes("?")
       ? env.DB.prepare(change).bind(id)
       : env.DB.prepare(change);
-    const racing = new Proxy(env.DB, {
-      get(target, name) {
-        const value = Reflect.get(target, name);
-        if (name !== "batch") return typeof value === "function" ? value.bind(target) : value;
-        return async (statements: D1PreparedStatement[]) => {
-          // Batch penyimpanan berisi tiga perintah: ubah, penjaga, dan audit.
-          if (statements.length === 3) await statement.run();
-          return target.batch(statements);
-        };
-      },
+    const response = await requestRacing(statement, "PATCH", `/clients/${id}`, {
+      version: 1,
+      ...body,
     });
-    const response = await app.request(
-      `/api/v1/clients/${id}`,
-      {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "Sec-Fetch-Site": "same-origin",
-          Cookie: "__Host-cic_session=sesi-operations",
-          [EXPECTED_ACTOR_HEADER]: "operations",
-        },
-        body: JSON.stringify({ version: 1, ...body }),
-      },
-      { ...env, DB: racing },
-    );
     expect([400, 409]).toContain(response.status);
-    expect(await rowOf(id)).toMatchObject({ version: 1, business_name: "Usaha Contoh" });
+    expect(await rowOf(id)).toMatchObject({ business_name: "Usaha Contoh" });
     expect(await auditOf(id)).toEqual([]);
   });
 });

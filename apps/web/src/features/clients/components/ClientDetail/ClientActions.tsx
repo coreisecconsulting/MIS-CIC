@@ -56,7 +56,13 @@ export function ClientActions({ client, onEdit, canArchive, onMessage }: Props) 
       )}
       <div className="flex flex-wrap gap-2.5">
         {!isArchived && onEdit && (
-          <Button disabled={change.isPending} onClick={onEdit}>
+          <Button
+            disabled={change.isPending}
+            onClick={() => {
+              setProblem(null);
+              onEdit();
+            }}
+          >
             Ubah
           </Button>
         )}
