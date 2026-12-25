@@ -157,8 +157,8 @@ describe("isi papan", () => {
   it("satu tahap yang ramai: yang diambil tetap yang terbaru, dan waktu yang sama diurutkan ID", async () => {
     const template = await created("operations", basic());
     const at = Date.now() + 5_000_000;
-    const ids = Array.from({ length: 55 }, (_, index) => `penuh-${String(index).padStart(2, "0")}`);
-    // Lima yang paling lama, lalu 50 dengan waktu yang sama persis.
+    const ids = Array.from({ length: 60 }, (_, index) => `penuh-${String(index).padStart(2, "0")}`);
+    // Lima yang paling lama, lalu 55 dengan waktu yang sama persis.
     const timeOf = (index: number) => (index < 5 ? at - 100 : at);
     await env.DB.batch(
       ids.flatMap((id, index) => [
@@ -172,7 +172,7 @@ describe("isi papan", () => {
       ]),
     );
     const column = (await board("qa")).columns.find(({ key }) => key === "new");
-    expect(column?.cards.map(({ id }) => id)).toEqual(ids.slice(5));
+    expect(column?.cards.map(({ id }) => id)).toEqual(ids.slice(5, 55));
     await env.DB.prepare("UPDATE clients SET archived_at = 1 WHERE id LIKE 'penuh-%'").run();
   });
 
