@@ -65,6 +65,7 @@ Satu versi berlaku untuk seluruh klien. Akibatnya, bila Operasional mengubah keu
 
 | # | Bagian | Selesai bila |
 |---|---|---|
+| 0 | Catatan rendah dari tinjauan P4-05 (bagian 11) | Test untuk setiap butir |
 | 1 | Kontrak dan aturan domain: perubahan sebagian, keadaan arsip | Test domain untuk semua cabang |
 | 2 | Use case dan penyimpanan `PATCH` | Test D1: hanya kolom yang berubah ditulis; batch batal utuh |
 | 3 | Arsip dan pulihkan | Test izin dan keadaan |
@@ -104,3 +105,15 @@ Tidak ada yang menahan pengerjaan. Usulan berikut dipakai bila tidak ada keputus
 | Formulir ubah mengosongkan data yang tidak dilihat pengguna | Kolom yang tidak disentuh tidak dikirim, dan server hanya menulis kolom yang dikirim |
 | `ClientForm` menjadi terlalu besar | Isian tetap satu komponen; pengiriman tambah dan ubah dipisah |
 | Dua orang mengerjakan klien yang sama sering bertabrakan | Isian tetap di layar sesudah 409. Versi per kelompok data baru dipertimbangkan bila benar-benar mengganggu |
+
+## 11. Dibawa dari tinjauan P4-05
+
+Tinjauan konteks baru menjawab **GO**: tidak ada celah izin, isolasi akun, atau integritas data. Butir berikut bertingkat rendah dan tidak menahan. Diusulkan dikerjakan lebih dulu, karena P4-06 memakai bagian yang sama.
+
+| Butir | Perbaikan |
+|---|---|
+| Bila server dan `/me` terus berbeda soal siapa yang masuk, daftar meminta ulang tanpa henti dan bisa menghabiskan kuota harian. Pergantian akun biasa berhenti sendiri | Pulihkan otomatis satu kali, lalu tampilkan galat dengan tombol coba lagi |
+| Penolakan lama yang terlambat memuat ulang identitas di akun baru | Abaikan bila pengguna yang memulai pembacaannya sudah berganti |
+| Isi yang dikirim bukan sebagai JSON diabaikan, lalu dijawab daftar tanpa saringan. Datanya memang boleh dilihat peminta | Tolak di pemeriksa isian bersama |
+| Catatan pemakaian D1 terlalu rendah. Dengan 3.000 klien, sekali membuka daftar membaca sekitar 6.300 baris, atau kira-kira 790 kali buka per hari sebelum kuota gratis habis | Perbaiki dokumennya, lalu simpan pilihan saringan lebih lama |
+| Urutan pasti, data sementara saat izin berubah, dan pemakaian `apiSearch` belum dijaga test | Tambah test |
