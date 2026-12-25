@@ -7,15 +7,16 @@ export const TARGETS = {
     name: "core-isec-dashboard-dev",
     domain: "dev.coreisecconsulting.my.id",
     database: "core-isec-dev",
+    databaseId: "8c0b0e15-ef69-48bf-8cae-c539da53d784",
   },
   production: {
     name: "core-isec-dashboard-prod",
     domain: "coreisecconsulting.my.id",
     database: "core-isec-prod",
+    databaseId: "de455af6-c391-4572-bc82-e48167c4f6c6",
   },
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MIGRATIONS = "../../database/migrations";
 
 /** `cic_database`, milik aplikasi lama. Tidak pernah boleh menjadi tujuan migration atau pemasangan. */
@@ -34,7 +35,7 @@ export const parseConfig = (text) =>
  * Seluruh isi yang diizinkan, bukan daftar larangan: penyimpanan bersama, jadwal, atau sambungan ke
  * Worker lain yang ditambahkan nanti ditolak sampai sengaja dimasukkan ke sini.
  */
-const expectedEnv = (name, { name: worker, domain, database }) => ({
+const expectedEnv = (name, { name: worker, domain, database, databaseId }) => ({
   name: worker,
   routes: [{ pattern: domain, custom_domain: true }],
   workers_dev: false,
@@ -42,7 +43,14 @@ const expectedEnv = (name, { name: worker, domain, database }) => ({
   // Secret diisi di Cloudflare dan tidak pernah ditulis di berkas ini.
   vars: { APP_ENV: name, APP_VERSION: "dev" },
   observability: { enabled: true },
-  d1_databases: [{ binding: "DB", database_name: database, migrations_dir: MIGRATIONS }],
+  d1_databases: [
+    {
+      binding: "DB",
+      database_name: database,
+      database_id: databaseId,
+      migrations_dir: MIGRATIONS,
+    },
+  ],
 });
 /** Yang ditulis di luar `env` diwarisi kedua lingkungan. */
 const TOP_LEVEL = [
@@ -77,33 +85,14 @@ export function isolationProblems(config) {
   for (const [name, target] of Object.entries(TARGETS)) {
     const env = config.env?.[name] ?? {};
     const wanted = expectedEnv(name, target);
-    // ID-nya diperiksa tersendiri, karena boleh belum diisi.
-    const actual = {
-      ...env,
-      d1_databases: env.d1_databases?.map(({ database_id: _, ...database }) => database),
-    };
-    for (const key of new Set([...Object.keys(wanted), ...Object.keys(actual)]))
-      expect(`${name}: ${key}`, actual[key], wanted[key]);
+    for (const key of new Set([...Object.keys(wanted), ...Object.keys(env)]))
+      expect(`${name}: ${key}`, env[key], wanted[key]);
   }
-  const ids = databaseIds(config);
-  if (ids.development === ids.production)
-    problems.push("Development dan production memakai database yang sama.");
-  for (const [name, id] of Object.entries(ids))
-    if (id === LEGACY_DATABASE)
-      problems.push(`${name}: memakai database lama cic_database, bukan database baru.`);
+  // Juga bila TARGETS sendiri yang keliru diubah.
+  if (JSON.stringify(config).includes(LEGACY_DATABASE))
+    problems.push("Memuat database lama cic_database, bukan database baru.");
   return problems;
 }
-
-export const databaseIds = (config) =>
-  Object.fromEntries(
-    Object.keys(TARGETS).map((name) => [name, config.env?.[name]?.d1_databases?.[0]?.database_id]),
-  );
-
-/** Lingkungan yang belum boleh dipasang karena database-nya belum disebut. */
-export const missingDatabase = (config, name) =>
-  UUID.test(databaseIds(config)[name] ?? "")
-    ? []
-    : [`ID database ${name} belum diisi di apps/api/wrangler.jsonc.`];
 
 /** Wrangler mendahulukan `wrangler.json`, jadi berkas kedua membuat pemeriksaan ini sia-sia. */
 export const otherConfigs = (files) =>
@@ -115,5 +104,5 @@ export const otherConfigs = (files) =>
 /** Semua yang harus benar sebelum database dan Worker sebuah lingkungan boleh disentuh. */
 export const targetProblems = (config, name, files) =>
   Object.hasOwn(TARGETS, name)
-    ? [...isolationProblems(config), ...missingDatabase(config, name), ...otherConfigs(files)]
+    ? [...isolationProblems(config), ...otherConfigs(files)]
     : [`Lingkungan ${name} tidak dikenal.`];

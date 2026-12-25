@@ -9,51 +9,59 @@ import {
   LEGACY_DATABASE,
   otherConfigs,
   parseConfig,
+  TARGETS,
   targetProblems,
 } from "./deploy-config.mjs";
 
 const FILES = ["wrangler.jsonc", "package.json"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const current = () => parseConfig(read("apps/api/wrangler.jsonc"));
-const DEVELOPMENT_ID = "66666666-7777-4888-8999-aaaaaaaaaaaa";
-const PRODUCTION_ID = "11111111-2222-4333-8444-555555555555";
-/** Konfigurasi sekarang dengan ID contoh, supaya syarat lain bisa diuji sendiri. */
-const complete = () => {
-  const config = current();
-  config.env.development.d1_databases[0].database_id = DEVELOPMENT_ID;
-  config.env.production.d1_databases[0].database_id = PRODUCTION_ID;
-  return config;
-};
+/** Ditulis lagi di sini, supaya mengubah tujuan butuh tiga perubahan yang disengaja. */
+const DEVELOPMENT_ID = "8c0b0e15-ef69-48bf-8cae-c539da53d784";
+const PRODUCTION_ID = "de455af6-c391-4572-bc82-e48167c4f6c6";
 const changed = (change) => {
-  const config = complete();
+  const config = current();
   change(config.env, config);
   return config;
 };
 
 test("wrangler.jsonc: development, production, dan lokal terpisah", () => {
   assert.deepEqual(isolationProblems(current()), []);
+  const id = (name) => current().env[name].d1_databases[0].database_id;
+  assert.deepEqual([id("development"), id("production")], [DEVELOPMENT_ID, PRODUCTION_ID]);
+  assert.deepEqual(
+    [TARGETS.development.databaseId, TARGETS.production.databaseId],
+    [DEVELOPMENT_ID, PRODUCTION_ID],
+  );
   assert.ok(!JSON.stringify(current()).includes(LEGACY_DATABASE));
   assert.deepEqual(otherConfigs(readdirSync(new URL("../apps/api/", import.meta.url))), []);
 });
 
 test("tujuan: diterima bila lengkap, ditolak bila ID-nya kosong, salah bentuk, atau tidak dikenal", () => {
   for (const name of ["development", "production"]) {
-    assert.deepEqual(targetProblems(complete(), name, FILES), []);
+    assert.deepEqual(targetProblems(current(), name, FILES), []);
     for (const id of [undefined, "", "local", "BELUM_DIISI_DEVELOPMENT", `${PRODUCTION_ID} `]) {
-      const config = complete();
+      const config = current();
       config.env[name].d1_databases[0].database_id = id;
       assert.notDeepEqual(targetProblems(config, name, FILES), [], `${name}: ${id}`);
     }
   }
   for (const name of ["", "local", "constructor"])
-    assert.notDeepEqual(targetProblems(complete(), name, FILES), []);
+    assert.notDeepEqual(targetProblems(current(), name, FILES), []);
   for (const file of ["wrangler.json", "apps/api/wrangler.toml"])
-    assert.notDeepEqual(targetProblems(complete(), "development", [file]), []);
+    assert.notDeepEqual(targetProblems(current(), "development", [file]), []);
 });
 
 const mixups = {
-  "database sama": (env) => {
-    env.production.d1_databases[0].database_id = env.development.d1_databases[0].database_id;
+  "database development dipakai production": (env) => {
+    env.production.d1_databases[0].database_id = DEVELOPMENT_ID;
+  },
+  "database production dipakai development": (env) => {
+    env.development.d1_databases[0].database_id = PRODUCTION_ID;
+  },
+  "ID kedua database tertukar": (env) => {
+    env.development.d1_databases[0].database_id = PRODUCTION_ID;
+    env.production.d1_databases[0].database_id = DEVELOPMENT_ID;
   },
   "database lama di development": (env) => {
     env.development.d1_databases[0].database_id = LEGACY_DATABASE;
@@ -127,7 +135,7 @@ const release = (change = {}) => ({
   isOnMain: true,
   hasPassedCi: true,
   hasReviewers: true,
-  config: complete(),
+  config: current(),
   files: FILES,
   ...change,
 });
@@ -153,7 +161,7 @@ const refusals = {
       env.production.d1_databases[0].database_id = "BELUM_DIISI_PRODUCTION";
     }),
   },
-  "database development dipakai production": { config: changed(mixups["database sama"]) },
+  "ID kedua database tertukar": { config: changed(mixups["ID kedua database tertukar"]) },
 };
 for (const [name, change] of Object.entries(refusals))
   test(`rilis ditolak: ${name}`, () => assert.notDeepEqual(releaseProblems(release(change)), []));
@@ -163,7 +171,7 @@ const SHA = "b".repeat(40);
 const readWith = (answers = {}, env = {}) => {
   const calls = [];
   const replies = {
-    "git show": JSON.stringify(complete()),
+    "git show": JSON.stringify(current()),
     "git merge-base": "",
     "git ls-tree": "apps/api/package.json\napps/api/wrangler.jsonc\n",
     "/runs?": "success\n",

@@ -25,7 +25,7 @@ Daftar ini untuk memasang aplikasi pertama kali di lingkungan *development*, yai
 | 5 | ✅ Izin token Cloudflare diperiksa, menurut pemilik akun 25 Desember 2026 | 🟦 | B3 |
 | 6 | `DEVELOPMENT_URL` sudah benar. Sakelar di tingkat repository dan Environment `production` belum terlihat | 🟦 | B4, H |
 | 7 | ✅ Login Google disiapkan, menurut pemilik akun 25 Desember 2026 | 🟦 | B5 |
-| 8 | Kirim ID `core-isec-dev` dan `core-isec-prod`. **Keduanya belum diterima** | 🟦 | H |
+| 8 | ✅ ID `core-isec-dev` dan `core-isec-prod` diterima 25 Desember 2026 dan ada di `wrangler.jsonc` | 🟦 | H |
 | 9 | Domain dikenal publik, aba-aba tertulis, lalu pasang | 🟩 🟦 | [Runbook](STAGING_RUNBOOK.md) |
 | 10 | Pasang secret Google dan buat Super Admin pertama | 🟦 | Runbook 3 |
 | 11 | Jalankan [rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) | semua | E |
@@ -166,7 +166,7 @@ Sumber: [batas D1](https://developers.cloudflare.com/d1/platform/limits/), [pene
 | Zona, catatan `dev`, dan HTTPS di Cloudflare | Menunggu domain | B6 |
 | `DEVELOPMENT_URL` | Terkonfirmasi benar | `https://dev.coreisecconsulting.my.id` |
 | Environment `development` | Terkonfirmasi | Hanya branch `development`; kedua secret ada |
-| ID database development dan production | **Belum diterima** | ID `eab4423b-…` yang dipakai sebelumnya ternyata milik `cic_database` dari aplikasi lama. ID itu sudah dicabut dan kini selalu ditolak. Selama ID yang benar belum diisi, kedua lingkungan tidak bisa dipasang |
+| ID database development dan production | Menurut pemilik, diterima 25 Desember 2026 | Keduanya di `wrangler.jsonc` dan dikunci di `scripts/deploy-config.mjs`; ID yang tertukar, sama, atau milik `cic_database` (`eab4423b-…`) ditolak. Belum dicocokkan dengan dashboard oleh Claude, karena tidak punya akses (runbook syarat 5) |
 | `DEPLOY_STAGING` dan `DEPLOY_PRODUCTION` | **Belum terlihat** di tingkat repository | Yang dibaca workflow hanya tingkat repository. Kosong berarti mati, jadi aman. Sakelar staging berganti nama dari `DEPLOY_DEVELOPMENT` pada 25 Desember 2026 |
 | Environment production | **Belum sesuai** | Yang terlihat bernama `Environment Production`, tanpa kewajiban persetujuan. Workflow memakai nama persis `production` |
 | Environment `CLOUDFLARE_ACCOUNT_ID` | Terkonfirmasi, tidak terpakai | Boleh dihapus |
