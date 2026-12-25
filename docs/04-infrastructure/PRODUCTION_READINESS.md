@@ -42,7 +42,7 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 | B1 | Semua syarat tingkat A | ⬜ | |
 | B2 | Pengecualian Phase R secara tertulis | ⬜ | Keputusan pemilik proyek |
 | B3 | [Rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) bagian 1 sampai 3 lulus dan dicatat | ⬜ | Hasil sejauh ini ada di bagian 7 rencana itu; **UAT belum selesai** |
-| B4 | TD-14 dan TD-15 diuji di development, lalu diperbaiki atau diterima lagi secara tertulis untuk production | ⬜ | Diterima untuk staging terkendali saja |
+| B4 | TD-14 dan TD-15 lulus UAT di deployment yang memuat perbaikannya, atau diterima lagi secara tertulis untuk production | ⬜ | Perbaikannya ada di `fix/crm-pending-moves`; belum terpasang |
 | B5 | Pemasangan kedua di development berhasil, dan secret Google bertahan | ⬜ | Sekaligus membuka jalan uji rollback (6.3) |
 | B6 | Pemilik proyek setuju halaman depan tampil ke publik dan boleh masuk mesin pencari | ⬜ | Production tidak memakai `noindex` |
 
