@@ -1,6 +1,6 @@
 # Panduan Hari-H: Deploy Staging Pertama
 
-**Status:** siap dipakai, **belum boleh dijalankan** · **Diperbarui:** 25 Desember 2026
+**Status:** **sudah dijalankan** 25 Desember 2026, disimpan sebagai rujukan; jangan dijalankan ulang sebagai pemasangan pertama. Hasilnya di [rencana pemeriksaan bagian 7](DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil) · **Diperbarui:** 26 Desember 2026
 
 Urutan kerja untuk memasang aplikasi pertama kali di `https://dev.coreisecconsulting.my.id`, dengan data fiktif. Persiapan akun ada di [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md), dan uji sesudahnya di [DEVELOPMENT_VERIFICATION_PLAN](DEVELOPMENT_VERIFICATION_PLAN.md). "Staging" dan "development" adalah lingkungan yang sama.
 
@@ -78,6 +78,7 @@ Pastikan `DEPLOY_STAGING` sudah `false` dulu, lalu cari penyebabnya. Jangan meng
 | Migration | File yang gagal batal; file sebelumnya terpasang; aplikasi tidak dipasang | 🟨 Perbaiki dengan migration baru. Jangan mengubah tabel di Console |
 | Pemasangan domain | Database dan Worker mungkin sudah ada, tanpa alamat | 🟦 Periksa syarat 1 sampai 3, lalu jalankan ulang job |
 | Uji otomatis, tepat sesudah pemasangan pertama | Aplikasi sudah terpasang; alamat dan sertifikatnya mungkin belum siap. **Ini cukup mungkin terjadi**, karena ujinya langsung berjalan dan tidak menunggu | 🟨 Tunggu 10 menit, lalu jalankan `pnpm smoke`. Jangan memasang ulang. Bila masih gagal sesudah 30 menit, 🟦 periksa status alamat di **Settings → Domains & Routes** |
+| Semua alamat menampilkan "Hello world" (**terjadi 25 Desember 2026**) | Aplikasi sudah terpasang, tetapi *route* Worker lain yang memuat `*` menangkap alamatnya | 🟦 Cari polanya di **Workers Routes**. Lepas hanya *route* itu, dan jangan menghapus Worker-nya. Tidak perlu memasang ulang |
 | "Login Google belum disiapkan", atau API menjawab 500 sesudah secret diisi | Aplikasi jalan; secret kosong atau hanya satu yang terisi | 🟦 Ulangi bagian 3 langkah 1 dengan kedua secret sekaligus |
 | Google menolak akun, atau aplikasi menyebut akun tidak terdaftar | Login jalan | 🟦 Pastikan emailnya ada di *Test users* Google, dan sama dengan email di langkah Super Admin |
 | `redirect_uri_mismatch` | Aplikasi jalan, login belum | 🟦 Samakan alamat di Google: `https://dev.coreisecconsulting.my.id/auth/google/callback` |

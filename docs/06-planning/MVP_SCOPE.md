@@ -8,7 +8,7 @@ Dokumen ini hanya mempersempit batas rilis di [IMPLEMENTATION_ROADMAP](IMPLEMENT
 
 ## 1. Isi MVP
 
-"Selesai di lokal" berarti sudah dibuat, diuji, dan digabung, tetapi **belum pernah berjalan di Cloudflare**. Sampai hari ini belum ada yang dipasang.
+"Selesai di lokal" berarti sudah dibuat, diuji, dan digabung, tetapi **belum dibuktikan di Cloudflare**. Aplikasinya terpasang di development sejak 25 Desember 2026; [pemeriksaan manualnya](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil) belum selesai.
 
 | # | Bagian | Kebutuhan | Tugas di roadmap | Keadaan |
 |---|---|---|---|---|
