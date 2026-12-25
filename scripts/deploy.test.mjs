@@ -2,14 +2,21 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CONFIRMATION, releaseProblems } from "./check-release.mjs";
-import { databaseIds, isolationProblems, missingDatabase, parseConfig } from "./deploy-config.mjs";
+import {
+  isolationProblems,
+  LEGACY_DATABASE,
+  parseConfig,
+  targetProblems,
+} from "./deploy-config.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const current = () => parseConfig(read("apps/api/wrangler.jsonc"));
+const DEVELOPMENT_ID = "66666666-7777-4888-8999-aaaaaaaaaaaa";
 const PRODUCTION_ID = "11111111-2222-4333-8444-555555555555";
-/** Konfigurasi sekarang dengan ID production contoh, supaya syarat lain bisa diuji sendiri. */
+/** Konfigurasi sekarang dengan ID contoh, supaya syarat lain bisa diuji sendiri. */
 const complete = () => {
   const config = current();
+  config.env.development.d1_databases[0].database_id = DEVELOPMENT_ID;
   config.env.production.d1_databases[0].database_id = PRODUCTION_ID;
   return config;
 };
@@ -21,14 +28,31 @@ const changed = (change) => {
 
 test("wrangler.jsonc: development, production, dan lokal terpisah", () => {
   assert.deepEqual(isolationProblems(current()), []);
-  const ids = databaseIds(current());
-  assert.notEqual(ids.development, ids.production);
-  assert.deepEqual(missingDatabase(current(), "development"), []);
+  assert.ok(!JSON.stringify(current()).includes(LEGACY_DATABASE));
+});
+
+test("tujuan: diterima bila lengkap, ditolak bila ID-nya kosong, salah bentuk, atau tidak dikenal", () => {
+  for (const name of ["development", "production"]) {
+    assert.deepEqual(targetProblems(complete(), name), []);
+    for (const id of [undefined, "", "local", "BELUM_DIISI_DEVELOPMENT", `${PRODUCTION_ID} `]) {
+      const config = complete();
+      config.env[name].d1_databases[0].database_id = id;
+      assert.notDeepEqual(targetProblems(config, name), [], `${name}: ${id}`);
+    }
+  }
+  for (const name of ["", "local", "constructor"])
+    assert.notDeepEqual(targetProblems(complete(), name), []);
 });
 
 const mixups = {
   "database sama": (env) => {
     env.production.d1_databases[0].database_id = env.development.d1_databases[0].database_id;
+  },
+  "database lama di development": (env) => {
+    env.development.d1_databases[0].database_id = LEGACY_DATABASE;
+  },
+  "database lama di production": (env) => {
+    env.production.d1_databases[0].database_id = LEGACY_DATABASE;
   },
   "nama database tertukar": (env) => {
     env.production.d1_databases[0].database_name = "core-isec-dev";
@@ -99,7 +123,7 @@ const refusals = {
   "konfigurasi tidak terbaca": { config: null },
   "ID production belum diisi": {
     config: changed((env) => {
-      env.production.d1_databases[0].database_id = "BELUM_DIISI";
+      env.production.d1_databases[0].database_id = "BELUM_DIISI_PRODUCTION";
     }),
   },
   "database development dipakai production": { config: changed(mixups["database sama"]) },
@@ -147,6 +171,10 @@ test("CI hanya memasang development, dan hanya dari branch development", () => {
   );
   assert.match(ci, /environment: development\n/);
   assert.match(ci, /needs: \[static, test\]/);
+  // Tujuannya diperiksa sebelum database disentuh.
+  const checked = ci.indexOf("run: node scripts/check-target.mjs development\n");
+  assert.ok(checked > 0 && checked < ci.indexOf("secrets."));
+  assert.match(ci, /pnpm smoke "\$APP_URL" development/);
 });
 
 test("kredensial Cloudflare hanya sampai ke langkah Wrangler, dan isian tidak masuk ke shell", () => {

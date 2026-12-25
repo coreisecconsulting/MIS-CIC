@@ -16,6 +16,9 @@ export const TARGETS = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/** `cic_database`, milik aplikasi lama. Tidak pernah boleh menjadi tujuan migration atau pemasangan. */
+export const LEGACY_DATABASE = "eab4423b-d3a7-4733-9b42-32cec2c36525";
+
 /** Komentar di berkas itu selalu sebaris penuh, jadi alamat berisi `//` tidak ikut terbuang. */
 export const parseConfig = (text) =>
   JSON.parse(
@@ -57,6 +60,9 @@ export function isolationProblems(config) {
   const ids = databaseIds(config);
   if (ids.development === ids.production)
     problems.push("Development dan production memakai database yang sama.");
+  for (const [name, id] of Object.entries(ids))
+    if (id === LEGACY_DATABASE)
+      problems.push(`${name}: memakai database lama cic_database, bukan database baru.`);
   return problems;
 }
 
@@ -70,3 +76,9 @@ export const missingDatabase = (config, name) =>
   UUID.test(databaseIds(config)[name] ?? "")
     ? []
     : [`ID database ${name} belum diisi di apps/api/wrangler.jsonc.`];
+
+/** Semua yang harus benar sebelum database dan Worker sebuah lingkungan boleh disentuh. */
+export const targetProblems = (config, name) =>
+  Object.hasOwn(TARGETS, name)
+    ? [...isolationProblems(config), ...missingDatabase(config, name)]
+    : [`Lingkungan ${name} tidak dikenal.`];

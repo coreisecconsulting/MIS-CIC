@@ -2,7 +2,7 @@
 // Dipanggil .github/workflows/deploy-production.yml. Hanya membaca Git dan GitHub.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { isolationProblems, missingDatabase, parseConfig } from "./deploy-config.mjs";
+import { parseConfig, targetProblems } from "./deploy-config.mjs";
 
 export const CONFIRMATION = "coreisecconsulting.my.id";
 
@@ -22,11 +22,7 @@ export function releaseProblems(release) {
   if (!release.isOnMain) problems.push("Commit itu tidak ada di main.");
   if (!release.hasPassedCi) problems.push("CI commit itu di main belum lulus.");
   if (!release.config) problems.push("apps/api/wrangler.jsonc di commit itu tidak terbaca.");
-  else
-    problems.push(
-      ...isolationProblems(release.config),
-      ...missingDatabase(release.config, "production"),
-    );
+  else problems.push(...targetProblems(release.config, "production"));
   return problems;
 }
 

@@ -68,7 +68,7 @@ Rollback Worker bisa ditolak bila D1 yang terhubung sudah dihapus atau diubah di
 
 ### Memulihkan D1
 
-Dijalankan **pemilik akun Cloudflare**, bukan Claude dan bukan CI. D1 menyimpan riwayat otomatis (*Time Travel*) selama **7 hari** di paket Free. Titik yang lebih lama tidak bisa dipulihkan. Perintah di bawah selalu bekerja pada database sungguhan, dan dijalankan dari folder `apps/api` sesudah `pnpm exec wrangler login`.
+Dijalankan **pemilik akun Cloudflare**, bukan Claude dan bukan CI. D1 menyimpan riwayat otomatis (*Time Travel*) selama **7 hari** di paket Free. Titik yang lebih lama tidak bisa dipulihkan. Contohnya untuk development; untuk production, ganti `core-isec-dev` dengan `core-isec-prod` **dan** `--env development` dengan `--env production` di setiap perintah, lalu matikan `DEPLOY_PRODUCTION` juga. Perintah di bawah selalu bekerja pada database sungguhan, dan dijalankan dari folder `apps/api` sesudah `pnpm exec wrangler login`.
 
 1. **Hentikan perubahan.** Pastikan `DEPLOY_DEVELOPMENT` bernilai `false`, dan minta semua orang berhenti memakai aplikasi. Permintaan yang sedang berjalan akan dibatalkan.
 2. **Pastikan databasenya benar.** ID yang tampil harus sama dengan `env.development` di `wrangler.jsonc`, dan keterangan versinya `production`:

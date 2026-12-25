@@ -18,7 +18,7 @@ Semua harus terpenuhi pada hari itu. Bila satu saja belum, berhenti.
 | 2 | Zona berstatus **Active** di Cloudflare | Halaman depan zona | 🟦 |
 | 3 | Tidak ada catatan DNS bernama `dev` | **DNS → Records**. Deploy menimpanya tanpa bertanya | 🟦 |
 | 4 | **Always Use HTTPS** menyala | **SSL/TLS → Edge Certificates** | 🟦 |
-| 5 | ID database cocok | ID di **D1 → core-isec-dev** sama dengan `env.development` di `apps/api/wrangler.jsonc` | 🟦 🟨 |
+| 5 | ID database cocok | ID di **D1 → core-isec-dev** sama dengan `env.development` di `apps/api/wrangler.jsonc`, dan **bukan** `eab4423b-…` (itu `cic_database` milik aplikasi lama). `node scripts/check-target.mjs development` menjawab benar | 🟦 🟨 |
 | 6 | Database kosong | **Console**: `SELECT name FROM sqlite_master WHERE type = 'table'` tidak menampilkan `users` atau `d1_migrations` | 🟦 |
 | 7 | GitHub siap | `DEVELOPMENT_URL` persis `https://dev.coreisecconsulting.my.id`; `DEPLOY_DEVELOPMENT` ada di tingkat **repository** | 🟨 |
 | 8 | CI `development` hijau pada commit terbaru | Tab **Actions** | 🟨 |
