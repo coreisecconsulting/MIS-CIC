@@ -8,15 +8,16 @@ export function problemOf(error: unknown): string {
     : error.message;
 }
 
+/** Koneksi putus atau server terganggu: datanya mungkin sudah tersimpan. */
+export const isUnknownResult = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
+
 /**
- * Pesan untuk pengguna yang sudah meninggalkan layarnya. Bila koneksi putus atau server terganggu,
- * datanya mungkin sudah tersimpan, jadi pengguna tidak disuruh langsung mengulang.
+ * Pesan untuk pengguna yang sudah meninggalkan layarnya. Yang belum pasti tersimpan tidak disuruh
+ * langsung diulang.
  */
 export function problemAfterLeaving(error?: unknown): string {
-  const isUnknown =
-    error !== undefined &&
-    (!(error instanceof ApiError) || error.status === 0 || error.status >= 500);
-  return isUnknown
+  return error !== undefined && isUnknownResult(error)
     ? "Belum pasti tersimpan. Periksa data kliennya dulu sebelum mengulang."
     : "Data klien belum disimpan. Buka lagi, lalu ulangi.";
 }

@@ -37,7 +37,7 @@ export function CrmCardContent({ card, detail, isMoving, isBlocked, problem, onA
         <Button
           variant="secondary"
           size="sm"
-          className="mt-2.5 max-desktop:min-h-11"
+          className="mt-2.5"
           busy={isMoving}
           disabled={isBlocked}
           aria-label={`Majukan ${businessName} ke ${next.label}`}

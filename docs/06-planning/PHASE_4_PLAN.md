@@ -394,7 +394,8 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
   - "Klien baru" dihitung sejak Senin minggu ini, WIB (Q-42).
   - Kartu tidak memuat kontak untuk peran mana pun. Nama pemilik dan WA tetap di rincian.
   - Tombol **Maju** hanya dari tahap 1 sampai 7, sesuai 2A. Pindah ke Pendampingan lanjutan, Selesai, dan yang butuh alasan dilakukan dari rincian.
-  - **Pemakaian D1:** dengan 3.000 klien, sekali memuat papan membaca sekitar 5.600 sampai 6.500 baris, mirip dengan daftar klien. Papan tidak dimuat ulang berkala.
+  - **Pemakaian D1:** dengan 3.000 klien, sekali memuat papan membaca sekitar 3.500 sampai 9.800 baris; paling banyak bila semua klien pernah Akad. Papan tidak dimuat ulang berkala.
+  - Bila jawaban server tidak sampai, papan dimuat ulang dulu dan pengguna diberi tahu tahap kliennya sekarang. Tanpa itu, menekan Maju lagi bisa memindahkan klien dua tahap.
 - **Tergantung:** P4-02, P4-07. **Branch:** `feature/crm-board`.
 
 ### P4-09 Follow up · M
