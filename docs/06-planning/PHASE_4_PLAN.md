@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, dan P4-05 selesai dibuat dan menunggu tinjauan (25 Desember 2026). Keputusan bisnis untuk P4-06 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, dan P4-05 digabung dengan tinjauan GO (25 Desember 2026). Keputusan bisnis untuk P4-06 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -356,7 +356,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `GET /clients` dengan cari; saring status, tahap, kelayakan, bidang usaha, sumber, provinsi, PIC, dan arsip; serta urutan. Pencarian nama pemilik dan WA hanya untuk yang boleh melihatnya.
 - **Frontend:** halaman Data Klien dengan jumlah per tahap, menu **Klien**.
 - **Selesai bila:** halaman, urutan, dan saringan pilihan bertahan di alamat; **kata pencarian tidak pernah ada di alamat halaman maupun alamat API [K]**, karena bisa berupa nama, telepon, atau email, begitu juga data keuangan dan catatan; pencarian hilang saat akun berganti dan tidak kembali lewat tombol Kembali; QA tidak bisa menebak kontak lewat pencarian; rencana query memakai index.
-- **Status:** dibuat, menunggu tinjauan. Endpoint dan aturannya ada di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
+- **Status:** digabung (PR #91). Endpoint dan aturannya ada di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
 - **Yang perlu diketahui:**
   - Daftar dibaca lewat `POST /clients/search`, bukan `GET /clients`, supaya kata pencarian tidak pernah ada di alamat. Halaman, urutan, dan saringan pilihan tetap ada di alamat halaman; `q` yang diketik orang di sana diabaikan.
   - QA mencari hanya di nama usaha dan kode. Jumlah hasil dan jumlah per tahap memakai pencarian yang sama, jadi tidak memberi petunjuk tentang kontak.
@@ -370,6 +370,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `PATCH /clients/{id}`, arsip, pulihkan; PIC hanya akun Tim Pusat aktif.
 - **Selesai bila:** dua orang menyimpan bersamaan tidak saling menimpa; isian yang tidak terlihat tidak ikut berubah atau terhapus; audit mencatat nama kolom saja.
 - **Keamanan:** Manajemen dan Marketing mendapat 403 untuk arsip dan pulihkan.
+- **Rencana:** [P4-06_IMPLEMENTATION_PLAN](P4-06_IMPLEMENTATION_PLAN.md), menunggu persetujuan.
 - **Tergantung:** P4-05. **Branch:** `feature/client-edit-archive`.
 
 ### P4-07 Pindah tahap · M
