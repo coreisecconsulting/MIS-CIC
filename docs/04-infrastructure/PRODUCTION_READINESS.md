@@ -16,7 +16,7 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 
 **Kebijakan yang berlaku:** rilis production pertama menunggu [Phase R](../06-planning/IMPLEMENTATION_ROADMAP.md), dan Phase R mensyaratkan Phase 1 sampai 9 selesai. Proyek masih di Phase 4. Tingkat B hanya mungkin bila pemilik proyek menulis pengecualian yang menyebut commit, batasnya, dan tanggal berlakunya. **Pengecualian itu belum ada, dan dokumen ini bukan pengecualian.** Pengecualian untuk B tidak pernah berlaku untuk C.
 
-**Tanda:** ✅ terbukti (diperiksa langsung) · 👤 menurut pemilik, belum dilihat Claude · ⬜ belum
+**Tanda:** ✅ terbukti (diperiksa langsung) · 👤 menurut pemilik, belum dilihat Claude · ⬜ belum · ❌ terbukti belum terpenuhi
 
 ## 2. Tingkat A: infrastruktur
 
@@ -30,8 +30,8 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 | A6 | `main` dan `development` dilindungi ruleset | ⬜ | GitHub menyatakan keduanya belum dilindungi, 26 Desember 2026 |
 | A7 | Token production tersendiri dengan izin sesedikit mungkin | ⬜ | TD-16. Token belum pernah dipakai dan izinnya belum diperiksa |
 | A8 | `core-isec-prod` ada, ID-nya cocok, dan kosong | 👤 | ID diterima dari pemilik; keadaan kosong belum diperiksa |
-| A9 | Tidak ada catatan DNS di alamat utama | ✅ | Tidak ada `A` atau `CNAME` di DNS publik, 26 Desember 2026. Periksa lagi pada hari rilis |
-| A10 | Tidak ada *route* yang menangkap alamat utama | ⬜ | Tidak terlihat dari luar selama alamatnya tidak punya DNS |
+| A9 | Tidak ada catatan DNS di alamat utama | ✅ | Tidak ada `A`, `AAAA`, atau `CNAME` di DNS publik, 26 Desember 2026. Periksa lagi pada hari rilis |
+| A10 | Tidak ada *route* yang menangkap alamat utama | ❌ | Diminta langsung ke jaringan Cloudflare 26 Desember 2026, `coreisecconsulting.my.id` dijawab **Worker development** (`"environment":"development"`, `fdd98fe`). *Route* mendahului alamat Worker, jadi sesudah rilis alamat production bisa menampilkan aplikasi dan database development. Harus dilepas pemilik akun |
 | A11 | Project dan *client* Google production terpisah | ⬜ | Belum dikonfirmasi pemilik |
 | A12 | Paket Cloudflare tetap Free | 👤 | Tidak ada langganan yang dibutuhkan rilis |
 
@@ -40,11 +40,11 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 | # | Syarat | Keadaan | Catatan |
 |---|---|---|---|
 | B1 | Semua syarat tingkat A | ⬜ | |
-| B2 | Pengecualian Phase R secara tertulis | ⬜ | Keputusan pemilik proyek |
+| B2 | Pengecualian Phase R secara tertulis | ⬜ | [Drafnya](LIMITED_PRODUCTION_EXCEPTION.md) ada dan **belum berlaku**; keputusan pemilik proyek |
 | B3 | [Rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) bagian 1 sampai 3 lulus dan dicatat | ⬜ | Hasil sejauh ini ada di bagian 7 rencana itu; **UAT belum selesai** |
-| B4 | TD-14 dan TD-15 lulus UAT di deployment yang memuat perbaikannya, atau diterima lagi secara tertulis untuk production | ⬜ | Perbaikannya ada di `fix/crm-pending-moves`; belum terpasang |
+| B4 | TD-14 dan TD-15 lulus UAT di deployment yang memuat perbaikannya; TD-18 diputuskan untuk production | ⬜ | Perbaikannya di `fix/crm-pending-moves` dan `fix/crm-detail-refresh`; belum terpasang. TD-18 baru diterima untuk staging terkendali |
 | B5 | Pemasangan kedua di development berhasil, dan secret Google bertahan | ⬜ | Sekaligus membuka jalan uji rollback (6.3) |
-| B6 | Pemilik proyek setuju halaman depan tampil ke publik dan boleh masuk mesin pencari | ⬜ | Production tidak memakai `noindex` |
+| B6 | Pemilik proyek menyetujui teks halaman depan, dan setuju halaman itu tampil ke publik serta boleh masuk mesin pencari | ⬜ | Teksnya masih bertanda belum disetujui (`features/landing/content.ts`). Production tidak memakai `noindex` |
 
 **Batas selama tingkat B:** hanya akun Super Admin; tidak ada impor, data konsultan, klien, atau member, juga tidak data fiktif yang nanti tercampur; dan aplikasinya ditutup bila ada temuan keamanan.
 
