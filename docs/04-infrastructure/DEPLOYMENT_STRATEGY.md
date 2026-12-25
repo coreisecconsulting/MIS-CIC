@@ -43,8 +43,9 @@ Rilis production pertama tetap menunggu Phase R.
 
 **Izin rilis, bukan persetujuan independen.** Pemilik proyek memutuskan pada 25 Desember 2026 untuk tidak memakai *Required reviewers*, karena pengembangnya satu orang. Menyalakan sakelar, memilih commit, dan mengetik konfirmasi adalah izin dari orang yang sama yang menulis atau menggabungkan kodenya; tidak ada orang kedua yang memeriksa. Akibatnya:
 
-- Siapa pun yang punya hak tulis di repository bisa menjalankan rilis selama sakelarnya menyala. Nyalakan hanya sesaat sebelum rilis, dan matikan segera sesudahnya.
-- `main` sebaiknya dilindungi di GitHub (wajib lewat Pull Request dan CI, tanpa syarat peninjau), karena isi workflow di `main` menentukan apa yang dijalankan dengan kredensial production.
+- Sakelar mencegah rilis yang tidak disengaja, **bukan pembatas akses**. Akun mana pun yang punya hak tulis di repository kemungkinan besar bisa menyalakannya sendiri lalu menjalankan rilis. Beri hak tulis hanya kepada yang dipercaya merilis, nyalakan sakelar sesaat sebelum rilis, dan matikan segera sesudahnya.
+- **Lindungi `main` sebelum rilis production pertama** (wajib lewat Pull Request dan CI, tanpa syarat peninjau; caranya di [GIT_WORKFLOW](../05-development/GIT_WORKFLOW.md#memasang-ruleset)), karena isi workflow di `main` menentukan apa yang dijalankan dengan kredensial production.
+- **Jangan mengulang run rilis lama** (*Re-run*). GitHub memakai commit dan konfirmasi yang lama tanpa bertanya lagi, sehingga kode lama bisa terpasang di atas database yang lebih baru. Mulai run baru, dan periksa dulu bila commit-nya lebih lama daripada yang sedang berjalan.
 - Bila pengembang kedua bergabung, nyalakan lagi *Required reviewers* dan *Prevent self-review* di Environment `production`. Workflow tidak perlu diubah.
 
 ## 3. Rollback dan pemulihan

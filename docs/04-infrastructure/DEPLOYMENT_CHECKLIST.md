@@ -83,8 +83,8 @@ Butuh peran **admin** di repository. Akun yang dipakai pengembangan sehari-hari 
 3. Di **Environment variables**, ubah `DEVELOPMENT_URL` menjadi persis `https://dev.coreisecconsulting.my.id`, tanpa garis miring di akhir. Tanpa `https://` uji otomatis selalu gagal.
 4. Masih di Environment itu, hapus variable `DEPLOY_DEVELOPMENT`. Di sana ia tidak berpengaruh dan bisa menyesatkan.
 5. Buka **Settings → Secrets and variables → Actions → tab Variables → New repository variable**. Nama `DEPLOY_STAGING`, isi `false`. Ini sakelar deploy yang sebenarnya; biarkan `false` sampai hari pemasangan. Buat juga `DEPLOY_PRODUCTION`, isi `false`. Kedua sakelar hanya di tingkat ini, **jangan** disalin ke dalam Environment `production` atau `development`. **Jangan** membuat `DEPLOY_DEVELOPMENT` di tingkat ini: run CI lama yang diulang masih membacanya dan bisa menyentuh database aplikasi lama.
-6. Kembali ke **Settings → Environments**, lalu hapus Environment bernama `CLOUDFLARE_ACCOUNT_ID`. Isinya kosong dan tidak dipakai. Jangan tertukar dengan secret bernama sama di dalam `development`.
-   - [x] Selesai, kecuali langkah 6 yang tidak wajib. Claude bisa memeriksa langkah 2 sampai 6 dari GitHub tanpa melihat isi secret.
+6. Di **Settings → Environments**, hanya boleh ada `development` dan `production`. Environment `CLOUDFLARE_ACCOUNT_ID` yang tidak terpakai sudah dihapus.
+   - [x] Selesai. Claude bisa memeriksa langkah 2 sampai 6 dari GitHub tanpa melihat isi secret.
 
 ### B5. Login Google 🟦
 
@@ -170,8 +170,7 @@ Sumber: [batas D1](https://developers.cloudflare.com/d1/platform/limits/), [pene
 | `DEPLOY_STAGING` dan `DEPLOY_PRODUCTION` | Terkonfirmasi `false` | Di tingkat repository. `DEPLOY_DEVELOPMENT`, nama lamanya, tidak ada |
 | Environment `production` | Terkonfirmasi | Hanya branch `main`; `PRODUCTION_URL` benar; kedua secret ada. Tanpa *Required reviewers*, atas keputusan pemilik proyek |
 | Perlindungan branch `main` dan `development` | **Belum ada** | Disarankan, lihat [Rilis production](DEPLOYMENT_STRATEGY.md#rilis-production) |
-| Environment `CLOUDFLARE_ACCOUNT_ID` | Terkonfirmasi, tidak terpakai | Boleh dihapus |
 | Izin token, Workers Builds, dan Google OAuth | Menurut pemilik, selesai | - |
 | Repository | Terkonfirmasi **publik** | Disetujui pemilik proyek 24 Desember 2026 |
 
-**Nama Environment penting.** Bila workflow menyebut nama yang tidak ada, GitHub membuatnya sendiri **tanpa** perlindungan. Karena itu rilis production memeriksa lebih dulu bahwa `production` ada dan hanya menerima branch `main`.
+**Nama Environment penting.** Bila workflow menyebut nama yang tidak ada, GitHub membuatnya sendiri **tanpa** perlindungan. Karena itu rilis production memeriksa lebih dulu bahwa `production` ada dan hanya menerima branch `main`. **Allow administrators to bypass configured protection rules** masih menyala di kedua Environment; sebaiknya dimatikan.
