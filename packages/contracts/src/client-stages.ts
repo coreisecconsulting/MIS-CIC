@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HIDDEN, HIDDEN_IN_PARAGRAPH, HIDDEN_MESSAGE } from "./text";
+import { HIDDEN, HIDDEN_IN_PARAGRAPH, HIDDEN_MESSAGE, looksBlank } from "./text";
 
 /** Kunci tahap (PHASE_4_PLAN 2A). Tetap, walau namanya diganti. */
 export const clientStageKeySchema = z.enum([
@@ -29,6 +29,9 @@ export const moveClientStageSchema = z.strictObject({
     .trim()
     .max(500, "Maksimal 500 huruf.")
     .refine((value) => !HIDDEN_IN_PARAGRAPH.test(value), HIDDEN_MESSAGE)
+    // Riwayat tidak bisa diperbaiki, jadi alasan yang tampak kosong ditolak di sini. Yang benar-benar
+    // kosong dibiarkan: wajib tidaknya tergantung perpindahannya.
+    .refine((value) => value === "" || !looksBlank(value), "Tulis alasannya.")
     .optional(),
 });
 export type MoveClientStage = z.infer<typeof moveClientStageSchema>;

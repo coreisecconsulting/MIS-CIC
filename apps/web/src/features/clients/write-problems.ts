@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { ApiError } from "@/lib/api-client";
 
 /** Pesan di samping tombol yang baru ditekan. */
@@ -20,16 +19,4 @@ export function problemAfterLeaving(error?: unknown): string {
   return isUnknown
     ? "Belum pasti tersimpan. Periksa data kliennya dulu sebelum mengulang."
     : "Data klien belum disimpan. Buka lagi, lalu ulangi.";
-}
-
-/** Penulisan tetap berjalan walau komponennya sudah ditutup. Nilainya false sesudah itu. */
-export function useIsOpen() {
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  return isOpen;
 }

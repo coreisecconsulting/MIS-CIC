@@ -9,9 +9,10 @@ import { Dialog, DialogActions } from "@/components/organisms/Dialog";
 import { ApiError } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/form-errors";
 import { useProvinces } from "@/lib/regions";
+import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useAddClient, useChangeClient, useClientFormOptions } from "../../api";
-import { problemAfterLeaving, useIsOpen } from "../../write-problems";
+import { problemAfterLeaving } from "../../write-problems";
 import { ClientFields } from "./ClientFields";
 import {
   changesOf,

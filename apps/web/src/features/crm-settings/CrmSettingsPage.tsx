@@ -52,8 +52,10 @@ function CrmSettingsScreen() {
           />
         </div>
       )}
-      {editing && settings.isSuccess && (
+      {/* Tetap terbuka saat daftarnya gagal dimuat ulang, supaya isiannya tidak hilang. */}
+      {editing && settings.data && (
         <LabelForm
+          key={`${editing.kind} ${editing.item.key}`}
           editing={editing}
           columns={settings.data.columns}
           onClose={() => setEditing(null)}

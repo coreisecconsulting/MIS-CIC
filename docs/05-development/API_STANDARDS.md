@@ -182,6 +182,6 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 | `PUT /api/v1/crm/column-order` | `crm-stages.manage` | Pengaturan terbaru |
 
 - `moves` berisi persis tujuan yang akan diterima dari pengguna itu. Tampilkan apa adanya; jangan menyalin aturannya ke layar.
-- `POST .../stage` membawa `version`, `to` (kunci tahap), dan `reason` bila `needsReason`. Tahap asal, pelaku, dan waktu ditolak 400. Versi usang 409; aturan 2A, Akad, arsip, atau alasan yang kurang 422; izin yang kurang 403.
+- `POST .../stage` membawa `version`, `to` (kunci tahap), dan `reason` bila `needsReason`. Tahap asal, pelaku, dan waktu ditolak 400. Versi usang 409; aturan 2A, Akad, arsip, atau alasan yang kurang 422; izin yang kurang 403. Alasan yang dikirim walau tidak wajib ikut tersimpan, dan juga butuh `clients.notes.manage`.
 - Versi, riwayat, dan audit `client.stage-changed` tersimpan dalam satu batch. Audit memuat kunci tahap asal dan tujuan, **tanpa alasan**. `crm_stage_id` dan `lost_reason` hanya diturunkan trigger dari riwayat.
-- Pengaturan tidak bisa mengubah kunci, status, atau urutan tahap. Nama tidak boleh sama dengan tahap atau kolom lain. Tahap akhir tidak punya kolom.
+- Pengaturan tidak bisa mengubah kunci, status, atau urutan tahap. Nama tidak boleh sama dengan tahap atau kolom lain; beda huruf besar, spasi, atau bentuk Unicode dianggap sama. Dua penyimpanan bersamaan hanya dibandingkan menurut huruf ASCII. Tahap akhir tidak punya kolom.
