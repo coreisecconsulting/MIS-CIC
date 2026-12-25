@@ -278,7 +278,7 @@ const SETUP = [
   "        with:",
   "          node-version-file: .node-version",
 ];
-const WRANGLER = "      - run: pnpm --filter @cic/api exec wrangler";
+const WRANGLER = "      - run: pnpm --filter @cic/api exec wrangler --config wrangler.jsonc";
 
 test("hanya ada dua workflow, dengan pemicu, izin, dan job yang dikenal", () => {
   assert.deepEqual(readdirSync(WORKFLOWS).sort(), ["ci.yml", "deploy-production.yml"]);
@@ -380,7 +380,7 @@ test("rilis production: diperiksa, disetujui, diperiksa lagi, titik pemulihan, m
     "      - run: pnpm install --frozen-lockfile",
     "      - run: pnpm build",
     "      - name: Catat titik pemulihan D1",
-    "        run: pnpm --filter @cic/api exec wrangler d1 time-travel info DB --env production",
+    "        run: pnpm --filter @cic/api exec wrangler --config wrangler.jsonc d1 time-travel info DB --env production",
     "        env:",
     ...CREDENTIALS,
     `${WRANGLER} d1 migrations apply DB --env production --remote`,

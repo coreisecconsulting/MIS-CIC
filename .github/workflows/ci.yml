@@ -85,11 +85,12 @@ jobs:
       - run: node scripts/check-target.mjs development
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter @cic/api exec wrangler d1 migrations apply DB --env development --remote
+      # --config: tanpa ini Wrangler mendahulukan wrangler.json di folder mana pun di atasnya.
+      - run: pnpm --filter @cic/api exec wrangler --config wrangler.jsonc d1 migrations apply DB --env development --remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: pnpm --filter @cic/api exec wrangler deploy --env development --var "APP_VERSION:${GITHUB_SHA::7}"
+      - run: pnpm --filter @cic/api exec wrangler --config wrangler.jsonc deploy --env development --var "APP_VERSION:${GITHUB_SHA::7}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
