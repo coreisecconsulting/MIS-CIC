@@ -2,16 +2,12 @@ import { z } from "zod";
 import { listQuerySchema, pageSchema } from "./list";
 import { optionSetSchema } from "./master-data";
 import { phoneE164Schema } from "./phone";
+import { HIDDEN, HIDDEN_IN_PARAGRAPH, HIDDEN_MESSAGE } from "./text";
 
 const qualificationSchema = z.enum(["qualified", "not_qualified", "needs_data"]);
 const clientStatusSchema = z.enum(["prospect", "client", "active", "completed", "lost"]);
 const optionId = z.string().min(1).max(100).nullable();
 const count = z.number().int("Isi bilangan bulat.").min(0).max(100_000).nullable();
-/** Karakter kendali dan karakter tak terlihat, termasuk pembalik arah tulisan. */
-const HIDDEN = /[\p{Cc}\p{Cf}]/u;
-/** Sama, tetapi baris baru dan tab boleh. */
-const HIDDEN_IN_PARAGRAPH = /[^\P{Cc}\n\r\t]/u;
-const HIDDEN_MESSAGE = "Ada karakter yang tidak terlihat. Ketik ulang isiannya.";
 const optionalText = (max: number, hidden: RegExp) =>
   z
     .string()

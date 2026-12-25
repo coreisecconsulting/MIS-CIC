@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Actor } from "../../../kernel/actor";
 import { BusinessRuleError, ForbiddenError } from "../../../kernel/app-error";
-import { assertMove, findMove } from "./stage-moves";
+import { allowedMoves, assertMove, findMove } from "./stage-moves";
 import { STAGES, type StageKey, stageNumber, statusOf } from "./stages";
 
 const keys = STAGES.map(({ key }) => key);
@@ -151,4 +151,26 @@ it("status klien mengikuti tahapnya", () => {
     "completed",
     "lost",
   ]);
+});
+
+describe("tujuan yang ditawarkan", () => {
+  it.each(keys)("dari %s: persis yang diterima assertMove, dengan dan tanpa Akad", (from) => {
+    for (const who of [OPERATIONS, MARKETING, READER, actor("clients.read", "clients.crm.manage")])
+      for (const hasAgreement of [true, false]) {
+        const accepted = keys.filter((to) => {
+          try {
+            const { needsReason } = findMove(from, to) ?? { needsReason: false };
+            assertMove(at(from, hasAgreement), to, needsReason ? "Alasan contoh" : null, who);
+            return true;
+          } catch {
+            return false;
+          }
+        });
+        expect(allowedMoves(at(from, hasAgreement), who).map(({ key }) => key)).toEqual(accepted);
+      }
+  });
+
+  it("klien terarsip tidak punya tujuan", () => {
+    expect(allowedMoves({ ...at("lead_in"), archivedAt: 1 }, OPERATIONS)).toEqual([]);
+  });
 });

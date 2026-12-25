@@ -1,8 +1,8 @@
 import type { MoveOption, Option, Page } from "@cic/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { StatusBadge } from "@/components/atoms/Badge";
 import { Button } from "@/components/atoms/Button";
+import { OrderButtons } from "@/components/molecules/OrderButtons";
 import { type Column, DataTable } from "@/components/organisms/DataTable";
 
 type Props = {
@@ -35,30 +35,15 @@ export function OptionTable(props: Props) {
         const position = (meta.page - 1) * meta.pageSize + index + 1;
         const disabled = props.moveDisabled || query.isPlaceholderData || query.isFetching;
         return (
-          <span className="inline-flex gap-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="min-w-11 desktop:min-w-8"
-              aria-label={`Naikkan ${option.label}`}
-              title="Naikkan"
-              disabled={disabled || position === 1}
-              onClick={() => props.onMove(option, "up", data[index - 1])}
-            >
-              <ArrowUp aria-hidden="true" className="size-4" />
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="min-w-11 desktop:min-w-8"
-              aria-label={`Turunkan ${option.label}`}
-              title="Turunkan"
-              disabled={disabled || position >= meta.total}
-              onClick={() => props.onMove(option, "down", data[index + 1])}
-            >
-              <ArrowDown aria-hidden="true" className="size-4" />
-            </Button>
-          </span>
+          <OrderButtons
+            label={option.label}
+            isFirst={position === 1}
+            isLast={position >= meta.total}
+            disabled={disabled}
+            onMove={(direction) =>
+              props.onMove(option, direction, data[direction === "up" ? index - 1 : index + 1])
+            }
+          />
         );
       },
     },

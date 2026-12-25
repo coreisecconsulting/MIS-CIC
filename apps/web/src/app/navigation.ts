@@ -6,6 +6,7 @@ import {
   House,
   ListChecks,
   type LucideIcon,
+  Milestone,
   UserRound,
   Users,
   UsersRound,
@@ -45,6 +46,13 @@ export const navigation: NavigationItem[] = [
     label: "Kategori",
     icon: ListChecks,
     permission: "master-data.manage",
+  },
+  {
+    to: "/app/tahap-klien",
+    label: "Tahap Klien",
+    icon: Milestone,
+    permission: "crm-stages.manage",
+    scope: "all",
   },
   {
     to: "/app/riwayat-aktivitas",

@@ -10,6 +10,7 @@ import { routes } from "@/app/routes";
 // app/account-navigation.test.tsx perlu menahannya di tengah pemuatan.
 await Promise.all([
   import("@/features/clients/ClientsPage"),
+  import("@/features/crm-settings/CrmSettingsPage"),
   import("@/features/consultants/ConsultantsPage"),
   import("@/features/consultants/own-profile/OwnProfilePage"),
   import("@/features/devices/DevicesPage"),

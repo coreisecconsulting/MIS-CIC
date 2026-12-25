@@ -23,6 +23,10 @@ export const actionLabels: Record<AuditAction, string> = {
   "client.updated": "Data klien diubah",
   "client.archived": "Klien diarsipkan",
   "client.restored": "Klien dipulihkan",
+  "client.stage-changed": "Tahap klien dipindahkan",
+  "crm-stage.updated": "Pengaturan tahap klien diubah",
+  "crm-column.updated": "Kolom papan CRM diubah",
+  "crm-column.reordered": "Urutan kolom papan CRM diubah",
 };
 
 const targetLabels: Record<string, string> = {
@@ -30,6 +34,8 @@ const targetLabels: Record<string, string> = {
   "master-option": "Pilihan",
   consultant: "Konsultan",
   client: "Klien",
+  "crm-stage": "Tahap klien",
+  "crm-column": "Kolom papan CRM",
   "consultant-export": "Ekspor konsultan",
   "consultant-import": "Impor konsultan",
 };

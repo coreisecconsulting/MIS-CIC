@@ -1,8 +1,8 @@
 # P4-07 Pindah Tahap: Rencana Pengerjaan
 
-**Status:** proposed, **belum dikerjakan** · **Tanggal:** 25 Desember 2026
+**Status:** dikerjakan, menunggu tinjauan · **Tanggal:** 25 Desember 2026
 
-Merinci P4-07 di [PHASE_4_PLAN](PHASE_4_PLAN.md). Aturan perpindahan, izin, dan arti setiap tahap sudah diputuskan di bagian 2A dan 2B, dan sudah ada di kode serta database sejak P4-03. Tugas ini memakainya, bukan membuat aturan baru. Dimulai sesudah P4-06 digabung dan pemilik proyek memberi aba-aba.
+Merinci P4-07 di [PHASE_4_PLAN](PHASE_4_PLAN.md). Aturan perpindahan, izin, dan arti setiap tahap sudah diputuskan di bagian 2A dan 2B, dan sudah ada di kode serta database sejak P4-03. Tugas ini memakainya, bukan membuat aturan baru. Pemilik proyek memberi aba-aba mulai pada 25 Desember 2026.
 
 ## 1. Hasil untuk pengguna
 
@@ -32,12 +32,13 @@ Menulis alasan juga butuh `clients.notes.manage`. Semuanya sudah diperiksa `asse
 |---|---|---|
 | `POST /clients/{id}/stage` | `clients.read` dan izin perpindahannya | `version`, `to`, dan `reason` bila wajib. Menjawab `{ version }` |
 | `GET /clients/{id}/stages` | `clients.read` | Riwayat, terbaru lebih dulu, paling banyak 100, dan `moves`: tujuan yang boleh bagi pengguna itu beserta `needsReason` |
-| `GET /crm/stages` | `crm-stages.manage` | Semua tahap dan kolom papan |
-| `PATCH /crm/stages/{key}`, `PATCH /crm/columns/{key}` | `crm-stages.manage` | `version`, nama, dan letak atau urutan |
+| `GET /crm/settings` | `crm-stages.manage` | Semua tahap dan kolom papan |
+| `PATCH /crm/stages/{key}`, `PATCH /crm/columns/{key}` | `crm-stages.manage` | `version`, nama, dan untuk tahap: kolomnya |
+| `PUT /crm/column-order` | `crm-stages.manage` | Semua kolom beserta versinya, dalam urutan baru |
 
-- Daftar tujuan dihitung server dari `findMove`. Layar tidak menyalin aturannya, supaya keduanya tidak bisa berbeda.
+- Daftar tujuan dihitung server dari `findMove`. Layar tidak menyalin aturannya, supaya keduanya tidak bisa berbeda. Yang butuh alasan tidak ditawarkan kepada yang tidak boleh menulis catatan.
 - `to` memakai kunci tahap, bukan ID atau nama. Tahap asal selalu dibaca server; permintaan yang mencoba mengisinya ditolak 400.
-- Urutan pemeriksaan: bentuk isian, klien ada (404), versi (409), lalu aturan perpindahan (403 bila izinnya kurang, 422 bila aturannya tidak membolehkan).
+- Urutan pemeriksaan: bentuk isian, izin memindahkan sama sekali (403), klien ada (404), versi (409), lalu aturan perpindahan (403 bila izinnya kurang, 422 bila aturannya tidak membolehkan).
 
 ## 5. Penyimpanan
 
@@ -62,14 +63,12 @@ Mengganti nama tahap tidak mengubah riwayat, karena riwayat menyimpan ID tahap. 
 
 ## 7. Langkah pengerjaan
 
-Diusulkan **dua Pull Request**, supaya masing-masing bisa ditinjau sendiri:
+Semula diusulkan dua Pull Request. Keduanya akhirnya dikerjakan dalam **satu**, di branch `feature/client-stage`, karena mengubah berkas yang sama:
 
-| # | Bagian | Branch |
-|---|---|---|
-| 1 | Pindah tahap dan riwayat: use case, penyimpanan, route, layar, dan test | `feature/client-stage` |
-| 2 | Pengaturan nama tahap dan kolom papan | `feature/crm-stage-settings` |
-
-Bagian 2 dibutuhkan P4-08, bukan bagian 1, jadi bisa menyusul.
+| # | Bagian |
+|---|---|
+| 1 | Pindah tahap dan riwayat: use case, penyimpanan, route, layar, dan test |
+| 2 | Pengaturan nama tahap dan kolom papan |
 
 ## 8. Test yang wajib ada
 
