@@ -49,22 +49,42 @@ Bila satu saja belum terpenuhi, berhenti.
 
 ## 3. Token Cloudflare dengan izin sesedikit mungkin
 
-Token production **tersendiri**, bukan salinan token development, dan disimpan hanya di GitHub Environment `production`.
+Token production **tersendiri**, bukan salinan token development, dan disimpan hanya di GitHub Environment `production`. Buat di **Manage Account → Account API Tokens**.
 
-| Izin | Cakupan | Untuk |
+| Tingkat | Izin di dashboard (nama di API) | Cakupan | Untuk |
+|---|---|---|---|
+| Akun | **Workers Scripts · Edit** (*Workers Scripts Write*) | Akun ini saja | Membuat dan memperbarui Worker beserta berkas halamannya |
+| Akun | **D1 · Edit** (*D1 Write*) | Akun ini saja | Titik pemulihan dan migration |
+| Zona | **Workers Routes · Edit** (*Workers Routes Write*) | Zona `coreisecconsulting.my.id` saja | Memasang alamat |
+
+Tiga izin ini berlaku untuk rilis pertama dan berikutnya. **Jangan menambah** izin Admin, DNS, Billing, KV, R2, atau zona lain. Beri masa berlaku, dan catat tanggalnya di pengelola kata sandi.
+
+**Tiga hal yang berbeda:**
+
+- **Peran anggota akun** (misalnya *Administrator*) mengatur orang di dashboard. GitHub tidak memakainya, dan tidak ada peran anggota yang perlu dinaikkan untuk rilis.
+- **Izin token tingkat akun** mengatur Worker dan D1.
+- **Izin token tingkat zona** mengatur alamat di satu domain.
+
+**Mengapa Workers Scripts · Edit dipakai untuk membuat Worker.** Wrangler 4.173.1 memanggil alamat API ini untuk Worker yang belum ada. Referensi API Cloudflare menyebut izin yang diterima, **salah satu saja**:
+
+| Langkah | Alamat API | Izin yang diterima |
 |---|---|---|
-| D1 · Edit | Akun ini saja | Titik pemulihan dan migration |
-| Zone · Workers Routes · Edit | Zona `coreisecconsulting.my.id` saja | Memasang alamat |
-| Workers, rilis pertama: peran **Admin** untuk produk Workers | Akun ini saja | **Membuat** Worker baru |
-| Workers, sesudah Worker ada: peran **Editor** | Bila tersedia, hanya `core-isec-dashboard-prod` | Memperbarui Worker |
+| Berkas halaman | [`POST …/workers/scripts/{nama}/assets-upload-session`](https://developers.cloudflare.com/api/workers/assets/upload/methods/create-session/) | *Workers Scripts Write* atau *Workers Admin* |
+| Membuat Worker | [`PUT …/workers/scripts/{nama}`](https://developers.cloudflare.com/api/workers/legacy/scripts/methods/update/) | *Workers Scripts Write*, *Workers Admin*, atau *Workers Editor* |
+| Memasang alamat | `PUT …/workers/scripts/{nama}/domains/records` | Tidak terdokumentasi. Halaman peran meminta *Workers Routes Write* untuk zonanya |
 
-- Menurut Cloudflare, membuat Worker baru butuh **Admin** tingkat produk, sedangkan **Editor** (padanan izin lama *Workers Scripts · Edit*) hanya untuk Worker yang sudah ada *(Dokumentasi)*. Token development berhasil membuat Worker, tetapi token itu berizin lebih luas, jadi tidak membuktikan bahwa *Workers Scripts · Edit* saja cukup.
-- **Persempit token sesudah rilis pertama selesai.** Izin membuat Worker tidak dibutuhkan lagi. Buat token baru, ganti secret di GitHub, pastikan rilis berikutnya berhasil, baru cabut token lama.
-- Beri masa berlaku, dan catat tanggalnya di pengelola kata sandi. Jangan menambah izin DNS, Billing, atau zona lain.
-- Izin D1 berlaku untuk semua database di akun. Halaman Cloudflare yang kami baca tidak menyebut pembatasan per database, jadi pengaman terhadap database yang salah tetap pemeriksaan di bagian 1.
-- Nama izin di dashboard bisa sedikit berbeda. Bila pilihan perannya tidak ada, berhenti dan tanyakan; jangan memilih "All" supaya cepat.
+**Yang belum pasti.** Halaman [peran Workers](https://developers.cloudflare.com/workers/authorization/workers/) menyebut pembuatan Worker butuh peran baru *Admin* tingkat produk Workers, dan memadankan *Workers Scripts Edit* dengan *Editor*, yang tidak bisa membuat Worker. Halaman yang sama menyebut izin lama tetap berfungsi. Kedua sumber resmi itu tidak sejalan, dan kita belum pernah membuat Worker dengan token sesempit ini: token development berizin lebih luas.
 
-Sumber: [peran dan izin Workers](https://developers.cloudflare.com/workers/authorization/workers/), [daftar izin token](https://developers.cloudflare.com/fundamentals/api/reference/permissions/).
+**Bila langkah pemasangan ditolak karena izin** saat membuat Worker:
+
+1. Simpan pesan errornya. Database sudah lengkap dan tidak perlu disentuh.
+2. Pastikan dulu ketiga izin, akun, dan zonanya benar.
+3. Baru sesudah itu, dengan persetujuan 🟩, buat token sementara dengan *Workers Admin* **tingkat produk Workers** sebagai pengganti *Workers Scripts · Edit*. Itu bukan *Administrator* akun, tetapi tetap bisa mengubah dan menghapus **semua** Worker di akun, termasuk development. Beri masa berlaku satu hari.
+4. Mulai run baru, lalu kembali ke tiga izin di atas dan cabut token sementaranya.
+
+**Batas yang tersisa.** *Workers Scripts · Edit* dan *D1 · Edit* mencakup semua Worker dan database di akun, termasuk development dan `mis-cic`. Pengaman terhadap tujuan yang salah adalah pemeriksaan di bagian 1. Sesudah Worker ada, peran *Editor* khusus satu Worker lebih sempit, tetapi referensi API tidak mencantumkannya untuk unggah berkas halaman; jangan dipakai di production sebelum terbukti di development.
+
+Sumber lain: [daftar izin token](https://developers.cloudflare.com/fundamentals/api/reference/permissions/). Diperiksa 26 Desember 2026.
 
 ## 4. Memasang
 
@@ -171,7 +191,7 @@ Uji hak akses lengkap dilakukan di development, bukan dengan membuat data uji di
 | Catat titik pemulihan | Belum ada yang berubah. Langkah ini **belum pernah dijalankan** di Cloudflare | 🟦 Periksa izin D1 dan ID akun di token. Jangan melewati langkah ini |
 | Migration, karena izin | Belum ada yang berubah | 🟦 Lengkapi izin D1, lalu run baru |
 | Migration, karena isi SQL | File yang gagal dibatalkan; file sebelumnya terpasang; aplikasi tidak dipasang *(terbukti di lokal saja)* | 🟨 Perbaiki dengan migration **baru**. Jangan mengubah file lama atau memulihkan database |
-| Pasang Worker, karena izin | Database lengkap; belum ada aplikasi | 🟦 Periksa izin membuat Worker (bagian 3), lalu run baru. Migration yang sudah berhasil dilewati |
+| Pasang Worker, karena izin | Database lengkap; belum ada aplikasi | 🟦 Ikuti "Bila langkah pemasangan ditolak" di bagian 3, lalu run baru. Migration yang sudah berhasil dilewati |
 | Pasang alamat | Database dan Worker mungkin sudah ada tanpa alamat | 🟦 Periksa syarat 4, 5, dan izin zona, lalu run baru |
 | Smoke test: `fetch failed` di semua | Aplikasi terpasang; alamat belum siap | Bagian 5. **Tidak perlu run baru** |
 | Smoke test: sebagian gagal, atau lingkungannya salah | Aplikasi terpasang dan **tetap tampil ke publik** | 🟨 Cari penyebabnya. Bila berbahaya, tutup aplikasinya (bagian 10) |
