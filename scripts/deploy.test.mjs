@@ -1,14 +1,18 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: baris workflow GitHub ditulis apa adanya.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CONFIRMATION, releaseProblems } from "./check-release.mjs";
+import { CONFIRMATION, readRelease, releaseProblems } from "./check-release.mjs";
 import {
   isolationProblems,
   LEGACY_DATABASE,
+  otherConfigs,
   parseConfig,
   targetProblems,
 } from "./deploy-config.mjs";
 
+const FILES = ["wrangler.jsonc", "package.json"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const current = () => parseConfig(read("apps/api/wrangler.jsonc"));
 const DEVELOPMENT_ID = "66666666-7777-4888-8999-aaaaaaaaaaaa";
@@ -29,19 +33,22 @@ const changed = (change) => {
 test("wrangler.jsonc: development, production, dan lokal terpisah", () => {
   assert.deepEqual(isolationProblems(current()), []);
   assert.ok(!JSON.stringify(current()).includes(LEGACY_DATABASE));
+  assert.deepEqual(otherConfigs(readdirSync(new URL("../apps/api/", import.meta.url))), []);
 });
 
 test("tujuan: diterima bila lengkap, ditolak bila ID-nya kosong, salah bentuk, atau tidak dikenal", () => {
   for (const name of ["development", "production"]) {
-    assert.deepEqual(targetProblems(complete(), name), []);
+    assert.deepEqual(targetProblems(complete(), name, FILES), []);
     for (const id of [undefined, "", "local", "BELUM_DIISI_DEVELOPMENT", `${PRODUCTION_ID} `]) {
       const config = complete();
       config.env[name].d1_databases[0].database_id = id;
-      assert.notDeepEqual(targetProblems(config, name), [], `${name}: ${id}`);
+      assert.notDeepEqual(targetProblems(config, name, FILES), [], `${name}: ${id}`);
     }
   }
   for (const name of ["", "local", "constructor"])
-    assert.notDeepEqual(targetProblems(complete(), name), []);
+    assert.notDeepEqual(targetProblems(complete(), name, FILES), []);
+  for (const file of ["wrangler.json", "apps/api/wrangler.toml"])
+    assert.notDeepEqual(targetProblems(complete(), "development", [file]), []);
 });
 
 const mixups = {
@@ -87,6 +94,24 @@ const mixups = {
   "lingkungan hilang": (env) => {
     delete env.production;
   },
+  "sambungan ke Worker lain": (env) => {
+    env.development.services = [{ binding: "PROD", service: env.production.name }];
+  },
+  "penyimpanan bersama": (env) => {
+    env.development.kv_namespaces = env.production.kv_namespaces = [{ binding: "KV", id: "x" }];
+  },
+  "folder migration lain": (env) => {
+    env.production.d1_databases[0].migrations_dir = "../../database/lain";
+  },
+  "database pratinjau": (env) => {
+    env.development.d1_databases[0].preview_database_id = LEGACY_DATABASE;
+  },
+  "jadwal yang diwarisi": (_, config) => {
+    config.triggers = { crons: ["* * * * *"] };
+  },
+  "akun yang diwarisi": (_, config) => {
+    config.account_id = "contoh";
+  },
   "bawaan menunjuk database sungguhan": (_, config) => {
     config.d1_databases[0].database_id = PRODUCTION_ID;
   },
@@ -103,6 +128,7 @@ const release = (change = {}) => ({
   hasPassedCi: true,
   hasReviewers: true,
   config: complete(),
+  files: FILES,
   ...change,
 });
 
@@ -121,6 +147,7 @@ const refusals = {
   "CI belum lulus": { hasPassedCi: false },
   "tanpa persetujuan": { hasReviewers: false },
   "konfigurasi tidak terbaca": { config: null },
+  "berkas konfigurasi kedua": { files: ["apps/api/wrangler.json"] },
   "ID production belum diisi": {
     config: changed((env) => {
       env.production.d1_databases[0].database_id = "BELUM_DIISI_PRODUCTION";
@@ -131,58 +158,240 @@ const refusals = {
 for (const [name, change] of Object.entries(refusals))
   test(`rilis ditolak: ${name}`, () => assert.notDeepEqual(releaseProblems(release(change)), []));
 
-const ci = read(".github/workflows/ci.yml");
-const production = read(".github/workflows/deploy-production.yml");
-/** Potongan satu langkah, dimulai dari `      - `. */
-const steps = (workflow) => workflow.split(/\n(?= {6}- )/).slice(1);
+/** Git dan GitHub palsu. `answers` mengganti jawaban untuk perintah yang memuat kuncinya. */
+const SHA = "b".repeat(40);
+const readWith = (answers = {}, env = {}) => {
+  const calls = [];
+  const replies = {
+    "git show": JSON.stringify(complete()),
+    "git merge-base": "",
+    "git ls-tree": "apps/api/package.json\napps/api/wrangler.jsonc\n",
+    "/runs?": "success\n",
+    "environments/production": "1\n",
+    ...answers,
+  };
+  const run = (command, args) => {
+    const line = [command, ...args].join(" ");
+    calls.push(line);
+    const key = Object.keys(replies).find((part) => line.includes(part));
+    return key ? replies[key] : null;
+  };
+  const inputs = {
+    COMMIT: SHA,
+    CONFIRMATION,
+    GITHUB_REF: "refs/heads/main",
+    GITHUB_REPOSITORY: "contoh/repo",
+    GATE: "true",
+    ...env,
+  };
+  return { problems: releaseProblems(readRelease(inputs, run)), calls };
+};
 
-test("workflow production hanya bisa dijalankan dengan tangan dan lewat persetujuan", () => {
-  const triggers = production.slice(
-    production.indexOf("\non:"),
-    production.indexOf("\npermissions:"),
-  );
-  assert.match(triggers, /workflow_dispatch:/);
-  assert.doesNotMatch(
-    triggers,
-    /\b(push|pull_request|schedule|workflow_run|workflow_call|release):/,
-  );
-  assert.match(production, /needs: verify/);
-  assert.match(production, /environment: production\n/);
-  assert.equal(
-    production.match(/vars\.DEPLOY_PRODUCTION == 'true' && github\.ref == 'refs\/heads\/main'/g)
-      ?.length,
-    2,
-  );
-  assert.doesNotMatch(production, /--env development|DEVELOPMENT_URL/);
-  // Titik pemulihan dicatat sebelum migration, dan migration sebelum aplikasi.
-  const order = ["time-travel info", "migrations apply", "wrangler deploy", "pnpm smoke"];
-  const positions = order.map((text) => production.indexOf(text));
-  assert.ok(
-    positions.every((at, index) => at > (positions[index - 1] ?? 0)),
-    String(positions),
-  );
+test("syarat rilis dibaca dari commit yang diminta, main, CI main, dan Environment production", () => {
+  const { problems, calls } = readWith();
+  assert.deepEqual(problems, []);
+  assert.deepEqual(calls.sort(), [
+    `gh api repos/contoh/repo/actions/workflows/ci.yml/runs?head_sha=${SHA}&branch=main&event=push&per_page=1 --jq .workflow_runs[0].conclusion`,
+    'gh api repos/contoh/repo/environments/production --jq [.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length',
+    `git ls-tree --name-only ${SHA} apps/api/`,
+    `git merge-base --is-ancestor ${SHA} origin/main`,
+    `git show ${SHA}:apps/api/wrangler.jsonc`,
+  ]);
 });
 
-test("CI hanya memasang development, dan hanya dari branch development", () => {
-  assert.doesNotMatch(ci, /--env production|environment: production|PRODUCTION/);
-  assert.match(
-    ci,
-    /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/development' && vars\.DEPLOY_DEVELOPMENT == 'true'/,
-  );
-  assert.match(ci, /environment: development\n/);
-  assert.match(ci, /needs: \[static, test\]/);
-  // Tujuannya diperiksa sebelum database disentuh.
-  const checked = ci.indexOf("run: node scripts/check-target.mjs development\n");
-  assert.ok(checked > 0 && checked < ci.indexOf("secrets."));
-  assert.match(ci, /pnpm smoke "\$APP_URL" development/);
+const unreadable = {
+  "commit di luar main": { "git merge-base": null },
+  "CI gagal": { "/runs?": "failure\n" },
+  "CI tidak pernah berjalan": { "/runs?": "null\n" },
+  "GitHub tidak menjawab soal CI": { "/runs?": null },
+  "tanpa peninjau": { "environments/production": "0\n" },
+  "Environment tidak ada": { "environments/production": null },
+  "jawaban bukan angka": { "environments/production": "null\n" },
+  "konfigurasi tidak ada": { "git show": null },
+  "wrangler.json di commit itu": { "git ls-tree": "apps/api/wrangler.json\n" },
+};
+for (const [name, answers] of Object.entries(unreadable))
+  test(`rilis ditolak saat dibaca: ${name}`, () =>
+    assert.notDeepEqual(readWith(answers).problems, []));
+
+test("kedua skrip pemeriksa keluar dengan kode gagal saat menolak", () => {
+  // Tanpa PATH, jadi git dan gh tidak pernah dipanggil.
+  const run = (script, ...args) =>
+    spawnSync(process.execPath, [`scripts/${script}`, ...args], {
+      cwd: new URL("..", import.meta.url),
+      env: {},
+    }).status;
+  assert.equal(run("check-release.mjs"), 1);
+  assert.equal(run("check-target.mjs"), 1);
+  for (const name of ["development", "production"])
+    assert.equal(
+      run("check-target.mjs", name),
+      targetProblems(current(), name, FILES).length > 0 ? 1 : 0,
+    );
 });
 
-test("kredensial Cloudflare hanya sampai ke langkah Wrangler, dan isian tidak masuk ke shell", () => {
-  for (const workflow of [ci, production]) {
-    for (const step of steps(workflow))
-      if (step.includes("secrets.")) assert.match(step, /exec wrangler /);
-    assert.doesNotMatch(workflow.split("\njobs:")[0], /secrets\./);
-    for (const [, command] of workflow.matchAll(/run: (.*)/g))
-      assert.doesNotMatch(command, /\$\{\{/, command);
+const WORKFLOWS = new URL("../.github/workflows/", import.meta.url);
+/** Isi tanpa komentar dan baris kosong. */
+const lines = (text) =>
+  text.split("\n").filter((line) => line.trim() !== "" && !line.trim().startsWith("#"));
+/** Bagian sebelum `jobs:`, lalu setiap job dengan namanya. */
+function parts(file) {
+  const all = lines(readFileSync(new URL(file, WORKFLOWS), "utf8"));
+  const start = all.indexOf("jobs:");
+  const jobs = {};
+  let name = "";
+  for (const line of all.slice(start + 1)) {
+    const heading = line.match(/^ {2}([\w-]+):$/);
+    if (heading) {
+      name = heading[1];
+      jobs[name] = [];
+    } else jobs[name].push(line);
   }
+  return { head: all.slice(0, start), jobs };
+}
+const ci = parts("ci.yml");
+const production = parts("deploy-production.yml");
+
+// Job yang memegang kredensial dibandingkan baris demi baris. Mengubahnya berarti mengubah daftar di
+// bawah dengan sengaja, dalam Pull Request yang sama.
+const CREDENTIALS = [
+  "          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}",
+  "          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+];
+const CHECK_RELEASE = [
+  "      - uses: actions/checkout@v7",
+  "        with:",
+  "          fetch-depth: 0",
+  "      - run: node scripts/check-release.mjs",
+  "        env:",
+  "          COMMIT: ${{ inputs.commit }}",
+  "          CONFIRMATION: ${{ inputs.confirmation }}",
+  "          GATE: ${{ vars.DEPLOY_PRODUCTION }}",
+  "          GH_TOKEN: ${{ github.token }}",
+];
+const PRODUCTION_GATE =
+  "    if: vars.DEPLOY_PRODUCTION == 'true' && github.ref == 'refs/heads/main'";
+const READ_ONLY = ["    permissions:", "      contents: read", "      actions: read"];
+const SETUP = [
+  "      - uses: pnpm/action-setup@v6",
+  "      - uses: actions/setup-node@v7",
+  "        with:",
+  "          node-version-file: .node-version",
+];
+const WRANGLER = "      - run: pnpm --filter @cic/api exec wrangler";
+
+test("hanya ada dua workflow, dengan pemicu, izin, dan job yang dikenal", () => {
+  assert.deepEqual(readdirSync(WORKFLOWS).sort(), ["ci.yml", "deploy-production.yml"]);
+  assert.deepEqual(ci.head, [
+    "name: CI",
+    "on:",
+    "  pull_request:",
+    "  push:",
+    "    branches: [development, main]",
+    "permissions:",
+    "  contents: read",
+    "concurrency:",
+    "  group: ci-${{ github.workflow }}-${{ github.ref }}",
+    "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+  ]);
+  assert.deepEqual(Object.keys(ci.jobs), ["rules", "static", "test", "deploy-development"]);
+  assert.deepEqual(production.head, [
+    "name: Rilis production",
+    "on:",
+    "  workflow_dispatch:",
+    "    inputs:",
+    "      commit:",
+    "        description: Commit di main yang dirilis (40 karakter)",
+    "        required: true",
+    "        type: string",
+    "      confirmation:",
+    "        description: Ketik alamat production untuk memastikan",
+    "        required: true",
+    "        type: string",
+    "permissions:",
+    "  contents: read",
+    "concurrency:",
+    "  group: deploy-production",
+    "  cancel-in-progress: false",
+  ]);
+  assert.deepEqual(Object.keys(production.jobs), ["verify", "deploy"]);
+});
+
+test("pemeriksaan biasa tidak menyentuh kredensial, Cloudflare, atau perintah yang ditoleransi gagal", () => {
+  for (const name of ["rules", "static", "test"])
+    assert.doesNotMatch(
+      ci.jobs[name].join("\n"),
+      /secrets|wrangler|--remote|environment:|permissions:|continue-on-error|^ {6,}(- )?if:|\|\|/m,
+      name,
+    );
+});
+
+test("pemasangan development: sakelar, pemeriksaan tujuan, migration, lalu aplikasi", () => {
+  assert.deepEqual(ci.jobs["deploy-development"], [
+    "    name: Deploy ke development",
+    "    needs: [static, test]",
+    "    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.DEPLOY_STAGING == 'true'",
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 10",
+    "    environment: development",
+    "    concurrency: deploy-development",
+    "    steps:",
+    "      - uses: actions/checkout@v7",
+    ...SETUP,
+    "      - run: node scripts/check-target.mjs development",
+    "      - run: pnpm install --frozen-lockfile",
+    "      - run: pnpm build",
+    `${WRANGLER} d1 migrations apply DB --env development --remote`,
+    "        env:",
+    ...CREDENTIALS,
+    `${WRANGLER} deploy --env development --var "APP_VERSION:\${GITHUB_SHA::7}"`,
+    "        env:",
+    ...CREDENTIALS,
+    '      - run: pnpm smoke "$APP_URL" development',
+    "        env:",
+    "          APP_URL: ${{ vars.DEVELOPMENT_URL }}",
+  ]);
+});
+
+test("rilis production: diperiksa, disetujui, diperiksa lagi, titik pemulihan, migration, aplikasi", () => {
+  assert.deepEqual(production.jobs.verify, [
+    "    name: Periksa syarat rilis",
+    PRODUCTION_GATE,
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 5",
+    ...READ_ONLY,
+    "    steps:",
+    ...CHECK_RELEASE,
+  ]);
+  assert.deepEqual(production.jobs.deploy, [
+    "    name: Rilis ke production",
+    "    needs: verify",
+    PRODUCTION_GATE,
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    environment: production",
+    ...READ_ONLY,
+    "    steps:",
+    ...CHECK_RELEASE,
+    "      - uses: actions/checkout@v7",
+    "        with:",
+    "          ref: ${{ inputs.commit }}",
+    ...SETUP,
+    "      - run: pnpm install --frozen-lockfile",
+    "      - run: pnpm build",
+    "      - name: Catat titik pemulihan D1",
+    "        run: pnpm --filter @cic/api exec wrangler d1 time-travel info DB --env production",
+    "        env:",
+    ...CREDENTIALS,
+    `${WRANGLER} d1 migrations apply DB --env production --remote`,
+    "        env:",
+    ...CREDENTIALS,
+    `${WRANGLER} deploy --env production --var "APP_VERSION:\${COMMIT::7}"`,
+    "        env:",
+    "          COMMIT: ${{ inputs.commit }}",
+    ...CREDENTIALS,
+    '      - run: pnpm smoke "$APP_URL" production',
+    "        env:",
+    "          APP_URL: ${{ vars.PRODUCTION_URL }}",
+  ]);
 });

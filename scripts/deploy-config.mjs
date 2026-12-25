@@ -1,4 +1,5 @@
-// Aturan pemisahan lingkungan di apps/api/wrangler.jsonc. Dipakai test dan rilis production.
+// Aturan pemisahan lingkungan di apps/api/wrangler.jsonc. Dipakai test, CI, dan rilis production.
+import { isDeepStrictEqual } from "node:util";
 
 /** Yang harus persis sama di setiap lingkungan. Mengubahnya berarti memindahkan aplikasi. */
 export const TARGETS = {
@@ -15,6 +16,7 @@ export const TARGETS = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MIGRATIONS = "../../database/migrations";
 
 /** `cic_database`, milik aplikasi lama. Tidak pernah boleh menjadi tujuan migration atau pemasangan. */
 export const LEGACY_DATABASE = "eab4423b-d3a7-4733-9b42-32cec2c36525";
@@ -28,34 +30,60 @@ export const parseConfig = (text) =>
       .join("\n"),
   );
 
-/** Lingkungan yang tertukar, tercampur, atau punya alamat kedua. */
+/**
+ * Seluruh isi yang diizinkan, bukan daftar larangan: penyimpanan bersama, jadwal, atau sambungan ke
+ * Worker lain yang ditambahkan nanti ditolak sampai sengaja dimasukkan ke sini.
+ */
+const expectedEnv = (name, { name: worker, domain, database }) => ({
+  name: worker,
+  routes: [{ pattern: domain, custom_domain: true }],
+  workers_dev: false,
+  preview_urls: false,
+  // Secret diisi di Cloudflare dan tidak pernah ditulis di berkas ini.
+  vars: { APP_ENV: name, APP_VERSION: "dev" },
+  observability: { enabled: true },
+  d1_databases: [{ binding: "DB", database_name: database, migrations_dir: MIGRATIONS }],
+});
+/** Yang ditulis di luar `env` diwarisi kedua lingkungan. */
+const TOP_LEVEL = [
+  "$schema",
+  "assets",
+  "compatibility_date",
+  "d1_databases",
+  "env",
+  "main",
+  "name",
+  "vars",
+];
+
+/** Lingkungan yang tertukar, tercampur, atau berisi sesuatu yang belum dikenal. */
 export function isolationProblems(config) {
   const problems = [];
   const expect = (label, actual, wanted) => {
-    if (JSON.stringify(actual) !== JSON.stringify(wanted))
+    if (!isDeepStrictEqual(actual, wanted))
       problems.push(`${label}: ${JSON.stringify(actual)}, seharusnya ${JSON.stringify(wanted)}.`);
   };
+  expect("Isian bersama", Object.keys(config).sort(), TOP_LEVEL);
   expect("Daftar lingkungan", Object.keys(config.env ?? {}).sort(), Object.keys(TARGETS).sort());
-  expect("APP_ENV bawaan", config.vars?.APP_ENV, "local");
-  expect(
-    "Database bawaan",
-    config.d1_databases?.map((database) => database.database_id),
-    ["local"],
-  );
+  expect("Variabel bawaan", config.vars, { APP_ENV: "local", APP_VERSION: "dev" });
+  expect("Database bawaan", config.d1_databases, [
+    {
+      binding: "DB",
+      database_name: "core-isec-local",
+      database_id: "local",
+      migrations_dir: MIGRATIONS,
+    },
+  ]);
   for (const [name, target] of Object.entries(TARGETS)) {
     const env = config.env?.[name] ?? {};
-    expect(`${name}: Worker`, env.name, target.name);
-    expect(`${name}: alamat`, env.routes, [{ pattern: target.domain, custom_domain: true }]);
-    expect(`${name}: workers.dev`, env.workers_dev, false);
-    expect(`${name}: alamat pratinjau`, env.preview_urls, false);
-    expect(`${name}: APP_ENV`, env.vars?.APP_ENV, name);
-    expect(
-      `${name}: database`,
-      env.d1_databases?.map((database) => [database.binding, database.database_name]),
-      [["DB", target.database]],
-    );
-    // Hanya dua nilai biasa. Secret diisi di Cloudflare dan tidak pernah ditulis di berkas ini.
-    expect(`${name}: vars`, Object.keys(env.vars ?? {}).sort(), ["APP_ENV", "APP_VERSION"]);
+    const wanted = expectedEnv(name, target);
+    // ID-nya diperiksa tersendiri, karena boleh belum diisi.
+    const actual = {
+      ...env,
+      d1_databases: env.d1_databases?.map(({ database_id: _, ...database }) => database),
+    };
+    for (const key of new Set([...Object.keys(wanted), ...Object.keys(actual)]))
+      expect(`${name}: ${key}`, actual[key], wanted[key]);
   }
   const ids = databaseIds(config);
   if (ids.development === ids.production)
@@ -77,8 +105,15 @@ export const missingDatabase = (config, name) =>
     ? []
     : [`ID database ${name} belum diisi di apps/api/wrangler.jsonc.`];
 
+/** Wrangler mendahulukan `wrangler.json`, jadi berkas kedua membuat pemeriksaan ini sia-sia. */
+export const otherConfigs = (files) =>
+  files
+    .map((file) => file.split("/").at(-1))
+    .filter((file) => /^wrangler\.(json|toml)$/.test(file))
+    .map((file) => `apps/api/${file} tidak boleh ada; hanya wrangler.jsonc.`);
+
 /** Semua yang harus benar sebelum database dan Worker sebuah lingkungan boleh disentuh. */
-export const targetProblems = (config, name) =>
+export const targetProblems = (config, name, files) =>
   Object.hasOwn(TARGETS, name)
-    ? [...isolationProblems(config), ...missingDatabase(config, name)]
+    ? [...isolationProblems(config), ...missingDatabase(config, name), ...otherConfigs(files)]
     : [`Lingkungan ${name} tidak dikenal.`];

@@ -60,25 +60,27 @@ jobs:
       - run: pnpm build
       - run: pnpm test
 
-  # Aktif setelah variabel DEPLOY_DEVELOPMENT diisi "true" di GitHub.
+  # Aktif setelah variabel DEPLOY_STAGING diisi "true" di tingkat repository. Nama lamanya,
+  # DEPLOY_DEVELOPMENT, jangan dipakai lagi: run CI lama yang diulang masih membacanya, dan
+  # konfigurasi di commit lama itu menunjuk database aplikasi lama.
   # Persiapannya ada di docs/04-infrastructure/DEPLOYMENT_STRATEGY.md bagian 7.
   deploy-development:
     name: Deploy ke development
     needs: [static, test]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.DEPLOY_DEVELOPMENT == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.DEPLOY_STAGING == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: development
     concurrency: deploy-development
-    # Kredensial Cloudflare hanya diberikan ke dua langkah yang memakainya, bukan ke seluruh job,
-    # supaya action pihak ketiga, instalasi paket, dan build tidak bisa membacanya.
+    # Kredensial Cloudflare hanya diberikan ke dua langkah yang memakainya, bukan ke seluruh job. Ini
+    # mempersempit, bukan menutup: langkah sebelumnya berjalan di mesin yang sama. Karena itu juga
+    # tidak memakai cache paket.
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: pnpm
       # Berhenti sebelum database disentuh bila tujuannya belum lengkap atau tertukar.
       - run: node scripts/check-target.mjs development
       - run: pnpm install --frozen-lockfile

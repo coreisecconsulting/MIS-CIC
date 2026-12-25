@@ -20,17 +20,17 @@ Semua harus terpenuhi pada hari itu. Bila satu saja belum, berhenti.
 | 4 | **Always Use HTTPS** menyala | **SSL/TLS → Edge Certificates** | 🟦 |
 | 5 | ID database cocok | ID di **D1 → core-isec-dev** sama dengan `env.development` di `apps/api/wrangler.jsonc`, dan **bukan** `eab4423b-…` (itu `cic_database` milik aplikasi lama). `node scripts/check-target.mjs development` menjawab benar | 🟦 🟨 |
 | 6 | Database kosong | **Console**: `SELECT name FROM sqlite_master WHERE type = 'table'` tidak menampilkan `users` atau `d1_migrations` | 🟦 |
-| 7 | GitHub siap | `DEVELOPMENT_URL` persis `https://dev.coreisecconsulting.my.id`; `DEPLOY_DEVELOPMENT` ada di tingkat **repository** | 🟨 |
+| 7 | GitHub siap | `DEVELOPMENT_URL` persis `https://dev.coreisecconsulting.my.id`; `DEPLOY_STAGING` ada di tingkat **repository** | 🟨 |
 | 8 | CI `development` hijau pada commit terbaru | Tab **Actions** | 🟨 |
 | 9 | Aba-aba tertulis untuk hari itu | Pesan pemilik proyek | 🟩 |
 
 ## 2. Memasang
 
 1. 🟨 Siapkan satu Pull Request kecil ke `development` sebagai pemicu. Tunjukkan commit yang akan dipasang.
-2. 🟦 Ubah `DEPLOY_DEVELOPMENT` di tingkat repository menjadi `true`. **Sejak saat ini setiap penggabungan ke `development` memasang aplikasi.**
+2. 🟦 Ubah `DEPLOY_STAGING` di tingkat repository menjadi `true`. **Sejak saat ini setiap penggabungan ke `development` memasang aplikasi.**
 3. 🟩 Gabungkan Pull Request itu.
 4. 🟨 Ikuti job **Deploy ke development**: build, migration, pasang aplikasi, lalu 8 uji otomatis.
-5. 🟦 Kembalikan `DEPLOY_DEVELOPMENT` menjadi `false`, apa pun hasilnya.
+5. 🟦 Kembalikan `DEPLOY_STAGING` menjadi `false`, apa pun hasilnya.
 
 **Yang diterapkan ke database**, berurutan dan masing-masing utuh atau batal:
 
@@ -59,7 +59,9 @@ Semuanya hanya menambah: 19 tabel dan 19 trigger (ditambah tabel catatan migrati
 
 ## 5. Bila gagal
 
-Kembalikan `DEPLOY_DEVELOPMENT` ke `false` dulu.
+Kembalikan `DEPLOY_STAGING` ke `false` dulu.
+
+"Jalankan ulang job" di bawah hanya berlaku untuk run terbaru dari hari pemasangan. **Jangan pernah mengulang run CI yang lebih lama**: konfigurasinya menunjuk database aplikasi lama.
 
 | Yang gagal | Keadaan | Tindakan |
 |---|---|---|

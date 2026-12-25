@@ -37,7 +37,7 @@ Langkah 3 sampai 7 tidak saling menunggu. Akun GitHub yang dipakai Claude bukan 
 - [x] 🟩 **Tinjauan ulang keamanan independen menjawab GO**, dan hasilnya dicatat di GitHub. *Rangkaian temuan dari PR #34, #38, dan #40 ditutup PR #43 dengan [GO](https://github.com/coreisecconsulting/MIS-CIC/pull/43#issuecomment-7996778822) pada 23 Desember 2026.*
 - [x] 🟩 **Ekspor (T6) dan impor (T7) dijawab GO** dan diterima pemilik proyek 24 Desember 2026, untuk rilis development saja: [PR #53](https://github.com/coreisecconsulting/MIS-CIC/pull/53#issuecomment-8006654848), [PR #54](https://github.com/coreisecconsulting/MIS-CIC/pull/54#issuecomment-8006655849). *Selesai sesudah kodenya digabung. Bukan tinjauan eksternal dan bukan persetujuan production.*
 - [x] 🟦 **Integrasi Cloudflare Workers Builds dimatikan** untuk Worker `mis-cic`, supaya GitHub Actions menjadi satu-satunya jalan deploy. *Diputus menurut pemilik akun, 25 Desember 2026.*
-- [x] 🟩 Pemilik proyek menyetujui deploy development secara tertulis. *24 Desember 2026, untuk uji internal dengan data fiktif. `DEPLOY_DEVELOPMENT` tetap `false` sampai ada aba-aba terpisah.*
+- [x] 🟩 Pemilik proyek menyetujui deploy development secara tertulis. *24 Desember 2026, untuk uji internal dengan data fiktif. `DEPLOY_STAGING` tetap `false` sampai ada aba-aba terpisah.*
 - [x] 🟩 Repository memang sengaja **publik**, disetujui pemilik proyek 24 Desember 2026. Siapa pun bisa membaca kode, dokumen, dan catatan celah keamanan yang sudah diperbaiki.
 - [x] 🟩 Development tidak boleh muncul di mesin pencari, diputuskan pemilik proyek 24 Desember 2026. Diatur dengan `noindex` di semua jawaban dan diperiksa uji otomatis sesudah deploy. *Bukan pembatas akses: halaman depannya tetap bisa dibuka siapa pun yang tahu alamatnya.* Perubahannya harus digabung **sebelum** deploy pertama.
 - [ ] 🟦 Punya komputer dan sudah siap dengan akun yang akan dipakai seterusnya. Sebaiknya email lembaga.
@@ -82,7 +82,7 @@ Environment `development` dan kedua secret-nya sudah ada. Yang perlu dibetulkan:
 2. Di **Deployment branches and tags**, pilih **Selected branches and tags → Add deployment branch or tag rule**, ketik `development`, lalu simpan.
 3. Di **Environment variables**, ubah `DEVELOPMENT_URL` menjadi persis `https://dev.coreisecconsulting.my.id`, tanpa garis miring di akhir. Tanpa `https://` uji otomatis selalu gagal.
 4. Masih di Environment itu, hapus variable `DEPLOY_DEVELOPMENT`. Di sana ia tidak berpengaruh dan bisa menyesatkan.
-5. Buka **Settings → Secrets and variables → Actions → tab Variables → New repository variable**. Nama `DEPLOY_DEVELOPMENT`, isi `false`. Ini sakelar deploy yang sebenarnya; biarkan `false` sampai hari pemasangan.
+5. Buka **Settings → Secrets and variables → Actions → tab Variables → New repository variable**. Nama `DEPLOY_STAGING`, isi `false`. Ini sakelar deploy yang sebenarnya; biarkan `false` sampai hari pemasangan. Buat juga `DEPLOY_PRODUCTION`, isi `false`. **Jangan** membuat `DEPLOY_DEVELOPMENT` di tingkat ini: run CI lama yang diulang masih membacanya dan bisa menyentuh database aplikasi lama.
 6. Kembali ke **Settings → Environments**, lalu hapus Environment bernama `CLOUDFLARE_ACCOUNT_ID`. Isinya kosong dan tidak dipakai. Jangan tertukar dengan secret bernama sama di dalam `development`.
    - [ ] Selesai. Claude bisa memeriksa langkah 2 sampai 6 dari GitHub tanpa melihat isi secret.
 
@@ -105,7 +105,7 @@ Domain development `dev.coreisecconsulting.my.id` diatur lewat `wrangler.jsonc` 
 3. Di **SSL/TLS → Edge Certificates**, nyalakan **Always Use HTTPS**. Tanpa ini, orang yang membuka alamat `http://` tidak akan bisa masuk.
    - [ ] Zona aktif, nama `dev` kosong, dan Always Use HTTPS menyala.
 
-Menutup aplikasi dari publik: **Workers & Pages → core-isec-dashboard-dev → Settings → Domains & Routes**, hapus `dev.coreisecconsulting.my.id`. Alamat itu terpasang lagi pada deploy berikutnya, jadi matikan juga `DEPLOY_DEVELOPMENT`.
+Menutup aplikasi dari publik: **Workers & Pages → core-isec-dashboard-dev → Settings → Domains & Routes**, hapus `dev.coreisecconsulting.my.id`. Alamat itu terpasang lagi pada deploy berikutnya, jadi matikan juga `DEPLOY_STAGING`.
 
 ## C dan D. Memasang
 
@@ -119,7 +119,7 @@ Syarat, urutan, dan pemulihannya ada di [STAGING_RUNBOOK](STAGING_RUNBOOK.md), s
 
 ## F. Bila ada masalah
 
-**Hentikan dulu:** 🟦 ubah `DEPLOY_DEVELOPMENT` menjadi `false`. Deploy berikutnya berhenti, sedangkan aplikasi yang sudah terpasang tetap jalan.
+**Hentikan dulu:** 🟦 ubah `DEPLOY_STAGING` menjadi `false`. Deploy berikutnya berhenti, sedangkan aplikasi yang sudah terpasang tetap jalan.
 
 | Gejala | Tindakan |
 |---|---|
@@ -167,10 +167,10 @@ Sumber: [batas D1](https://developers.cloudflare.com/d1/platform/limits/), [pene
 | `DEVELOPMENT_URL` | Terkonfirmasi benar | `https://dev.coreisecconsulting.my.id` |
 | Environment `development` | Terkonfirmasi | Hanya branch `development`; kedua secret ada |
 | ID database development dan production | **Belum diterima** | ID `eab4423b-…` yang dipakai sebelumnya ternyata milik `cic_database` dari aplikasi lama. ID itu sudah dicabut dan kini selalu ditolak. Selama ID yang benar belum diisi, kedua lingkungan tidak bisa dipasang |
-| `DEPLOY_DEVELOPMENT` dan `DEPLOY_PRODUCTION` | **Belum terlihat** di tingkat repository | Yang dibaca workflow hanya tingkat repository. Kosong berarti mati, jadi aman |
+| `DEPLOY_STAGING` dan `DEPLOY_PRODUCTION` | **Belum terlihat** di tingkat repository | Yang dibaca workflow hanya tingkat repository. Kosong berarti mati, jadi aman. Sakelar staging berganti nama dari `DEPLOY_DEVELOPMENT` pada 25 Desember 2026 |
 | Environment production | **Belum sesuai** | Yang terlihat bernama `Environment Production`, tanpa kewajiban persetujuan. Workflow memakai nama persis `production` |
 | Environment `CLOUDFLARE_ACCOUNT_ID` | Terkonfirmasi, tidak terpakai | Boleh dihapus |
 | Izin token, Workers Builds, dan Google OAuth | Menurut pemilik, selesai | - |
 | Repository | Terkonfirmasi **publik** | Disetujui pemilik proyek 24 Desember 2026 |
 
-**Nama Environment penting.** Bila workflow menyebut nama yang tidak ada, GitHub membuatnya sendiri **tanpa** persetujuan. Karena itu rilis production memeriksa lebih dulu bahwa `production` ada dan mewajibkan persetujuan.
+**Nama Environment penting.** Bila workflow menyebut nama yang tidak ada, GitHub membuatnya sendiri **tanpa** persetujuan. Saat membuatnya, isi **Required reviewers** dan matikan **Allow administrators to bypass configured protection rules**. **Prevent self-review** hanya bisa dinyalakan bila ada dua orang: yang menjalankan dan yang menyetujui. Karena itu rilis production memeriksa lebih dulu bahwa `production` ada dan mewajibkan persetujuan.

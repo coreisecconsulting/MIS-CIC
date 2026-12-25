@@ -22,11 +22,11 @@ export function releaseProblems(release) {
   if (!release.isOnMain) problems.push("Commit itu tidak ada di main.");
   if (!release.hasPassedCi) problems.push("CI commit itu di main belum lulus.");
   if (!release.config) problems.push("apps/api/wrangler.jsonc di commit itu tidak terbaca.");
-  else problems.push(...targetProblems(release.config, "production"));
+  else problems.push(...targetProblems(release.config, "production", release.files));
   return problems;
 }
 
-const run = (command, args) => {
+const runCommand = (command, args) => {
   try {
     return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   } catch {
@@ -35,13 +35,11 @@ const run = (command, args) => {
   }
 };
 
-function readRelease({
-  COMMIT = "",
-  CONFIRMATION: typed = "",
-  GITHUB_REF,
-  GITHUB_REPOSITORY,
-  GATE,
-}) {
+/** `run` menjalankan perintah dan mengembalikan keluarannya, atau null bila gagal. */
+export function readRelease(
+  { COMMIT = "", CONFIRMATION: typed = "", GITHUB_REF, GITHUB_REPOSITORY, GATE },
+  run = runCommand,
+) {
   const sha = COMMIT.trim();
   const known = /^[0-9a-f]{40}$/.test(sha);
   const api = (path, filter) =>
@@ -67,6 +65,9 @@ function readRelease({
         ),
       ) > 0,
     config: text ? parseConfig(text) : null,
+    files: known
+      ? (run("git", ["ls-tree", "--name-only", sha, "apps/api/"]) ?? "").split("\n")
+      : [],
   };
 }
 

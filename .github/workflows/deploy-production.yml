@@ -51,7 +51,21 @@ jobs:
     timeout-minutes: 15
     # Menunggu persetujuan di sini. Kredensial production baru terbuka sesudahnya.
     environment: production
+    permissions:
+      contents: read
+      actions: read
     steps:
+      # Diperiksa lagi: persetujuan bisa datang lama sesudah `verify`, dan mengulang job ini saja tidak
+      # mengulang `verify`. Skripnya dari main, bukan dari commit yang dirilis.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: node scripts/check-release.mjs
+        env:
+          COMMIT: ${{ inputs.commit }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GATE: ${{ vars.DEPLOY_PRODUCTION }}
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.commit }}
