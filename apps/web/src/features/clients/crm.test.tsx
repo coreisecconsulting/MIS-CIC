@@ -1,3 +1,4 @@
+import { focusManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -224,7 +225,202 @@ describe("tombol Maju", () => {
   });
 });
 
+describe("jawaban simpan tidak sampai", () => {
+  const lost = () => Promise.reject(new TypeError("putus"));
+
+  it("sudah tersimpan: pengguna diberi tahu tahapnya sekarang, bukan disuruh mengulang", async () => {
+    let current = START;
+    open({
+      "GET /api/v1/crm/board": () => ok(current),
+      "POST /api/v1/clients/k1/stage": () => {
+        current = board({
+          "Klien Baru": {
+            cards: [
+              card("k1", "Kopi Satu", {
+                version: 4,
+                stage: NEXT,
+                next: { key: "follow_up", label: "Follow up" },
+              }),
+            ],
+          },
+        });
+        return lost();
+      },
+    });
+    await userEvent.click(await advance("Kopi Satu"));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/sekarang di tahap Kualifikasi/);
+    expect(alert.textContent).not.toMatch(/Coba lagi/i);
+    expect(writes()).toHaveLength(1);
+  });
+
+  it("belum tersimpan: boleh diulang, dengan versi yang sama", async () => {
+    let fail = true;
+    open({ "POST /api/v1/clients/k1/stage": () => (fail ? lost() : ok({ version: 4 })) });
+    await userEvent.click(await advance("Kopi Satu"));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Belum tersimpan/);
+    fail = false;
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText("Kopi Satu dipindahkan ke Kualifikasi.");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(writes().map(({ body }) => body.version)).toEqual([3, 3]);
+  });
+
+  it("papannya juga gagal dimuat: hasilnya disebut belum pasti, juga sesudah dimuat lagi", async () => {
+    let fail = false;
+    open({
+      "GET /api/v1/crm/board": () =>
+        fail ? denied(500, "INTERNAL", "Gangguan papan.") : ok(START),
+      "POST /api/v1/clients/k1/stage": () => {
+        fail = true;
+        return lost();
+      },
+    });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText(/Gangguan papan/);
+    expect(screen.getByText(/^Kopi Satu: Belum pasti tersimpan/)).toBeTruthy();
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: /Coba lagi/ }));
+    const link = await screen.findByRole("link", { name: "Kopi Satu" });
+    expect(link.closest("li")?.textContent).toMatch(/Belum pasti tersimpan/);
+  });
+});
+
+describe("pesan lama", () => {
+  const refuse = {
+    "POST /api/v1/clients/k1/stage": () => denied(422, "BUSINESS_RULE", "Ditolak."),
+  };
+  const refresh = (client: ReturnType<typeof createQueryClient>) =>
+    act(async () => {
+      await client.invalidateQueries({ queryKey: ["clients", "board"] });
+    });
+
+  it("hilang begitu kartunya berubah lagi, tetapi bertahan bila tidak", async () => {
+    let current = START;
+    const { client } = open({ ...refuse, "GET /api/v1/crm/board": () => ok(current) });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByRole("alert");
+    await refresh(client);
+    expect(screen.getByRole("alert").textContent).toBe("Ditolak.");
+    current = board({ "Klien Baru": { cards: [card("k1", "Kopi Satu", { version: 4 })] } });
+    await refresh(client);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("hilang sesudah rinciannya dibuka, dan saat kartu lain dimajukan", async () => {
+    open({ ...refuse, "POST /api/v1/clients/k2/stage": () => ok({ version: 4 }) });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText("Ditolak.");
+    await userEvent.click(screen.getByRole("link", { name: "Kopi Satu" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Tutup" }));
+    expect(screen.queryByText("Ditolak.")).toBeNull();
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText("Ditolak.");
+    await userEvent.click(await advance("Toko Dua"));
+    await screen.findByText("Toko Dua dipindahkan ke Kualifikasi.");
+    expect(screen.queryByText("Ditolak.")).toBeNull();
+  });
+});
+
+describe("pemuatan papan", () => {
+  it("tombol baru aktif sesudah papan terbaru datang, juga sesudah gagal", async () => {
+    const { reply, answer } = held();
+    let load: () => Response | Promise<Response> = () => ok(START);
+    open({
+      "GET /api/v1/crm/board": () => load(),
+      "POST /api/v1/clients/k1/stage": () => {
+        load = reply;
+        return denied(409, "STALE_VERSION", "Sudah diubah.");
+      },
+    });
+    await userEvent.click(await advance("Kopi Satu"));
+    await waitFor(() => expect(calls("/crm/board")).toHaveLength(2));
+    expect((await advance("Toko Dua")).disabled).toBe(true);
+    await answer(ok(START));
+    await waitFor(async () => expect((await advance("Toko Dua")).disabled).toBe(false));
+  });
+
+  it("tidak dimuat ulang saat jendela difokus sebelum satu menit", async () => {
+    open();
+    await advance("Kopi Satu");
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    focusManager.setFocused(undefined);
+    expect(calls("/crm/board")).toHaveLength(1);
+  });
+
+  it("dimuat ulang sesudah klien diarsipkan dari rinciannya", async () => {
+    let current = START;
+    open(
+      {
+        "GET /api/v1/crm/board": () => ok(current),
+        "GET /api/v1/clients/k1": () =>
+          ok({
+            id: "k1",
+            version: 3,
+            groups: { summary: { businessName: "Kopi Satu", sector: null } },
+          }),
+        "GET /api/v1/clients/k1/stages": () => ok({ version: 3, history: [], moves: [] }),
+        "POST /api/v1/clients/k1/archive": () => {
+          current = board({ "Klien Baru": { cards: [card("k2", "Toko Dua")] } });
+          return ok({ version: 4 });
+        },
+      },
+      [...OPERATIONS, "clients.archive"],
+    );
+    await userEvent.click(await screen.findByRole("link", { name: "Kopi Satu" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Arsipkan" }));
+    const dialog = screen.getByRole("dialog", { name: /Arsipkan/ });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Arsipkan" }));
+    await screen.findByText("Klien diarsipkan.");
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Kopi Satu" })).toBeNull());
+  });
+
+  it.each([
+    [2999, 3000, "99,9%"],
+    [1, 3000, "0,1%"],
+    [0, 5, "0%"],
+    [5, 5, "100%"],
+  ])("konversi %i dari %i tampil %s", async (reached, total, text) => {
+    const figures = { newThisWeek: 0, agreement: { reached, total } };
+    open({ "GET /api/v1/crm/board": () => ok(board({ "Klien Baru": { cards: [] } }, figures)) });
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+});
+
 describe("akun atau izin berganti di tengah jalan", () => {
+  it.each([
+    ["berhasil", () => ok({ version: 4 })],
+    ["gagal", () => denied(422, "BUSINESS_RULE", "Ditolak.")],
+  ])(
+    "izin akun yang sama berubah, lalu %s: hasil lama tidak tampil di papan baru",
+    async (_, response) => {
+      const { reply, answer } = held();
+      const { become } = open({ "POST /api/v1/clients/k1/stage": reply });
+      await userEvent.click(await advance("Kopi Satu"));
+      await waitFor(() => expect(writes()).toHaveLength(1));
+      await become("u1", ["clients.read"]);
+      await answer(response());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(screen.queryByText(/dipindahkan ke|Ditolak|belum disimpan/)).toBeNull();
+    },
+  );
+
+  it("pesan penolakan ikut hilang saat izin akun yang sama berubah", async () => {
+    const { become } = open({
+      "POST /api/v1/clients/k1/stage": () => denied(422, "BUSINESS_RULE", "Ditolak."),
+    });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText("Ditolak.");
+    await become("u1", ["clients.read"]);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(await screen.findByRole("link", { name: "Kopi Satu" })).toBeTruthy();
+    expect(screen.queryByText("Ditolak.")).toBeNull();
+  });
+
   it("jawaban lama tidak tampil di akun baru, dan papannya dibuang dari cache", async () => {
     const { reply, answer } = held();
     const { become, cached } = open({ "POST /api/v1/clients/k1/stage": reply });
