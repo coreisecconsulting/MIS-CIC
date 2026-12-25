@@ -97,6 +97,11 @@ export function useCrmBoard() {
   });
 }
 
+export function useRefreshBoard() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: BOARD });
+}
+
 /** Tombol Maju di papan. Aturannya sama dengan memindahkan tahap dari rincian klien. */
 export function useAdvanceClient() {
   const client = useQueryClient();
@@ -111,8 +116,8 @@ export function useAdvanceClient() {
       ),
     // Papannya ditunggu, supaya kartunya sudah pindah dan versinya terbaru saat tombol aktif lagi.
     onSuccess: () => client.invalidateQueries({ queryKey: BOARD }),
-    onSettled: (error) => {
-      if (error) void client.invalidateQueries({ queryKey: BOARD });
+    // Sesudah gagal, papannya dimuat ulang halaman CRM sendiri, karena hasilnya menentukan pesannya.
+    onSettled: () => {
       for (const queryKey of [DETAIL, STAGES, LIST]) void client.invalidateQueries({ queryKey });
     },
   });

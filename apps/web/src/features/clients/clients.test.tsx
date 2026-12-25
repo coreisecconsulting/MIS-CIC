@@ -107,6 +107,17 @@ async function fillRequired() {
 const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 describe("menambah klien", () => {
+  it("papan CRM yang tersimpan ditandai usang, supaya klien baru langsung ada di sana", async () => {
+    const client = createQueryClient();
+    await openForm(OPERATIONS, {}, client);
+    const boardKey = ["clients", "board", "uji"];
+    client.setQueryData(boardKey, {});
+    await fillRequired();
+    await press("Simpan");
+    await screen.findByText("Klien ditambahkan dengan kode CIC-C-0001.");
+    expect(client.getQueryState(boardKey)?.isInvalidated).toBe(true);
+  });
+
   it("cukup tiga isian, lalu rinciannya terbuka dengan kodenya", async () => {
     const router = await openForm();
     await fillRequired();

@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { type CrmBoard, type CrmCard, crmBoardResponseSchema } from "@cic/contracts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { STAGES, type StageKey, stageId } from "../src/modules/clients/domain/stages";
+import { startOfWeek } from "../src/modules/clients/domain/week";
 import {
   CARDS,
   NEW_SINCE,
@@ -153,25 +154,50 @@ describe("isi papan", () => {
     await env.DB.prepare("UPDATE clients SET archived_at = 1 WHERE id LIKE 'ramai-%'").run();
   });
 
+  it("satu tahap yang ramai: yang diambil tetap yang terbaru, dan waktu yang sama diurutkan ID", async () => {
+    const template = await created("operations", basic());
+    const at = Date.now() + 5_000_000;
+    const ids = Array.from({ length: 60 }, (_, index) => `penuh-${String(index).padStart(2, "0")}`);
+    // Lima yang paling lama, lalu 55 dengan waktu yang sama persis.
+    const timeOf = (index: number) => (index < 5 ? at - 100 : at);
+    await env.DB.batch(
+      ids.flatMap((id, index) => [
+        env.DB.prepare(
+          `INSERT INTO clients (id, code, business_name, owner_name, owner_phone_e164, created_by, created_at, updated_at)
+           SELECT ?, ?, 'Penuh', 'Pemilik Uji', '+6200099999999', created_by, ?, ? FROM clients WHERE id = ?`,
+        ).bind(id, `CIC-C-8${String(index).padStart(4, "0")}`, timeOf(index), at, template.id),
+        env.DB.prepare(
+          "INSERT INTO client_stage_history (id, client_id, to_stage_id, changed_at) VALUES (?, ?, 'stage-lead-in', 1)",
+        ).bind(`awal-${id}`, id),
+      ]),
+    );
+    const column = (await board("qa")).columns.find(({ key }) => key === "new");
+    expect(column?.cards.map(({ id }) => id)).toEqual(ids.slice(5, 55));
+    await env.DB.prepare("UPDATE clients SET archived_at = 1 WHERE id LIKE 'penuh-%'").run();
+  });
+
   it("mengikuti nama, letak, dan urutan yang diatur Super Admin", async () => {
     const id = await clientAt("assessment");
     await env.DB.batch([
       env.DB.prepare(
-        "UPDATE crm_stages SET board_column_key = 'closing', label = 'Uji Tahap' WHERE key = 'assessment'",
+        "UPDATE crm_stages SET board_column_key = 'presentation', label = 'Uji Tahap' WHERE key = 'assessment'",
       ),
       env.DB.prepare(
-        "UPDATE crm_board_columns SET sort_order = 0, label = 'Uji Kolom' WHERE key = 'closing'",
+        "UPDATE crm_board_columns SET sort_order = 0, label = 'Uji Kolom' WHERE key = 'presentation'",
       ),
     ]);
     const changed = await board("qa");
-    expect(changed.columns[0]).toMatchObject({ key: "closing", title: "Uji Kolom" });
-    expect(cardOf(changed, id)).toMatchObject({ column: "closing", stage: { label: "Uji Tahap" } });
+    expect(changed.columns[0]).toMatchObject({ key: "presentation", title: "Uji Kolom" });
+    expect(cardOf(changed, id)).toMatchObject({
+      column: "presentation",
+      stage: { label: "Uji Tahap" },
+    });
     await env.DB.batch([
       env.DB.prepare(
         "UPDATE crm_stages SET board_column_key = 'consultation', label = 'IBC / Pre-Assessment' WHERE key = 'assessment'",
       ),
       env.DB.prepare(
-        "UPDATE crm_board_columns SET sort_order = 5, label = 'Closing / Akad' WHERE key = 'closing'",
+        "UPDATE crm_board_columns SET sort_order = 4, label = 'Presentasi' WHERE key = 'presentation'",
       ),
     ]);
   });
@@ -236,6 +262,52 @@ describe("angka utama", () => {
     expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek + 1);
     expect((await rowOf(id)).archived_at).toBeNull();
   });
+
+  it("klien baru tetap dihitung sesudah pindah tahap, dan sesudah dipulihkan", async () => {
+    const { figures: before } = await board("qa");
+    await clientAt("agreement");
+    await clientAt("lost");
+    const { id } = await created("operations", basic());
+    const { created_at: createdAt } = await rowOf(id);
+    await setArchived("operations", id, "archive");
+    expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek + 2);
+    expect((await setArchived("operations", id, "restore", 2)).status).toBe(200);
+    expect((await rowOf(id)).created_at).toBe(createdAt);
+    expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek + 3);
+  });
+
+  it("klien minggu lalu yang dipulihkan minggu ini tidak menjadi klien baru", async () => {
+    const template = await created("operations", basic());
+    const { figures: before } = await board("qa");
+    const at = startOfWeek(Date.now()) - 1;
+    await env.DB.prepare(
+      `INSERT INTO clients (id, code, business_name, owner_name, owner_phone_e164, created_by, created_at, updated_at)
+       SELECT 'pulih-lama', 'CIC-C-70003', 'Lama', 'Pemilik Uji', '+6200099999998', created_by, ?, ? FROM clients WHERE id = ?`,
+    )
+      .bind(at, at, template.id)
+      .run();
+    expect((await setArchived("operations", "pulih-lama", "archive")).status).toBe(200);
+    expect((await setArchived("operations", "pulih-lama", "restore", 2)).status).toBe(200);
+    expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek);
+  });
+});
+
+it("yang ditambahkan tepat Senin 00.00 WIB ikut dihitung, sesaat sebelumnya tidak", async () => {
+  const { figures: before } = await board("qa");
+  const template = await created("operations", basic());
+  const monday = startOfWeek(Date.now());
+  const add = (id: string, code: string, at: number) =>
+    env.DB.prepare(
+      `INSERT INTO clients (id, code, business_name, owner_name, owner_phone_e164, created_by, created_at, updated_at)
+       SELECT ?, ?, 'Batas', 'Pemilik Uji', '+6200099999999', created_by, ?, ? FROM clients WHERE id = ?`,
+    ).bind(id, code, at, at, template.id);
+  await env.DB.batch([
+    add("batas-tepat", "CIC-C-70001", monday),
+    add("batas-sebelum", "CIC-C-70002", monday - 1),
+  ]);
+  // Satu dari contoh di atas, dan satu yang tepat di batasnya.
+  expect((await board("qa")).figures.newThisWeek).toBe(before.newThisWeek + 2);
+  await env.DB.prepare("UPDATE clients SET archived_at = 1 WHERE id LIKE 'batas-%'").run();
 });
 
 describe("siapa yang ditolak", () => {
