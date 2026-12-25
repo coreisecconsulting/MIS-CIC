@@ -88,14 +88,25 @@ function currentAuthorization(client: QueryClient): string | null {
 export const isAccessError = (error: unknown) =>
   error instanceof ApiError && [401, 403, 404].includes(error.status);
 
-/** Membaca data pribadi, dan membuang data lamanya dari cache bila server menolak akses. */
+/**
+ * Membaca data pribadi, dan membuang data lamanya dari cache bila server menolak akses.
+ *
+ * `actorHeaders` hanya untuk pembacaan lewat POST, misalnya pencarian yang isinya tidak boleh ada di
+ * alamat: server memeriksanya seperti penulisan, dan akun yang berganti ditangani sama.
+ */
 export function usePrivateRead() {
   const client = useQueryClient();
-  return async <T>(queryKey: QueryKey, read: () => Promise<T>): Promise<T> => {
+  const actorId = useAccountId();
+  const actorHeaders = () => ({ [EXPECTED_ACTOR_HEADER]: sameActorOrCancel(client, actorId) });
+  return async <T>(
+    queryKey: QueryKey,
+    read: (actorHeaders: () => Record<string, string>) => Promise<T>,
+  ): Promise<T> => {
     try {
-      return await read();
+      return await read(actorHeaders);
     } catch (error) {
-      if (isAccessError(error)) {
+      if (isActorMismatch(error)) recoverFromMismatch(client);
+      else if (isAccessError(error)) {
         // TanStack Query menyimpan data lama saat pemuatan ulang gagal, jadi dihapus di sini.
         client
           .getQueryCache()
@@ -133,6 +144,14 @@ type Bound<Input, Result> = {
 /** Pengguna yang masuk berganti, menurut server atau menurut tab ini sebelum mengirim. */
 export const isActorMismatch = (error: unknown): boolean =>
   error instanceof ApiError && error.code === "ACTOR_MISMATCH";
+
+/** Membuang semua data akun lama, lalu memuat identitas yang baru. */
+function recoverFromMismatch(client: QueryClient): void {
+  recoveryKeys.set(client, (recoveryKeys.get(client) ?? 0) + 1);
+  client.removeQueries({ predicate: (query) => query.meta?.sensitive === true });
+  // Hapus identitas lama dan batalkan pembacaan lama sebelum memuat identitas baru.
+  void client.resetQueries({ queryKey: ["me"], exact: true });
+}
 
 /** Untuk toast dengan `forAnyOwner`, karena layar yang menampilkan galatnya sudah dibuang. */
 export const ACTOR_MISMATCH_MESSAGE =
@@ -177,15 +196,9 @@ export function useGuardedWrite<Input, Result>(options: WriteOptions<Input, Resu
       isStill(authorization) ? options.onSuccess?.() : undefined,
     onError: (error, { authorization }) => {
       if (!isStill(authorization)) return;
-      const me = { queryKey: ["me"], exact: true };
-      if (isActorMismatch(error)) {
-        recoveryKeys.set(client, (recoveryKeys.get(client) ?? 0) + 1);
-        client.removeQueries({ predicate: (query) => query.meta?.sensitive === true });
-        // Hapus identitas lama dan batalkan pembacaan lama sebelum memuat identitas baru.
-        void client.resetQueries(me);
-      } else if (isAccessError(error)) {
-        void client.invalidateQueries(me);
-      }
+      if (isActorMismatch(error)) recoverFromMismatch(client);
+      else if (isAccessError(error))
+        void client.invalidateQueries({ queryKey: ["me"], exact: true });
     },
     onSettled: (_data, error, { authorization, options }) => {
       if (isStill(authorization)) options.onSettled?.(error);

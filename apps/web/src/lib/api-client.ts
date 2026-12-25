@@ -68,6 +68,19 @@ export async function apiGet<T>(
   return schema.parse(await request(`/api/v1${path}`, options));
 }
 
+/**
+ * Membaca lewat POST, untuk pencarian yang isinya tidak boleh ada di alamat. Tidak mengubah apa pun,
+ * jadi dipakai di `useQuery`, bukan `useGuardedWrite`.
+ */
+export async function apiSearch<T>(
+  path: string,
+  body: unknown,
+  schema: Schema<T>,
+  options: Pick<RequestOptions, "headers" | "signal">,
+): Promise<T> {
+  return schema.parse(await request(`/api/v1${path}`, { ...options, method: "POST", body }));
+}
+
 /** Mengirim perubahan dan membaca hasilnya. */
 export async function apiSend<T>(
   method: "POST" | "PUT" | "PATCH",

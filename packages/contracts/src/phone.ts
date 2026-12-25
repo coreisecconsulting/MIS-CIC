@@ -26,3 +26,9 @@ export const phoneE164Schema = z
         "Tulis nomor WA lengkap dengan kode negara, diawali +, misalnya +62 812 3456 7890.",
       ),
   );
+
+/** Nomor disimpan sebagai +62812…; orang mencarinya sebagai 0812…, 62812…, atau 812…. */
+export function phoneSearchDigits(q: string): string | null {
+  const compact = q.replace(/[\s\-.()]/g, "");
+  return /^\+?[0-9]{4,}$/.test(compact) ? compact.replace(/^(\+|0)/, "") : null;
+}

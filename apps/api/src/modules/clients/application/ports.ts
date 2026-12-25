@@ -1,4 +1,12 @@
-import type { ClientDetail, ClientFormOptions, OptionSet, SimilarClient } from "@cic/contracts";
+import type {
+  ClientDetail,
+  ClientFilterOptions,
+  ClientFormOptions,
+  ClientPage,
+  ClientSearch,
+  OptionSet,
+  SimilarClient,
+} from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
 import type { Client, ClientDetails, StageEntry } from "../domain/client";
 import type { FieldGroup } from "../domain/fields";
@@ -20,6 +28,12 @@ export interface ClientWriter {
    * salah satu rujukannya tidak lagi sah, dan ConflictError bila permintaannya sudah pernah disimpan.
    */
   create(input: NewClient, fields: readonly string[], actor: Actor): Promise<SavedClient>;
+}
+
+export interface ClientListReader {
+  /** Tanpa `seesOwner`, nama pemilik tidak dibaca dan pencarian tidak menyentuh kontak. */
+  search(search: ClientSearch, scope: { seesOwner: boolean }): Promise<ClientPage>;
+  listFilterOptions(): Promise<ClientFilterOptions>;
 }
 
 export interface ClientReader {

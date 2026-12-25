@@ -1,6 +1,6 @@
 # Rencana Phase 4 — Member, Klien, dan CRM
 
-**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung, dan perbaikan hasil tinjauannya menunggu digabung (25 Desember 2026). Keputusan bisnis untuk P4-05 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
+**Status:** P4-01, P4-02, dan P4-03 **selesai di lokal**. P4-04 digabung beserta perbaikan hasil tinjauannya, dan P4-05 selesai dibuat dan menunggu tinjauan (25 Desember 2026). Keputusan bisnis untuk P4-06 sampai P4-09 **lengkap** (24 Desember 2026). P4-10 ditunda. Pendaftaran member tidak bisa dibuka sebelum teks persetujuannya disahkan.
 
 Merinci Phase 4 di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) menjadi tugas kecil yang bisa ditinjau sendiri-sendiri. Cakupan, tabel, dan hak akses mengikuti dokumen yang sudah ada; yang baru di sini hanya pemecahan, urutan, dan keputusan yang diminta. **Belum ada kode yang ditulis.** P4-01 dimulai setelah dokumen ini digabung; P4-02 tidak dimulai otomatis.
 
@@ -348,7 +348,6 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Yang perlu diketahui:**
   - Kiriman ulang dikenali dari `requestId` yang dibuat sekali saat formulir dibuka. Server menurunkan ID riwayat pertama dari pengguna dan `requestId` itu, dan database menolak ID riwayat yang sama, jadi tidak ada tabel baru.
   - Peringatan nomor WA diperiksa sebelum menyimpan. Dua orang yang menyimpan nomor sama pada saat bersamaan bisa sama-sama lolos tanpa peringatan; keduanya tersimpan sebagai klien terpisah.
-  - Menu dan daftar klien baru ada di P4-05. Sampai saat itu halamannya, `/app/klien`, dibuka lewat link **Tambah klien** di Beranda, dan rincian klien hanya terbuka sesudah menambah atau lewat alamatnya. P4-05 menghapus link itu.
 - **Tergantung:** P4-01, P4-03. **Branch:** `feature/client-create-detail`.
 
 ### P4-05 Daftar klien · M
@@ -357,6 +356,12 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `GET /clients` dengan cari; saring status, tahap, kelayakan, bidang usaha, sumber, provinsi, PIC, dan arsip; serta urutan. Pencarian nama pemilik dan WA hanya untuk yang boleh melihatnya.
 - **Frontend:** halaman Data Klien dengan jumlah per tahap, menu **Klien**.
 - **Selesai bila:** halaman, urutan, dan saringan pilihan bertahan di alamat; **kata pencarian tidak pernah ada di alamat halaman maupun alamat API [K]**, karena bisa berupa nama, telepon, atau email, begitu juga data keuangan dan catatan; pencarian hilang saat akun berganti dan tidak kembali lewat tombol Kembali; QA tidak bisa menebak kontak lewat pencarian; rencana query memakai index.
+- **Status:** dibuat, menunggu tinjauan. Endpoint dan aturannya ada di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 12.
+- **Yang perlu diketahui:**
+  - Daftar dibaca lewat `POST /clients/search`, bukan `GET /clients`, supaya kata pencarian tidak pernah ada di alamat. Halaman, urutan, dan saringan pilihan tetap ada di alamat halaman; `q` yang diketik orang di sana diabaikan.
+  - QA mencari hanya di nama usaha dan kode. Jumlah hasil dan jumlah per tahap memakai pencarian yang sama, jadi tidak memberi petunjuk tentang kontak.
+  - Daftar memuat nama pemilik untuk yang berhak, tanpa nomor WA. Nomornya ada di rincian.
+  - Pencarian teks dan urutan nama membaca semua klien yang lolos saringan lain. Cukup untuk ribuan klien; bila jauh lebih banyak, tambahkan index lewat migration baru.
 - **Tergantung:** P4-04. **Branch:** `feature/client-list`.
 
 ### P4-06 Ubah, arsip, dan PIC · M
