@@ -12,7 +12,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 | 2A — Prototype Analysis & UI Mapping | Selesai; digabung ke `development` dan `main` (PR #4). Pemeriksaan terhadap spesifikasi asli tertunda |
 | 2B — UI Foundation | 2B.1 (PR #6), 2B.2 (PR #8), dan 2B.3 (PR #10) digabung. 2B.3A (PR #12) digabung. 2B.4A (PR #14) digabung. 2B.4B (landing page publik): implementasi selesai dan tampilannya disetujui pemilik proyek 23 Desember 2026; integrasi selesai setelah Pull Request digabung. 2B.5A (merek dashboard dan kualitas UI) selesai di branch `feature/ui-quality-branding`, menunggu tinjauan. 2B.5B dan 2B.5C ditunda, 2B.5D disederhanakan; berikutnya persiapan deploy development |
 | 3 — Modul Konsultan | **Implementasi dan tinjauan selesai** (T1–T7, 24 Desember 2026). Belum dibuktikan berjalan di Cloudflare: pemakaian sungguhan, CPU, dan Excel menunggu deploy development. Foto profil ditunda sampai penyimpanan file (Phase 5) |
-| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 digabung (PR #83 dan #87). P4-05 digabung (PR #91); tinjauannya GO. P4-06 digabung (PR #94); tinjauan akhirnya GO. P4-07 digabung (PR #95 dan #97); tinjauan akhirnya GO. P4-08 digabung (PR #98 dan #100); perbaikan terakhirnya di PR #101, sudah ditinjau dan belum digabung. Berikutnya: deploy staging pertama, sebelum P4-09. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
+| 4 — Member, Klien, dan CRM | **P4-01, P4-02, dan P4-03 selesai di lokal** dan digabung; tinjauan terakhirnya GO (PR #77 dan #80). P4-04 digabung (PR #83 dan #87). P4-05 digabung (PR #91); tinjauannya GO. P4-06 digabung (PR #94); tinjauan akhirnya GO. P4-07 digabung (PR #95 dan #97); tinjauan akhirnya GO. P4-08 digabung (PR #98 dan #100); perbaikan terakhirnya di PR #101, verdict akhir GO dengan catatan yang tidak menahan. Berikutnya: deploy staging pertama, sebelum P4-09. Rencana: [PHASE_4_PLAN](PHASE_4_PLAN.md). Dikerjakan di lokal dengan deploy tetap mati |
 | 5 sampai 11, dan R | Belum dimulai |
 
 ## Catatan
@@ -56,7 +56,21 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 - Tinjauan konteks baru atas ketujuhnya menjawab **NO-GO**: sesudah meninggalkan papan, pesan bentrok masih menyuruh mengulang, padahal perpindahan pertamanya bisa sudah tersimpan. Temuan itu dan tiga temuan ringan sudah diperbaiki, masing-masing dengan test yang gagal di kode lama. Tinjauan silang oleh Gemini atas commit `d43c386` tidak menemukan yang menahan, menurut pemilik proyek; laporannya tidak tersimpan di repository.
 - Pemilik proyek menerima tiga catatan tanpa perubahan kode: penjaga sesi yang rangkap tetap dipakai, batas akhir minggu menjadi utang untuk impor kelak (P4-15), dan peringatan yang belum tampil saat kembali ke papan sebelum jawabannya datang. Tidak ada *idempotency key*.
 - **Dicoba di Chrome** dengan Worker dan D1 lokal sungguhan, data fiktif, dan jawaban yang sengaja diputus sesudah server menyimpan. Setiap perpindahan tercatat tepat satu kali, termasuk saat dua kartu, dua pengguna, dan klik ganda; tidak ada pesan yang menyuruh mengulang perpindahan yang sudah tersimpan. Lebar 375 px diperiksa untuk satu keadaan.
-- Percobaan itu menemukan satu celah ringan: pesan yang tiba tepat saat papan ditutup hilang tanpa pemberitahuan. Rinciannya di PHASE_4_PLAN, P4-08; menunggu keputusan pemilik proyek.
+- Percobaan itu menemukan satu celah ringan: pesan yang tiba tepat saat papan ditutup hilang tanpa pemberitahuan. Rinciannya di PHASE_4_PLAN, P4-08, dan TD-14.
+- **Verdict akhir: GO dengan catatan yang tidak menahan**, diterima pemilik proyek untuk P4-08 dan deploy staging terkendali. Dua batas dicatat sebagai TD-14 dan TD-15, diuji di staging, dan diputuskan lagi sebelum production.
+
+  | Uji Chrome, kode di commit `d43c386` | Hasil |
+  |---|---|
+  | Tersimpan, jawabannya hilang (lebar 1280 dan 375 px) | Tahap sekarang disebut, tanpa ajakan mengulang |
+  | Tersimpan belakangan, lalu kartu lain dimajukan | Peringatan bertahan dan mengikuti papan |
+  | Papan ditinggalkan, lalu jawabannya hilang | Disuruh memeriksa dulu |
+  | Kembali ke papan sebelum jawabannya datang | Tahap benar, belum ada peringatan, Maju aktif (TD-15) |
+  | Tersimpan belakangan, ditekan lagi, lalu pergi | Server menolak (409); disuruh memeriksa dulu |
+  | Rincian klien dibuka lalu ditutup | Peringatan bertahan dan diperbarui |
+  | Klik ganda, dan perpindahan oleh pengguna lain | Tidak ada perpindahan ganda |
+  | Jawabannya hilang tepat saat papan ditutup | Tidak ada pemberitahuan (TD-14), tiga dari tiga percobaan |
+
+  Skrip dan tangkapan layarnya hanya ada di komputer pengembangan, `D:\company\cic-p408-browser`.
 - "Klien baru minggu ini" diputuskan pemilik proyek (Q-42). Hitungan yang ada sudah sesuai; test untuk klien yang pindah tahap dan dipulihkan ditambahkan.
 - Tanpa migration, izin, atau dependency baru.
 

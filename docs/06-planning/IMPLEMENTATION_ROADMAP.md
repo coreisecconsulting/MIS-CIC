@@ -231,7 +231,7 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Dependencies (fase) | 1–9 |
 | Tasks | Pemeriksaan OWASP; uji beban; latihan restore; penilaian dampak data pribadi; kebijakan privasi; pemantauan kuota; panduan pengguna. |
 | Deliverables | MVP di production. |
-| Acceptance criteria | Tidak ada temuan keamanan tinggi; restore berhasil; p95 CPU di bawah 10 ms atau Workers Paid disetujui; dua admin aktif. |
+| Acceptance criteria | Tidak ada temuan keamanan tinggi; restore berhasil; p95 CPU di bawah 10 ms atau Workers Paid disetujui; dua admin aktif; TD-14 dan TD-15 (papan CRM) sudah diuji di staging, lalu diperbaiki atau diterima lagi secara tertulis untuk production. |
 | Testing | Regression, performa, keamanan, smoke. |
 | Risks | Tinjauan hukum terlambat; kuota Free tidak cukup. |
 | Kompleksitas | M |
