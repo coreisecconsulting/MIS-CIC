@@ -18,6 +18,20 @@ export const OPTION_SETS = {
 export type OptionField = keyof typeof OPTION_SETS;
 export const OPTION_FIELDS = Object.keys(OPTION_SETS) as OptionField[];
 
+/** Isian yang menunjuk baris di tabel lain. */
+export type ReferenceDetails = Pick<
+  ClientDetails,
+  OptionField | "cityCode" | "intakeSourceId" | "picUserId"
+>;
+
+/** Rujukan yang disebut di `changes`; yang lain dianggap kosong, jadi tidak ikut diperiksa. */
+export const referencesOf = (changes: Partial<ClientDetails>): ReferenceDetails =>
+  Object.fromEntries(
+    [...OPTION_FIELDS, "cityCode" as const, "intakeSourceId" as const, "picUserId" as const].map(
+      (field) => [field, changes[field] ?? null],
+    ),
+  ) as ReferenceDetails;
+
 /** Keadaan rujukan saat diperiksa. Yang tidak ditemukan tidak ada di sini. */
 export type ClientReferences = Readonly<{
   options: ReadonlyMap<string, { set: string; isActive: boolean }>;
@@ -28,7 +42,7 @@ export type ClientReferences = Readonly<{
 }>;
 
 /** Semua kesalahan disebut sekaligus, di isiannya masing-masing. */
-export function validateReferences(details: ClientDetails, found: ClientReferences): void {
+export function validateReferences(details: ReferenceDetails, found: ClientReferences): void {
   const problems: Record<string, string> = {};
   for (const field of OPTION_FIELDS) {
     const id = details[field];

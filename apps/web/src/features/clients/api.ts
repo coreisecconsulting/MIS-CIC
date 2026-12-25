@@ -4,7 +4,10 @@ import {
   clientFilterOptionsResponseSchema,
   clientFormOptionsResponseSchema,
   clientPageSchema,
+  clientVersionResponseSchema,
   createClientResponseSchema,
+  type UpdateClient,
+  updateClientResponseSchema,
 } from "@cic/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSearch, apiSend } from "@/lib/api-client";
@@ -17,6 +20,7 @@ import {
 
 const CLIENTS = ["clients"];
 const LIST = [...CLIENTS, "list"];
+const DETAIL = [...CLIENTS, "detail"];
 const FILTER_OPTIONS = [...CLIENTS, "filter-options"];
 
 /** `search` sama bentuknya dengan `clientSearchSchema`, sebagai teks seperti di alamat. */
@@ -43,7 +47,8 @@ export function useClientFilterOptions() {
   const read = usePrivateRead();
   return useQuery({
     ...PRIVATE_DATA,
-    staleTime: 60_000,
+    // Membacanya menelusuri semua klien untuk mencari PIC, jadi tidak diulang tanpa perlu.
+    staleTime: 5 * 60_000,
     queryKey: [...FILTER_OPTIONS, authorization],
     queryFn: ({ queryKey, signal }) =>
       read(queryKey, () =>
@@ -59,7 +64,7 @@ export function useClient(id: string) {
   const read = usePrivateRead();
   return useQuery({
     ...PRIVATE_DATA,
-    queryKey: [...CLIENTS, "detail", authorization, id],
+    queryKey: [...DETAIL, authorization, id],
     queryFn: ({ queryKey, signal }) =>
       read(queryKey, () =>
         apiGet(`/clients/${encodeURIComponent(id)}`, clientDetailResponseSchema, { signal }),
@@ -82,6 +87,32 @@ export function useClientFormOptions() {
       ),
     select: (response) => response.data,
     enabled: authorization !== null,
+  });
+}
+
+export type ClientChange =
+  { kind: "update"; input: UpdateClient } | { kind: "archive" | "restore"; version: number };
+
+/** Mengubah, mengarsipkan, atau memulihkan satu klien. Hasilnya hanya ada saat mengubah. */
+export function useChangeClient(id: string) {
+  const client = useQueryClient();
+  const path = `/clients/${encodeURIComponent(id)}`;
+  return useGuardedWrite({
+    send: async (change: ClientChange, headers) => {
+      if (change.kind === "update")
+        return (await apiSend("PATCH", path, change.input, updateClientResponseSchema, headers))
+          .data;
+      const body = { version: change.version };
+      await apiSend("POST", `${path}/${change.kind}`, body, clientVersionResponseSchema, headers);
+      return null;
+    },
+    // Rincian ditunggu, supaya tindakan berikutnya sudah memakai versi terbaru.
+    onSuccess: () => client.invalidateQueries({ queryKey: DETAIL }),
+    onSettled: (error) => {
+      void client.invalidateQueries({ queryKey: LIST });
+      void client.invalidateQueries({ queryKey: FILTER_OPTIONS });
+      if (error) void client.invalidateQueries({ queryKey: DETAIL });
+    },
   });
 }
 

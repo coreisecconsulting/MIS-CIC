@@ -191,6 +191,19 @@ describe("mengurutkan dan membagi halaman", () => {
     await list("createdAt:asc");
   });
 
+  it("nama dan waktu yang sama tetap punya urutan pasti", async () => {
+    const mark = word();
+    const ids = [];
+    for (let i = 0; i < 12; i += 1)
+      ids.push((await created("operations", basic({ businessName: mark }))).id);
+    for (const sort of ["name:asc", "name:desc"]) {
+      const pages = [];
+      for (const page of [1, 2])
+        pages.push(...(await search("qa", { q: mark, sort, page, pageSize: 10 })).data);
+      expect(pages.map(({ id }) => id)).toEqual(ids.toSorted());
+    }
+  });
+
   it("halaman di luar jangkauan kosong, tetapi jumlahnya tetap benar", async () => {
     const mark = word();
     await created("operations", basic({ businessName: mark }));
@@ -218,6 +231,20 @@ describe("yang ditolak", () => {
       const response = await request(role, "POST", "/clients/search", body);
       expect(response.status).toBe(400);
       expect((await errorOf(response)).fields).toHaveProperty(Object.keys(body)[0] ?? "");
+    }
+  });
+
+  it("isi yang tidak dikirim sebagai JSON ditolak, bukan dijawab tanpa saringan", async () => {
+    for (const type of ["text/plain", "application/x-www-form-urlencoded"]) {
+      const response = await request(
+        "qa",
+        "POST",
+        "/clients/search",
+        { q: "x" },
+        { "Content-Type": type },
+      );
+      expect(response.status).toBe(400);
+      expect(await response.text()).not.toContain("stageCounts");
     }
   });
 

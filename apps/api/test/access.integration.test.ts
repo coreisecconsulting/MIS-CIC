@@ -109,10 +109,10 @@ describe("setiap penulisan terikat pada pengguna yang membuka layarnya", () => {
   it("route baru yang lupa memasangnya ketahuan, apa pun metodenya", async () => {
     const app = powerful();
     for (const method of ["POST", "PUT", "PATCH", "DELETE"])
-      app.on(method, "/api/v1/clients/:id", (c) => c.json({ data: "tersimpan" }));
-    app.post("/api/v1/clients", sameActor, (c) => c.json({ data: "tersimpan" }));
+      app.on(method, "/api/v1/invoices/:id", (c) => c.json({ data: "tersimpan" }));
+    app.post("/api/v1/invoices", sameActor, (c) => c.json({ data: "tersimpan" }));
     expect(await unboundWrites(app)).toEqual(
-      ["DELETE", "PATCH", "POST", "PUT"].map((method) => `${method} /api/v1/clients/:id`),
+      ["DELETE", "PATCH", "POST", "PUT"].map((method) => `${method} /api/v1/invoices/:id`),
     );
   });
 

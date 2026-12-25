@@ -24,7 +24,7 @@ const full = {
       ownership: null,
       legalForm: named("l1", "CV"),
       businessAge: null,
-      city: named("3201", "Kabupaten Bogor, Jawa Barat"),
+      city: { ...named("3201", "Kabupaten Bogor, Jawa Barat"), provinceCode: "32" },
       employeeCount: 12,
       branchCount: 0,
     },

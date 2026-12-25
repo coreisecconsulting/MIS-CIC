@@ -260,6 +260,59 @@ describe("akun atau izin berganti", () => {
     expect(searches().length - before).toBeLessThan(3);
   });
 
+  it("server terus menolak: dipulihkan satu kali, lalu galatnya tampil dan bisa dicoba lagi", async () => {
+    let refuse = true;
+    open("/app/klien", OPERATIONS, {
+      "POST /api/v1/clients/search": () =>
+        refuse
+          ? denied(409, "ACTOR_MISMATCH", "Akun berganti.")
+          : page([row("k1", "Kopi Satu", SECRET)]),
+    });
+    await screen.findByText(/Akun berganti/);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(searches()).toHaveLength(2);
+    refuse = false;
+    await userEvent.click(screen.getByRole("button", { name: /Coba lagi/ }));
+    expect(await screen.findByText("Kopi Satu")).toBeTruthy();
+  });
+
+  it("penolakan lama yang terlambat tidak mengganggu akun baru", async () => {
+    let late: (response: Response) => void = () => {};
+    let first = true;
+    const { router, become } = open("/app/klien", OPERATIONS, {
+      "POST /api/v1/clients/search": () => {
+        if (!first) return page([row("k2", "Usaha Baru")]);
+        first = false;
+        return new Promise<Response>((resolve) => {
+          late = resolve;
+        });
+      },
+    });
+    await waitFor(() => expect(searches()).toHaveLength(1));
+    await become("u2", QA);
+    await act(() => router.navigate("/app/klien"));
+    await screen.findByText("Usaha Baru");
+    const identities = () =>
+      urls()
+        .split("\n")
+        .filter((url) => url.endsWith("/me")).length;
+    const before = identities();
+    await act(async () => late(denied(409, "ACTOR_MISMATCH", "Akun berganti.")));
+    expect(identities()).toBe(before);
+    expect(screen.getByText("Usaha Baru")).toBeTruthy();
+  });
+
+  it("izin berganti: baris lama tidak dipakai selagi jawaban baru ditunggu", async () => {
+    let answer = (): Response | Promise<Response> => page([row("k1", "Kopi Satu", SECRET)]);
+    const { become } = open("/app/klien", OPERATIONS, {
+      "POST /api/v1/clients/search": () => answer(),
+    });
+    await screen.findByText("Kopi Satu");
+    answer = () => new Promise<Response>(() => {});
+    await become("u1", QA);
+    await waitFor(() => expect(screen.queryByText("Kopi Satu")).toBeNull());
+  });
+
   it("akses dicabut: daftar lama tidak tertinggal", async () => {
     let revoked = false;
     const { client, cached } = open("/app/klien", OPERATIONS, {

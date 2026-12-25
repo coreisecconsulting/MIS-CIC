@@ -162,6 +162,9 @@ export function auditDetails(
     case "client.created":
       add("Diisi", fieldNames(CLIENT_FIELDS, metadata.fields));
       break;
+    case "client.updated":
+      add("Diubah", fieldNames(CLIENT_FIELDS, metadata.fields));
+      break;
     case "consultant.updated": {
       add("Diubah", fieldNames(CONSULTANT_FIELDS, metadata.fields));
       if (typeof metadata.isAvailable === "boolean")

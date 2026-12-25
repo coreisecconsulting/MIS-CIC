@@ -73,6 +73,25 @@ export const createClientSchema = z.strictObject({
 });
 export type CreateClient = z.infer<typeof createClientSchema>;
 
+const version = z.number().int().min(1);
+export const clientVersionSchema = z.strictObject({ version });
+export type ClientVersion = z.infer<typeof clientVersionSchema>;
+export const clientVersionResponseSchema = z.object({ data: clientVersionSchema });
+
+/**
+ * Hanya isian yang diubah. Yang tidak disebut tidak disentuh; `null` mengosongkan isian yang tidak
+ * wajib. Kode, tahap, pembuat, waktu, dan arsip ditolak seperti saat menambah.
+ */
+export const updateClientSchema = createClientSchema
+  .partial()
+  .extend({ version, confirmSamePhone: z.boolean().optional() })
+  .refine(
+    ({ version: _, confirmSamePhone: __, ...changes }) =>
+      Object.values(changes).some((value) => value !== undefined),
+    "Pilih data yang akan diubah.",
+  );
+export type UpdateClient = z.infer<typeof updateClientSchema>;
+
 export const createClientRequestSchema = createClientSchema.extend({
   /** Dibuat sekali saat formulir dibuka. Kiriman ulang dengan ID yang sama tidak membuat klien baru. */
   requestId: z.uuid().toLowerCase(),
@@ -88,15 +107,25 @@ export const similarClientSchema = z.object({
 });
 export type SimilarClient = z.infer<typeof similarClientSchema>;
 
+/** Belum disimpan: nomor WA-nya dipakai klien lain. */
+const samePhone = z.object({
+  status: z.literal("same-phone"),
+  matches: z.array(similarClientSchema).min(1),
+});
 const saved = { id: z.string(), code: z.string() };
 export const createClientResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("created"), ...saved }),
   /** Permintaan yang sama sudah tersimpan sebelumnya. Isian yang baru dikirim tidak dipakai. */
   z.object({ status: z.literal("existing"), ...saved }),
-  /** Belum disimpan: nomor WA-nya dipakai klien lain. */
-  z.object({ status: z.literal("same-phone"), matches: z.array(similarClientSchema).min(1) }),
+  samePhone,
 ]);
 export type CreateClientResult = z.infer<typeof createClientResultSchema>;
+export const updateClientResultSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("updated"), version }),
+  samePhone,
+]);
+export type UpdateClientResult = z.infer<typeof updateClientResultSchema>;
+export const updateClientResponseSchema = z.object({ data: updateClientResultSchema });
 export const createClientResponseSchema = z.object({ data: createClientResultSchema });
 
 const reference = z.object({ id: z.string(), label: z.string() });
@@ -123,7 +152,8 @@ export const clientDetailSchema = z.strictObject({
         ownership: named,
         legalForm: named,
         businessAge: named,
-        city: named,
+        /** `provinceCode` supaya pilihan kota di formulir ubah bisa terisi. */
+        city: reference.extend({ provinceCode: z.string() }).nullable(),
         employeeCount: z.number().nullable(),
         branchCount: z.number().nullable(),
       })
