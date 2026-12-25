@@ -55,6 +55,16 @@ Dijalankan sesudah [STAGING_RUNBOOK](STAGING_RUNBOOK.md). Yang diperiksa hanya h
 | 3.6 | Di HP: masuk, cari konsultan, buka rinciannya, lalu ubah ketersediaan di Profil Saya | Tidak ada gulir mendatar; menu bawah dan tombol mudah ditekan |
 | 3.7 | Saring Riwayat Aktivitas menurut kejadian dan tanggal | Hasilnya sesuai, jamnya WIB, tanpa email atau WA |
 
+**Papan CRM** (batas yang diterima di P4-08: [TD-14 dan TD-15](../06-planning/TECHNICAL_DEBT.md)). Pakai klien fiktif baru di setiap langkah, dengan peran Operasional. Untuk memperlambat jaringan: Chrome, tekan F12, tab **Network**, lalu pilih profil lambat di daftar **No throttling**. Riwayat tahap ada di rincian klien.
+
+| # | Langkah | Lulus bila |
+|---|---|---|
+| 3.8 | Tekan **Maju** di satu kartu dengan jaringan biasa | Kartu pindah satu tahap; riwayatnya bertambah tepat satu |
+| 3.9 | **TD-14.** Jaringan lambat: tekan **Maju**, langsung buka Beranda, dan saat itu juga pilih **Offline**. Sambungkan lagi, lalu buka CRM. Ulangi 5 kali | Tahap di papan sama dengan riwayatnya, dan riwayat bertambah paling banyak satu per percobaan. Pesan yang tidak muncul bukan kegagalan; catat berapa kali terjadi |
+| 3.10 | **TD-15.** Jaringan lambat: tekan **Maju**, buka Beranda, lalu kembali ke CRM sebelum ada pemberitahuan. **Jangan menekan Maju lagi.** Ulangi 5 kali | Tahap di papan sama dengan riwayatnya, dan riwayat bertambah tepat satu. Catat berapa kali tombol Maju aktif tanpa penjelasan, dan apakah penguji mengira perpindahannya belum terjadi |
+
+Penguji diberi tahu: sesudah menekan Maju dan meninggalkan papan, periksa riwayat klien sebelum menekan Maju lagi.
+
 ## 4. Impor dan ekspor dengan data fiktif
 
 Berkas uji dibuat di komputer pengembangan, tanpa menyentuh database mana pun:
@@ -110,7 +120,7 @@ Diisi saat dijalankan. Selama belum lengkap, larangan di atas berlaku.
 
 | Bagian | Tanggal | Penguji | Hasil |
 |---|---|---|---|
-| 1 sampai 3 | | | |
+| 1 sampai 3, termasuk 3.9 dan 3.10 | | | |
 | 4 | | | |
 | 5 | | | |
 | 6 | | | |
