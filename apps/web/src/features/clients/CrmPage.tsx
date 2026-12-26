@@ -1,6 +1,6 @@
 import type { CrmBoard, CrmCard } from "@cic/contracts";
 import { ChartNoAxesColumn, UserPlus } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
@@ -24,6 +24,8 @@ import { ClientDetailPanel } from "./components/ClientDetail";
 import { CrmCardContent } from "./components/CrmCardContent";
 import { problemAfterLeaving } from "./write-problems";
 
+/** Perpindahan yang lebih lama dari ini dijelaskan. Yang biasa selesai sebelumnya, tanpa kedipan. */
+const SLOW_MOVE_MS = 1000;
 const percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
 /**
  * Tanpa klien sama sekali tampil tanda pisah, bukan 0% (PHASE_4_PLAN 2E). Pembulatan tidak pernah
@@ -54,6 +56,8 @@ function CrmScreen() {
   const isOpen = useIsOpen();
   const latest = board.isError ? undefined : board.data;
   const { store, pending, problems } = useBoardMoves(latest);
+  const token = pending?.token;
+  const [isSlow, setIsSlow] = useState(false);
   const wasShown = useRef(false);
   const warnings = useRef<HTMLDivElement>(null);
   const boardArea = useRef<HTMLDivElement>(null);
@@ -61,6 +65,16 @@ function CrmScreen() {
   useLayoutEffect(() => {
     if (latest) wasShown.current = true;
   }, [latest]);
+  // Pengguna yang kembali sebelum halaman lain sempat dimuat tetap melihat papan yang sama, jadi
+  // `wasLeft` tidak cukup untuk menjelaskan mengapa semua tombolnya terkunci (TD-15).
+  useEffect(() => {
+    if (!token) return;
+    const timer = setTimeout(() => setIsSlow(true), SLOW_MOVE_MS);
+    return () => {
+      clearTimeout(timer);
+      setIsSlow(false);
+    };
+  }, [token]);
   // Peringatan yang baru saja tampil bisa belum sempat terbaca, jadi disampaikan sekali lagi.
   useLayoutEffect(
     () => () => {
@@ -115,7 +129,7 @@ function CrmScreen() {
         title="CRM"
         description="Klien yang sedang berjalan, menurut tahapnya. Klien yang selesai atau tidak lanjut ada di Data Klien."
       />
-      {pending?.wasLeft && (
+      {pending && (pending.wasLeft || isSlow) && (
         <p role="status" className="mb-3 rounded-control bg-accent-soft px-3 py-2 text-accent-ink">
           {pending.card.businessName}: perpindahan ke {pending.card.next?.label} masih menunggu
           jawaban server. Tombol Maju aktif lagi sesudah hasilnya jelas. Bila lama, muat ulang
