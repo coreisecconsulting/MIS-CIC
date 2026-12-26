@@ -404,7 +404,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-08A Jumlah kartu per kolom · M
 
 - **Tujuan:** papan tetap pendek walau kliennya banyak. Permintaan stakeholder, disetujui pemilik proyek 26 Desember 2026. Tanpa migration, dependency, atau pembacaan berkala baru.
-- **Status:** dikerjakan di `feature/crm-column-pagination`, menunggu tinjauan independen. P4-09 ditahan sampai selesai ditinjau.
+- **Status:** dikerjakan di `feature/crm-column-pagination`, PR #116. Tinjauan independen Codex: **GO** pada `26452f0`; dua temuan sedang (batas kolom dan pelepasan kartu) sudah ditutup. UAT-nya di [Batch UAT M1](BATCH_UAT_M1.md). P4-09 tetap ditahan.
 - **Perilaku:** 5 kartu per kolom, bisa 10 atau 20 (tersimpan di alamat, `?kartu=10`). **Muat lagi** bekerja per kolom, paling banyak 50 kartu biasa. Di atas itu ada tautan ke Data Klien per tahap. Di desktop kolom panjang bergulir sendiri; di HP mengikuti isinya.
 - **Kolom dibaca lagi dari atas, bukan disambung.** Urutannya menurut waktu klien dibuat, jadi kartu yang baru berpindah bisa terlewat bila disambung. Bila hasilnya tidak cocok dengan papan yang tampil, seluruh papan dibaca ulang. Jawaban yang lebih lama daripada papan dibuang.
 - **Kartu di luar batas yang tetap tampil** (`keep` di API_STANDARDS bagian 13):
@@ -427,6 +427,17 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
   | Muat lagi, satu kolom ke 10 (satu tahap / dua tahap) | 12 | 336 / 641 |
 
   Sekitar 5.400 baris pada setiap papan berasal dari jumlah per kolom dan angka utama, yang tidak berubah.
+
+  **Pengukuran Codex berbeda**, dengan alat dan jumlah klien yang sama tetapi data yang disusun sendiri:
+
+  | Pembacaan | Claude | Codex | Pernyataan |
+  |---|---|---|---|
+  | Papan, 5 per kolom | 5.538 | 6.891 | 14 |
+  | Papan, semua kolom di 50 | 6.776 | 7.724 | 14 |
+  | Muat lagi ke 10, satu tahap | 336 | 325 | 12 |
+  | Muat lagi ke 10, dua tahap | 641 | 619 | 12 |
+
+  Kesimpulannya sama: Muat lagi jauh lebih ringan daripada seluruh papan. Penyebab selisihnya belum dibuktikan. Dugaannya susunan data: konversi ke Akad membaca satu per satu klien yang pernah mencapainya, dan setiap kartu dengan PIC membaca satu nama. Pakai angka yang lebih tinggi untuk memperkirakan kuota. Keduanya di D1 lokal, jadi tidak mengukur CPU atau kuota di Cloudflare. Optimasi tambahan tidak dikerjakan sekarang.
 - **Hak akses:** tidak berubah. QA dan Manajemen melihat saja. Cakupan selain `all`, termasuk `assigned` untuk Phase 6, ditolak 403 dan ada test-nya.
 - **Tergantung:** P4-08. **Branch:** `feature/crm-column-pagination`.
 

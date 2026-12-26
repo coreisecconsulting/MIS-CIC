@@ -21,7 +21,7 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 - **Rilis production terbatas terpasang** (commit `7d0b29c`). Workflow pertamanya ditandai gagal karena smoke test berjalan sebelum alamatnya siap; pemasangannya berhasil, dan smoke test ulang 8 dari 8. Tidak dijalankan ulang.
 - **Verifikasinya ditutup.** Dilaporkan pemilik: login Super Admin berhasil, akun yang tidak terdaftar ditolak dan tercatat, 38 provinsi, 514 kota, 19 trigger, satu pengguna, tanpa konsultan dan klien, dan kuota jauh dari batas. Hanya halaman depan dan dashboard kosong, sampai 25 Januari 2027. Penggunaan operasional tetap **NO-GO** sampai Phase R.
-- **P4-08A (jumlah kartu per kolom)** dikerjakan di `feature/crm-column-pagination`: [rinciannya](PHASE_4_PLAN.md). Menunggu tinjauan independen; belum digabung atau dipasang. Sesudah dipasang, UAT TD-14 dan TD-15 diulang.
+- **P4-08A (jumlah kartu per kolom)** dikerjakan di `feature/crm-column-pagination`: [rinciannya](PHASE_4_PLAN.md). Tinjauan independen Codex GO (PR #116); belum dipasang. UAT-nya, termasuk ulangan TD-14 dan TD-15, di [Batch UAT M1](BATCH_UAT_M1.md).
 - P4-09 tetap ditahan, delegasi klien tetap di Phase 6, dan kedua sakelar pemasangan `false`.
 
 ### 26 Desember 2026 — Persiapan rilis terbatas
