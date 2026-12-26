@@ -1,6 +1,7 @@
 import { type LoginFailure, type LoginOptions, localLoginSchema } from "@cic/contracts";
 import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { createMiddleware } from "hono/factory";
 import { NotFoundError } from "../../../kernel/app-error";
 import type { HttpEnv } from "../../../platform/http/http-env";
 import { validate } from "../../../platform/http/validate";
@@ -40,6 +41,12 @@ export function createAuthRoutes(
   services: (env: Env, request: Request) => AuthServices,
 ): Hono<HttpEnv> {
   const authServices = (c: Context<HttpEnv>) => services(c.env, c.req.raw);
+  const hidden = () => new NotFoundError("Alamat yang diminta tidak ditemukan.");
+  /** Di luar komputer lokal, isinya tidak pernah dibaca: route ini terbuka tanpa login. */
+  const localOnly = createMiddleware<HttpEnv>(async (c, next) => {
+    if (!authServices(c).local) throw hidden();
+    await next();
+  });
 
   return new Hono<HttpEnv>()
     .get("/options", async (c) => {
@@ -99,12 +106,12 @@ export function createAuthRoutes(
       writeSessionToken(c, result.token);
       return c.redirect("/app");
     })
-    .post("/local", validate("json", localLoginSchema), async (c) => {
+    .post("/local", localOnly, validate("json", localLoginSchema), async (c) => {
       const { local } = authServices(c);
       const { userId } = c.req.valid("json");
       const known = await local?.listUsers();
       if (!local || !known?.some((user) => user.id === userId)) {
-        throw new NotFoundError("Alamat yang diminta tidak ditemukan.");
+        throw hidden();
       }
       writeSessionToken(c, await local.login(userId));
       return c.body(null, 204);
