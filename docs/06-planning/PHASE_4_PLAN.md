@@ -415,7 +415,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
   | Ada peringatan | Semua, sampai batas gabungan | Peringatannya hilang menurut aturan TD-14 |
   | Baru dipindahkan di tab ini, dari papan atau rincian | 5 terbaru | Papan ditutup |
 
-  Paling banyak 20 gabungan, menurut urutan itu. Server memutuskan mana yang masih boleh dan ada di papan; yang tidak dikirim lagi, misalnya karena diarsipkan orang lain, hilang pada pembacaan berikutnya. Peringatan di luar 20 itu tetap tampil sebagai pesan. Catatannya di `board-moves.ts`, jadi ikut dibuang saat akun, izin, atau sesi berganti.
+  Paling banyak 20 gabungan, menurut urutan itu. Server memutuskan mana yang masih boleh dan ada di papan; yang tidak dikirim lagi, misalnya karena diarsipkan orang lain, hilang pada pembacaan berikutnya. Yang belum mendapat tempat tetap dicatat dan diminta lagi saat ada tempat; hanya papan yang benar-benar memintanya yang boleh melepasnya. Catatannya di `board-moves.ts`, jadi ikut dibuang saat akun, izin, atau sesi berganti.
 - **Pemakaian D1**, diukur di D1 lokal dengan 3.000 klien sintetis yang terbagi rata di 11 tahap. Semuanya satu batch:
 
   | Pembacaan | Pernyataan | Baris dibaca |

@@ -106,6 +106,20 @@ describe("jumlah kartu per kolom", () => {
     expect(ids(columnIn(shown, "new").cards)).toEqual(made.slice(8, 13));
   });
 
+  it.each([
+    ["?size=20&more=new:5", 20],
+    ["?size=10&more=new:9", 10],
+    ["?size=10&more=new:10", 10],
+    ["?size=5&more=new:1", 5],
+    ["?size=5&more=new:6", 6],
+    ["?size=20&more=new:21", 21],
+  ])("%s: yang lebih besar berlaku, juga untuk kartu yang dibaca", async (query, limit) => {
+    const made = await fill(23);
+    const shown = columnIn(await board(query), "new");
+    expect(shown).toMatchObject({ limit, total: 23 });
+    expect(ids(shown.cards)).toEqual(made.slice(0, limit));
+  });
+
   it("satu kolom dibaca dari atas, sama persis dengan isinya di papan", async () => {
     const made = await fill(60);
     expect(await column("new", "?limit=15")).toEqual(columnIn(await board("?more=new:15"), "new"));

@@ -1,5 +1,8 @@
 import { CRM_COLUMN_SIZES, type CrmBoard, type CrmCard, type CrmColumn } from "@cic/contracts";
 
+/** Jawaban papan, beserta klien yang diminta tetap tampil saat papan itu dibaca. */
+export type BoardRead = { data: CrmBoard; keep: readonly string[] };
+
 /** Semua kartu yang tampil di satu kolom: yang dipertahankan di atas, lalu yang biasa. */
 export const cardsOf = ({ kept, cards }: CrmColumn): CrmCard[] => [...kept, ...cards];
 

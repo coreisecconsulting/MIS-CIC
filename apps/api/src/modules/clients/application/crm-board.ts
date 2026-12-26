@@ -59,8 +59,12 @@ function columnsOf(
 export function createGetCrmBoard({ board, now }: Dependencies) {
   return async (actor: Actor, { size, more, keep }: CrmBoardQuery): Promise<CrmBoard> => {
     assertReadsList(actor);
-    const data = await board.load(startOfWeek(now()), { size, more, keep });
-    const limitOf = (key: string) => Math.max(size, more[key] ?? 0);
+    // Ditetapkan sekali, supaya yang dibaca dari database sama dengan yang dijawab.
+    const limits = Object.fromEntries(
+      Object.entries(more).map(([key, limit]) => [key, Math.max(size, limit)]),
+    );
+    const data = await board.load(startOfWeek(now()), { size, more: limits, keep });
+    const limitOf = (key: string) => limits[key] ?? size;
     return { figures: data.figures, columns: columnsOf(data, limitOf, actor) };
   };
 }

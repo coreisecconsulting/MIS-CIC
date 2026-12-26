@@ -24,7 +24,7 @@ import {
   useGuardedWrite,
   usePrivateRead,
 } from "@/session/private-data";
-import { boardPath, mergeColumn, replaceColumn } from "./board-columns";
+import { type BoardRead, boardPath, mergeColumn, replaceColumn } from "./board-columns";
 import { useBoardMovesStore } from "./board-moves";
 
 const CLIENTS = ["clients"];
@@ -98,17 +98,18 @@ export function useCrmBoard(size: number) {
     ...PRIVATE_DATA,
     staleTime: 60_000,
     queryKey: [...BOARD, authorization, size],
-    queryFn: ({ queryKey, signal }) => {
+    queryFn: async ({ queryKey, signal }): Promise<BoardRead> => {
       // Dibaca saat pembacaan dimulai, bukan saat layar digambar, supaya selalu yang terbaru.
-      const shown = client.getQueryData<{ data: CrmBoard }>(queryKey)?.data;
-      return read(queryKey, () =>
-        apiGet(boardPath(size, shown, moves.kept()), crmBoardResponseSchema, { signal }),
+      const shown = client.getQueryData<BoardRead>(queryKey)?.data;
+      const keep = moves.kept();
+      const { data } = await read(queryKey, () =>
+        apiGet(boardPath(size, shown, keep), crmBoardResponseSchema, { signal }),
       );
+      return { data, keep };
     },
     // Papan lama tetap tampil selagi jumlah kartunya diganti, kecuali milik akun atau izin lain.
     placeholderData: (previous, last) =>
       last?.queryKey[BOARD.length] === authorization ? previous : undefined,
-    select: (response) => response.data,
     enabled: authorization !== null,
   });
 }
@@ -124,21 +125,20 @@ export function useMoreCards(size: number) {
   const moves = useBoardMovesStore();
   return async ({ key, cards }: CrmColumn): Promise<void> => {
     const queryKey = [...BOARD, authorization, size];
-    const state = client.getQueryState<{ data: CrmBoard }>(queryKey);
+    const state = client.getQueryState<BoardRead>(queryKey);
     if (!state?.data || state.status !== "success" || state.fetchStatus !== "idle") return;
     // Umur papannya tidak berubah: kolom lain dan angka utamanya tidak ikut dibaca.
-    const save = (data: CrmBoard, updatedAt: number) =>
-      client.setQueryData(queryKey, { data }, { updatedAt });
+    // `keep` juga tetap: hanya papan utuh yang membuktikan klien tidak ada di kolom mana pun.
+    const save = (shown: BoardRead, data: CrmBoard, updatedAt: number) =>
+      client.setQueryData<BoardRead>(queryKey, { ...shown, data }, { updatedAt });
     const columnNow = () =>
-      client
-        .getQueryData<{ data: CrmBoard }>(queryKey)
-        ?.data.columns.find((column) => column.key === key);
+      client.getQueryData<BoardRead>(queryKey)?.data.columns.find((column) => column.key === key);
 
     const shown = columnNow();
     if (!shown) return;
     const limit = Math.min(cards.length + size, CRM_COLUMN_LIMIT);
     // Dicatat lebih dulu, supaya papan yang dibaca ulang di tengah jalan memakai batas yang baru.
-    save(replaceColumn(state.data.data, { ...shown, limit }), state.dataUpdatedAt);
+    save(state.data, replaceColumn(state.data.data, { ...shown, limit }), state.dataUpdatedAt);
     const started = columnNow();
     const query = new URLSearchParams({ limit: String(limit) });
     const keep = moves.kept();
@@ -146,11 +146,11 @@ export function useMoreCards(size: number) {
     const { data: column } = await read(queryKey, () =>
       apiGet(`/crm/board/columns/${encodeURIComponent(key)}?${query}`, crmColumnResponseSchema),
     );
-    const latest = client.getQueryState<{ data: CrmBoard }>(queryKey);
+    const latest = client.getQueryState<BoardRead>(queryKey);
     // Papannya sudah dibaca ulang, diganti, atau dibuang: jawaban ini lebih lama daripada itu.
     if (!latest?.data || latest.status !== "success" || columnNow() !== started) return;
     const merged = mergeColumn(latest.data.data, column);
-    if (merged) save(merged, latest.dataUpdatedAt);
+    if (merged) save(latest.data, merged, latest.dataUpdatedAt);
     else await client.invalidateQueries({ queryKey, exact: true });
   };
 }

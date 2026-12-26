@@ -286,12 +286,11 @@ describe("kartu di luar batas kolomnya", () => {
     expect(lastQuery("/crm/board")).toEqual({});
   });
 
-  it("lebih dari 20 peringatan: yang tidak sempat diminta tidak dianggap hilang", async () => {
-    const { client } = open();
-    await advance("Kopi Satu");
+  /** Sebanyak `count` kartu diperingatkan, yang pertama paling lama. */
+  async function warned(client: ReturnType<typeof open>["client"], count: number) {
     const [, , authorization] =
       client.getQueryCache().find({ queryKey: ["clients", "board"], exact: false })?.queryKey ?? [];
-    const problems = Array.from({ length: 21 }, (_, index) => ({
+    const problems = Array.from({ length: count }, (_, index) => ({
       card: card(`k${100 + index}`, `Lama ${index}`),
       error: new ApiError("Sudah diubah.", 409, "STALE_VERSION"),
       text: "Periksa tahapnya.",
@@ -306,9 +305,84 @@ describe("kartu di luar batas kolomnya", () => {
         recent: [],
       });
     });
-    await act(() => client.invalidateQueries({ queryKey: ["clients", "board"] }));
+    return problems.map((item) => item.card);
+  }
+  const refresh = (client: ReturnType<typeof open>["client"]) =>
+    act(() => client.invalidateQueries({ queryKey: ["clients", "board"] }));
+  const kept = () => (lastQuery("/crm/board").keep ?? "").split(",");
+
+  it("lebih dari 20 peringatan: yang belum pernah diminta tidak dianggap hilang", async () => {
+    const { client } = open();
+    await advance("Kopi Satu");
+    await warned(client, 21);
+    await refresh(client);
+    await quiet();
     // Dua puluh yang terbaru diminta dan memang tidak ada lagi; yang paling lama belum diketahui.
-    expect(await screen.findByText(/^Lama 0:/)).toBeTruthy();
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(kept()).toHaveLength(20);
+    expect(screen.getAllByRole("alert").map(({ textContent }) => textContent)).toEqual([
+      "Lama 0: Periksa tahapnya.",
+    ]);
+    await refresh(client);
+    await quiet();
+    expect(kept()).toEqual(["k100"]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("20 peringatan memenuhi batas: kartu yang baru dipindahkan kembali saat ada tempat", async () => {
+    const moved = card("k1", "Kopi Satu", { version: 4, stage: NEXT, next: null });
+    let isMoved = false;
+    let isArchived = false;
+    let warnings: ReturnType<typeof card>[] = [];
+    // Seperti server: kartu di luar batas hanya dikirim bila diminta.
+    const { client } = open({
+      [BOARD]: () =>
+        ok(
+          board({
+            "Klien Baru": { cards: [card("k2", "Toko Dua")].concat(isMoved ? [] : [moved]) },
+            "Follow Up": {
+              cards: [],
+              total: 90,
+              kept: [...warnings, ...(isMoved && !isArchived ? [moved] : [])].filter(({ id }) =>
+                kept().includes(id),
+              ),
+            },
+          }),
+        ),
+      [STAGE_1]: () => {
+        isMoved = true;
+        return ok({ version: 4 });
+      },
+    });
+    await screen.findByRole("link", { name: "Kopi Satu" });
+    warnings = await warned(client, 20);
+    isMoved = true;
+    // Dipindahkan dari rincian klien, jadi dicatat tanpa perpindahan yang menunggu di papan.
+    act(() => {
+      client.setQueryData<{ recent: string[] }>(
+        client.getQueryCache().find({ queryKey: ["clients", "board-moves"], exact: false })
+          ?.queryKey ?? [],
+        (moves) => moves && { ...moves, recent: ["k1"] },
+      );
+    });
+    await refresh(client);
+    await quiet();
+    expect(kept()).toHaveLength(20);
+    expect(kept()).not.toContain("k1");
+    expect(screen.queryByRole("link", { name: "Kopi Satu" })).toBeNull();
+    // Satu peringatan selesai, jadi ada tempat pada pembacaan berikutnya.
+    warnings = warnings.map((item, index) => (index === 0 ? { ...item, version: 4 } : item));
+    await refresh(client);
+    await quiet();
+    await refresh(client);
+    await quiet();
+    expect(kept()).toHaveLength(20);
+    expect(kept()).toContain("k1");
+    expect(screen.getAllByRole("link", { name: "Kopi Satu" })).toHaveLength(1);
+    // Diminta dan tidak dikirim lagi, misalnya diarsipkan: baru sekarang dilupakan.
+    isArchived = true;
+    await refresh(client);
+    await quiet();
+    await refresh(client);
+    expect(kept()).not.toContain("k1");
   });
 });

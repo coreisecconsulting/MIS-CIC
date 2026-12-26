@@ -1,7 +1,8 @@
-import { CRM_KEPT_LIMIT, type CrmBoard, type CrmCard } from "@cic/contracts";
+import { CRM_KEPT_LIMIT, type CrmCard } from "@cic/contracts";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { PRIVATE_DATA, useAuthorizationKey } from "@/session/private-data";
+import type { BoardRead } from "./board-columns";
 import {
   type BoardProblem,
   boardProblemOf,
@@ -45,12 +46,18 @@ const keptIds = ({ pending, problems, recent }: BoardMoves): string[] =>
     ]),
   ].slice(0, CRM_KEPT_LIMIT);
 
-function settleAll(moves: BoardMoves, board: CrmBoard | undefined): Problem[] {
-  const asked = keptIds(moves);
-  return moves.problems.flatMap((item) => {
-    // Yang tidak sempat diminta belum tentu hilang dari papan, jadi peringatannya tidak disentuh.
-    if (!asked.includes(item.card.id) && !findCard(board, item.card.id)) return item;
-    const next = settleProblem(item, board);
+/**
+ * Papan ini membuktikan keadaan kliennya: kartunya tampil, atau diminta tetapi tidak dikirim. Yang
+ * tidak sempat diminta belum tentu hilang dari papan. Dibandingkan dengan yang benar-benar dikirim
+ * saat papannya dibaca, karena catatannya bisa sudah berubah sesudah itu.
+ */
+const isKnown = ({ data, keep }: BoardRead, id: string) =>
+  keep.includes(id) || findCard(data, id) !== undefined;
+
+function settleAll(problems: Problem[], board: BoardRead | undefined): Problem[] {
+  return problems.flatMap((item) => {
+    if (!board || !isKnown(board, item.card.id)) return item;
+    const next = settleProblem(item, board.data);
     if (next === item) return item;
     return next ? { ...next, isTold: item.isTold } : [];
   });
@@ -138,13 +145,13 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
       if (owns(token)) write({ ...read(), pending: null });
     },
     /** Menyesuaikan peringatan dengan papan terbaru. */
-    settle(board: CrmBoard | undefined) {
+    settle(board: BoardRead | undefined) {
       if (!board) return;
       const moves = read();
       const { problems } = moves;
-      const next = settleAll(moves, board);
+      const next = settleAll(problems, board);
       // Yang diarsipkan, selesai, atau tidak boleh dilihat lagi tidak diminta terus.
-      const recent = moves.recent.filter((id) => findCard(board, id));
+      const recent = moves.recent.filter((id) => !isKnown(board, id) || findCard(board.data, id));
       if (
         recent.length !== moves.recent.length ||
         next.length !== problems.length ||
@@ -187,7 +194,7 @@ export function useBoardMovesStore() {
 }
 
 /** Catatan untuk ditampilkan, sudah disesuaikan dengan `board`, beserta cara mengubahnya. */
-export function useBoardMoves(board: CrmBoard | undefined) {
+export function useBoardMoves(board: BoardRead | undefined) {
   const client = useQueryClient();
   const store = useBoardMovesStore();
   const subscribe = useCallback(
@@ -197,13 +204,12 @@ export function useBoardMoves(board: CrmBoard | undefined) {
       }),
     [client],
   );
-  const moves = useSyncExternalStore(subscribe, store.read);
-  const { pending, problems } = moves;
+  const { pending, problems } = useSyncExternalStore(subscribe, store.read);
   // Selama menunggu, papannya belum tentu memuat hasilnya.
   useEffect(() => {
     if (!pending) store.settle(board);
   }, [store, board, pending]);
-  return { store, pending, problems: pending ? problems : settleAll(moves, board) };
+  return { store, pending, problems: pending ? problems : settleAll(problems, board) };
 }
 
 /** Untuk rincian klien: tindakan yang berhasil di sana menggantikan peringatan di papan. */

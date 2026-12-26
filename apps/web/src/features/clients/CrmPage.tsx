@@ -133,12 +133,12 @@ function CrmScreen() {
     store.forget(clientId);
   }
 
-  const figures = board.data?.figures;
-  const columns = board.data?.columns ?? [];
+  const figures = board.data?.data.figures;
+  const columns = board.data?.data.columns ?? [];
   const keptIds = new Set(columns.flatMap(({ kept }) => kept.map(({ id }) => id)));
   // Kartunya bisa sudah hilang dari papan, misalnya diarsipkan orang lain, atau papannya gagal dimuat.
   // Pesannya tidak ikut hilang.
-  const offBoard = problems.filter(({ card }) => !findCard(latest, card.id));
+  const offBoard = problems.filter(({ card }) => !findCard(latest?.data, card.id));
   return (
     <>
       <PageHeader
