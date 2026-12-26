@@ -63,6 +63,17 @@ Status setiap tugas ada di [Sprint EOR-01](SPRINT_EOR_01.md).
 | F6 | Kartu yang dipertahankan, **Muat lagi**, dan papan berisi lebih dari 50 klien | Penandanya sama dengan di daftar; tidak ada kartu ganda | |
 | F7 | Klien yang punya jadwal dipindahkan ke Tidak lanjut lalu dibuka lagi; klien lain diarsipkan lalu dipulihkan | Jadwalnya menjadi "Dihentikan" dan tidak dihitung. Sesudah dibuka, tidak aktif sampai pengguna menyimpan jadwal baru | |
 
+## Data acuan konsultan
+
+**Acuan:** di `047d2fa`, daftar Asal Kelas dan Angkatan kosong karena belum diisi, bukan karena kerusakan. Sesudah diisi, menambah, mengubah, menyaring, dan membuka ulang konsultan lulus. Yang diperiksa di sini hanya kesiapannya pada pemasangan ini. **Risiko:** konsultan tidak bisa ditambah.
+
+| # | Skenario | Lulus bila | Hasil |
+|---|---|---|---|
+| M1 | Super Admin membuka **Kategori & Pilihan** | Asal Kelas, Angkatan, dan Expertise masing-masing punya minimal satu pilihan aktif | |
+| M2 | Buka formulir tambah dan ubah konsultan | Semua pilihan aktif tampil dan bisa disimpan. Yang nonaktif tidak tampil, kecuali yang sudah dipakai profil itu, bertanda "(nonaktif)" | |
+
+Bila M1 lulus tetapi pilihannya tidak tampil atau tidak bisa disimpan, **catat sebagai bug yang menahan EOR**. Muat ulang halamannya lebih dulu, karena daftar yang sudah terbuka bisa tertinggal sekitar 30 detik.
+
 ## UAT minimum EOR
 
 **Risiko:** hak akses dan data pribadi. Yang sudah lulus di `5008ff3` dan kodenya tidak berubah tidak diulang; sebut buktinya di kolom Hasil.

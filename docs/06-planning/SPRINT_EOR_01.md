@@ -29,6 +29,7 @@ Dimulai sesudah semua tugas Integrated. Berurutan:
         OR c.crm_stage_id IN ('stage-completed', 'stage-lost'))) AS klien_berhenti;
   ```
 - [ ] Satu pemasangan development atas persetujuan pemilik proyek, lalu smoke test.
+- [ ] **Data acuan siap di development:** Super Admin memastikan Asal Kelas, Angkatan, dan Expertise masing-masing punya pilihan aktif, lewat **Kategori & Pilihan** dan [panduannya](../04-infrastructure/MASTER_DATA_SETUP.md). Tidak lewat kode, seed, atau Console. Daftar resminya ditentukan Super Admin; di production diisi sesudah data asli diizinkan (E13 di EOR).
 - [ ] [Batch UAT M1](BATCH_UAT_M1.md), beserta CPU dan pemeriksaan keamanan (E5 sampai E9 di EOR).
 - [ ] Perbaikan temuan dan uji ulang yang terdampak saja.
 - [ ] Sisa risiko TD-18 lintas tab dan perangkat diputuskan pemilik proyek.
