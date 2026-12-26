@@ -9,6 +9,8 @@ type Props<Item> = {
   itemKey: (item: Item) => string;
   /** Isi kartu, termasuk tombol pindahnya. Papan ini tidak mengenal aturan tahap. */
   renderCard: (item: Item) => ReactNode;
+  /** Bagian bawah kolom, misalnya tombol untuk memuat kartu berikutnya. */
+  renderFooter?: (columnKey: string) => ReactNode;
   /** Hanya untuk pemuatan pertama. Saat memuat ulang, biarkan kartu lama tetap tampil. */
   loading?: boolean;
 };
@@ -19,6 +21,7 @@ export function KanbanBoard<Item>({
   columns,
   itemKey,
   renderCard,
+  renderFooter,
   loading = false,
 }: Props<Item>) {
   const board = useRef<HTMLElement>(null);
@@ -55,7 +58,13 @@ export function KanbanBoard<Item>({
       className="relative grid auto-cols-[minmax(220px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2.5"
     >
       {columns.map((column) => (
-        <KanbanColumn key={column.key} column={column} itemKey={itemKey} renderCard={renderCard} />
+        <KanbanColumn
+          key={column.key}
+          column={column}
+          itemKey={itemKey}
+          renderCard={renderCard}
+          footer={renderFooter?.(column.key)}
+        />
       ))}
     </section>
   );

@@ -6,6 +6,8 @@ import type {
   ClientSearch,
   ClientStages,
   CrmBoard,
+  CrmBoardQuery,
+  CrmColumnQuery,
   CrmSettings,
   OptionSet,
   OrderCrmColumns,
@@ -91,9 +93,9 @@ export type BoardCard = {
   createdAt: number;
   pic: string | null;
 };
-export type BoardData = {
+export type BoardColumns = {
   columns: { key: string; label: string }[];
-  /** Semua tahap. `cards` paling banyak `CRM_COLUMN_LIMIT` per tahap, terbaru lebih dulu. */
+  /** Semua tahap. `cards` sebatas batas kolomnya untuk setiap tahap, terbaru lebih dulu. */
   stages: {
     key: StageKey;
     label: string;
@@ -101,12 +103,16 @@ export type BoardData = {
     total: number;
     cards: BoardCard[];
   }[];
-  figures: CrmBoard["figures"];
+  /** Yang diminta lewat `keep` dan tidak terarsip, dengan tahapnya sekarang. */
+  kept: (BoardCard & { stage: StageKey })[];
 };
+export type BoardData = BoardColumns & { figures: CrmBoard["figures"] };
 
 export interface CrmBoardReader {
   /** Klien yang tidak terarsip. `newSince` adalah awal hitungan klien baru. */
-  load(newSince: number): Promise<BoardData>;
+  load(newSince: number, view: CrmBoardQuery): Promise<BoardData>;
+  /** Hanya kolom ini. `columns` kosong bila kolomnya tidak ada. */
+  loadColumn(key: string, view: CrmColumnQuery): Promise<BoardColumns>;
 }
 
 export type StageChange = {

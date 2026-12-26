@@ -12,11 +12,14 @@ type Props = {
   /** Kartu lain sedang disimpan. */
   isBlocked: boolean;
   problem: string | null;
+  /** Tampil di luar batas kolomnya, karena baru dipindahkan atau diperingatkan. */
+  isKept: boolean;
   onAdvance: (card: CrmCard) => void;
 };
 
 /** Isi satu kartu papan. Tombol Maju hanya ada bila server memberi tujuannya. */
-export function CrmCardContent({ card, detail, isMoving, isBlocked, problem, onAdvance }: Props) {
+export function CrmCardContent(props: Props) {
+  const { card, detail, isMoving, isBlocked, problem, isKept, onAdvance } = props;
   const { businessName, code, stage, pic, next } = card;
   return (
     <>
@@ -28,6 +31,11 @@ export function CrmCardContent({ card, detail, isMoving, isBlocked, problem, onA
         <StatusBadge tone="info">{stage.label}</StatusBadge>
       </p>
       <p className="mt-1.5 text-small text-ink-soft">PIC: {pic ?? "belum ada"}</p>
+      {isKept && (
+        <p className="mt-1.5 text-small text-ink-soft">
+          Tetap ditampilkan karena baru dipindahkan atau perlu diperiksa.
+        </p>
+      )}
       {problem && (
         <p role="alert" className="mt-2 text-small text-danger">
           {problem}

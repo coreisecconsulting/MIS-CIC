@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api-client";
 import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
-import { useForgetBoardProblem } from "../../board-moves";
+import { useFollowOnBoard, useForgetBoardProblem } from "../../board-moves";
 import { problemAfterLeaving, problemOf } from "../../write-problems";
 import { EMPTY_DRAFT, type StageDraft } from "./stage-draft";
 
@@ -40,6 +40,7 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
   const toast = useToast();
   const isOpen = useIsOpen();
   const forgetBoardProblem = useForgetBoardProblem();
+  const followOnBoard = useFollowOnBoard();
   const { to, reason, reasonProblem } = draft;
   const [isConfirming, setIsConfirming] = useState(false);
   // Tujuan yang tidak berlaku lagi sesudah data dimuat ulang dianggap belum dipilih.
@@ -47,6 +48,8 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
 
   async function send({ key, label, needsReason }: Move) {
     onDraft({ message: null, problem: null });
+    // Sebelum dikirim, karena papan sudah mulai dibaca ulang saat jawabannya diolah.
+    if (change.isCurrent()) followOnBoard(clientId);
     try {
       await change.mutateAsync({
         kind: "stage",

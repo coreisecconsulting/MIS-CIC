@@ -16,14 +16,26 @@ export const card = (id: string, businessName: string, changes: Record<string, u
   next: NEXT,
   ...changes,
 });
-type Column = { cards: ReturnType<typeof card>[]; total?: number };
+type Card = ReturnType<typeof card>;
+type Column = {
+  cards: Card[];
+  total?: number;
+  limit?: number;
+  kept?: Card[];
+  stages?: { key: string; label: string; total: number }[];
+};
+export const columnOf = (title: string, { cards, total, ...rest }: Column) => ({
+  key: title,
+  title,
+  total: total ?? cards.length,
+  limit: 5,
+  cards,
+  kept: [],
+  stages: [],
+  ...rest,
+});
 export const board = (columns: Record<string, Column>, figures = {}) => ({
-  columns: Object.entries(columns).map(([title, { cards, total }]) => ({
-    key: title,
-    title,
-    total: total ?? cards.length,
-    cards,
-  })),
+  columns: Object.entries(columns).map(([title, column]) => columnOf(title, column)),
   figures: { newThisWeek: 3, agreement: { reached: 1, total: 3 }, ...figures },
 });
 export const START = board({
@@ -60,8 +72,9 @@ export function open(extra: Replies = {}, permissions = OPERATIONS, path = "/app
     );
   return { client, router, become, cached };
 }
+/** Bagian sesudah tanda tanya tidak ikut dibandingkan. */
 export const calls = (part: string) =>
-  vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith(part));
+  vi.mocked(fetch).mock.calls.filter(([url]) => String(url).split("?")[0]?.endsWith(part));
 export const writes = () =>
   calls("/stage").map(([url, init]) => ({
     url,

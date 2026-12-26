@@ -136,7 +136,7 @@ export async function prepareClients() {
 }
 
 /** Peran buatan: hanya memuat izin yang disebut, dengan cakupannya. */
-export async function customRole(grants: Record<string, "all" | "own">) {
+export async function customRole(grants: Record<string, "all" | "assigned" | "own">) {
   const id = crypto.randomUUID();
   await env.DB.batch([
     env.DB.prepare(
