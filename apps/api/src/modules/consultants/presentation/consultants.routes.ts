@@ -27,6 +27,7 @@ import type { Actor } from "../../../kernel/actor";
 import { UnauthenticatedError } from "../../../kernel/app-error";
 import { requires } from "../../../platform/http/authenticate";
 import type { HttpEnv } from "../../../platform/http/http-env";
+import { requireConsultantBulkData } from "../../../platform/http/require-consultant-bulk-data";
 import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
 import { readSessionToken } from "../../identity/public";
@@ -73,6 +74,7 @@ export function createConsultantRoutes(services: (env: Env) => ConsultantService
       "/export",
       requires("consultants.export"),
       sameActor,
+      requireConsultantBulkData,
       validate("json", consultantExportQuerySchema),
       async (c) => {
         // Ekspor terikat ke sesi. Tanpa token, tidak ada yang bisa diikat, jadi ditolak.

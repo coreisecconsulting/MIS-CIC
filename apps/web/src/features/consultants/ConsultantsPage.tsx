@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/molecules/PageHeader";
+import { useSystemHealth } from "@/features/system-status/api";
 import { useListParams } from "@/lib/list-params";
 import { useAccountNavigate, useAuthorizationKey, useRecoveryKey } from "@/session/private-data";
 import { useCan } from "@/session/session";
@@ -39,6 +40,9 @@ function ConsultantsScreen() {
   // Formulir berisi kontak, jadi butuh izin kolom juga. API memeriksa hal yang sama.
   const canManage = can("consultants.manage", "all");
   const canAdd = canManage && seesPrivate;
+  const { data: health, isSuccess: knowsEnvironment } = useSystemHealth();
+  const canUseBulkData =
+    knowsEnvironment && (health.environment === "local" || health.environment === "development");
   const detailOf = (target: string) => ({ pathname: `/app/konsultan/${target}`, search });
 
   return (
@@ -48,10 +52,12 @@ function ConsultantsScreen() {
         description="Alumni AKBS dan kelas CORe ISEC."
         actions={
           <>
-            {authorization && can("consultants.export", "all") && (
+            {canUseBulkData && authorization && can("consultants.export", "all") && (
               <ConsultantExport key={authorization} query={withoutEmpty(query)} />
             )}
-            {authorization && canAdd && <ConsultantImport key={`import ${authorization}`} />}
+            {canUseBulkData && authorization && canAdd && (
+              <ConsultantImport key={`import ${authorization}`} />
+            )}
             {canAdd && (
               <Button onClick={() => setAdding(authorization)}>
                 <Plus aria-hidden="true" className="size-4" />
