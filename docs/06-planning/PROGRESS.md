@@ -8,14 +8,7 @@ Keadaan sekarang saja, paling banyak sekitar 5 KB. Diperbarui di akhir setiap se
 
 **[Early Operational Release (EOR)](EARLY_OPERATIONAL_RELEASE.md):** siap teknis 7–8 Januari 2027; data asli 11–15 Januari 2027, sementara, sesudah semua syaratnya terpenuhi.
 
-## Pekerjaan aktif
-
-| Pekerjaan | Status | Berikutnya |
-|---|---|---|
-| P4-08A Jumlah kartu per kolom | **Integrated** (`899f960`), belum Deployed, belum Verified | [Batch UAT M1](BATCH_UAT_M1.md) |
-| TD-18 Perbaikan minimal | Disetujui, belum dimulai | Claude, sesudah workflow ini terintegrasi dan aba-aba pemilik |
-| TD-08 dan penutupan impor/ekspor massal | Disetujui, belum dimulai | Codex, bersamaan dengan TD-18 |
-| P4-09 Follow up | **HOLD** | Sesudah TD-18 dan aba-aba pemilik |
+**[Sprint EOR-01](SPRINT_EOR_01.md):** semua tugasnya sudah **Integrated**: P4-08A, TD-08 beserta penutupan impor/ekspor, TD-18, dan P4-09 dengan migration `0010`. Belum ada yang Deployed atau Verified. Tinjauan independen TD-18 dan P4-09 tertunda sampai akhir sprint. **Berikutnya:** langkah akhir sprint.
 
 ## Fase
 
@@ -23,7 +16,7 @@ Keadaan sekarang saja, paling banyak sekitar 5 KB. Diperbarui di akhir setiap se
 |---|---|
 | 0, 2A, 3 | Selesai. Phase 3: impor dan ekspor untuk pekerjaan belum diizinkan |
 | 1, 2, 2B | Bagian yang dibutuhkan selesai; sisanya di [arsip](PROGRESS_ARCHIVE.md) |
-| 4 Member, Klien, dan CRM | P4-01 sampai P4-08A Integrated; P4-09 HOLD; P4-10 ditunda; P4-11 dan seterusnya belum dimulai |
+| 4 Member, Klien, dan CRM | P4-01 sampai P4-09 Integrated; P4-10 ditunda; P4-11 dan seterusnya belum dimulai |
 | 5 sampai 11 | Belum dimulai. Delegasi klien tetap di Phase 6 |
 | R | Pemeriksaannya berlaku untuk EOR tanpa dikurangi; belum terpenuhi |
 

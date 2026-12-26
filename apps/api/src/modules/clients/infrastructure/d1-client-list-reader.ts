@@ -6,6 +6,9 @@ import {
   phoneSearchDigits,
 } from "@cic/contracts";
 import type { ClientListReader } from "../application/ports";
+import { markerOf } from "../domain/follow-ups";
+import { isOnBoard, type StageKey } from "../domain/stages";
+import { MARKER_COLUMNS, type MarkerRow } from "./d1-client-follow-ups";
 
 /** Selalu diakhiri `c.id`, supaya urutan pasti dan baris tidak berpindah antarhalaman. */
 const SORTS: Record<ClientSearch["sort"], string> = {
@@ -18,8 +21,11 @@ const SORTS: Record<ClientSearch["sort"], string> = {
 };
 
 type Statement = { sql: string; args: (string | number)[] };
-/** Tanpa hak atas identitas, nama pemilik tidak di-`SELECT` dan tidak ikut dicari. */
-type Scope = { seesOwner: boolean };
+/**
+ * Tanpa hak atas identitas, nama pemilik tidak di-`SELECT` dan tidak ikut dicari. Tanpa hak atas
+ * catatan, begitu juga follow up.
+ */
+type Scope = { seesOwner: boolean; seesFollowUps?: boolean };
 
 function filtersOf(search: ClientSearch, { seesOwner }: Scope): Statement {
   const where = [
@@ -70,6 +76,7 @@ export function searchStatements(
          ORDER BY ${order} LIMIT ? OFFSET ?
        )
        SELECT c.id, c.code, c.business_name, ${scope.seesOwner ? "c.owner_name," : ""}
+         ${scope.seesFollowUps ? `${MARKER_COLUMNS},` : ""}
          (SELECT label FROM master_options WHERE id = c.sector_option_id) AS sector,
          (SELECT name FROM cities WHERE code = c.city_code) AS city,
          (SELECT full_name FROM users WHERE id = c.pic_user_id) AS pic,
@@ -105,15 +112,23 @@ type Row = {
   sector: string | null;
   city: string | null;
   pic: string | null;
-  stage_key: string;
+  stage_key: StageKey;
   stage_label: string;
   client_status: ClientSummary["status"];
   qualification: ClientSummary["qualification"];
   created_at: number;
   archived_at: number | null;
-};
+} & MarkerRow;
 
-const toSummary = (row: Row): ClientSummary => ({
+/** Tidak ada bila tidak dibaca, dan null untuk klien yang tidak lagi berjalan. */
+function followUpOf(row: Row, today: string): Pick<ClientSummary, "followUp"> {
+  if (row.hasFollowUp === undefined) return {};
+  if (row.archived_at !== null || !isOnBoard(row.stage_key)) return { followUp: null };
+  const state = { activeDueOn: row.activeDueOn ?? null, hasAny: row.hasFollowUp === 1 };
+  return { followUp: markerOf(state, today) };
+}
+
+const toSummary = (row: Row, today: string): ClientSummary => ({
   id: row.id,
   code: row.code,
   businessName: row.business_name,
@@ -121,6 +136,7 @@ const toSummary = (row: Row): ClientSummary => ({
   sector: row.sector,
   city: row.city,
   pic: row.pic,
+  ...followUpOf(row, today),
   stage: { key: row.stage_key, label: row.stage_label },
   status: row.client_status,
   qualification: row.qualification,
@@ -131,7 +147,7 @@ const toSummary = (row: Row): ClientSummary => ({
 export class D1ClientListReader implements ClientListReader {
   constructor(private readonly db: D1Database) {}
 
-  async search(search: ClientSearch, scope: Scope): Promise<ClientPage> {
+  async search(search: ClientSearch, scope: Scope & { today: string }): Promise<ClientPage> {
     const { rows, stages } = searchStatements(search, scope);
     const [found, counted] = await this.db.batch<Record<string, unknown>>(
       [rows, stages].map(({ sql, args }) => this.db.prepare(sql).bind(...args)),
@@ -141,7 +157,7 @@ export class D1ClientListReader implements ClientListReader {
       .filter(({ key }) => !search.stage || key === search.stage)
       .reduce((sum, stage) => sum + stage.total, 0);
     return {
-      data: ((found?.results ?? []) as Row[]).map(toSummary),
+      data: ((found?.results ?? []) as Row[]).map((row) => toSummary(row, scope.today)),
       meta: { page: search.page, pageSize: search.pageSize, total },
       stageCounts,
     };

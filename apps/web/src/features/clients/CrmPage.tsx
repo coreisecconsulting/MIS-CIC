@@ -1,5 +1,5 @@
 import { CRM_COLUMN_SIZES, type CrmBoard, type CrmCard } from "@cic/contracts";
-import { ChartNoAxesColumn, UserPlus } from "lucide-react";
+import { CalendarClock, ChartNoAxesColumn, PhoneOff, UserPlus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
@@ -25,6 +25,7 @@ import { findCard } from "./board-problem";
 import { ClientDetailPanel } from "./components/ClientDetail";
 import { CrmCardContent } from "./components/CrmCardContent";
 import { CrmColumnFooter } from "./components/CrmColumnFooter";
+import { isNotSent, isOffline, LAST_NOT_SENT, OFFLINE_REASON, pressOnce } from "./stage-dispatch";
 import { problemAfterLeaving } from "./write-problems";
 
 /** Perpindahan yang lebih lama dari ini dijelaskan. Yang biasa selesai sebelumnya, tanpa kedipan. */
@@ -100,10 +101,21 @@ function CrmScreen() {
 
   async function move(card: CrmCard) {
     if (!card.next || !advance.isCurrent()) return;
+    // Sebelum dicatat, supaya peringatan lama yang belum pasti di kartu ini tidak ikut terhapus.
+    if (isOffline())
+      return toast(
+        store.isUncertain(card.id)
+          ? `${card.businessName}: ${LAST_NOT_SENT}`
+          : `${card.businessName} belum dipindahkan. ${OFFLINE_REASON}`,
+      );
     const token = store.start(card);
     if (!token) return;
     try {
-      await advance.mutateAsync({ id: card.id, version: card.version, to: card.next.key });
+      const { id, version, next } = card;
+      await pressOnce(
+        () => store.owns(token),
+        (press) => advance.mutateAsync({ id, version, to: next.key, press }),
+      );
       if (advance.isCurrent() && store.owns(token))
         toast(`${card.businessName} dipindahkan ke ${card.next.label}.`);
       if (store.owns(token)) store.follow(card.id);
@@ -114,7 +126,8 @@ function CrmScreen() {
         const told = isOpen.current ? null : store.tell();
         if (told) toast(problemAfterLeaving(told.error));
         // Alasannya langsung tampil. Tombolnya baru aktif lagi sesudah papan terbaru dibaca.
-        await refreshBoard();
+        if (!isNotSent(error)) await refreshBoard();
+        else if (store.isUncertain(card.id)) toast(`${card.businessName}: ${LAST_NOT_SENT}`);
       }
     } finally {
       store.finish(token);
@@ -188,6 +201,22 @@ function CrmScreen() {
               icon={ChartNoAxesColumn}
               loading={board.isPending}
             />
+            {figures?.followUps && (
+              <>
+                <StatCard
+                  label="Belum di-follow up"
+                  value={figures.followUps.never}
+                  icon={PhoneOff}
+                  tone={figures.followUps.never > 0 ? "attention" : "neutral"}
+                />
+                <StatCard
+                  label="Follow up terlambat"
+                  value={figures.followUps.overdue}
+                  icon={CalendarClock}
+                  tone={figures.followUps.overdue > 0 ? "attention" : "neutral"}
+                />
+              </>
+            )}
           </div>
           <div className="mb-3 flex justify-end">
             <FilterSelect

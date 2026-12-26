@@ -11,7 +11,7 @@
 | API | Vitest dan plugin Cloudflare | Route sampai D1, sesi, CSRF, bentuk error | Setiap PR |
 | Migration | Vitest | Semua migration dari nol, dan dari versi sebelumnya dengan data contoh | PR yang mengubah `database/` |
 | Komponen | Testing Library | Form, tabel, empat keadaan halaman | Setiap PR |
-| End-to-end | Batch UAT; Playwright di CI **belum ada** (2B.5B ditunda) | Alur inti di 375 px dan desktop | Per milestone |
+| End-to-end | Batch UAT; Playwright di CI **belum ada** (2B.5B ditunda) | Alur inti di 375 px dan desktop | Akhir sprint |
 | Performa | k6, `rows_read`, CPU | Endpoint utama | Phase R dan sebelum rilis besar |
 | Keamanan | Test otorisasi, `pnpm audit`, pemeriksaan OWASP manual | - | Setiap PR dan Phase R |
 | Smoke | Skrip kecil | Health, login, query baca | Setelah deploy |

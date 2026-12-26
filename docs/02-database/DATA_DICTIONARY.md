@@ -342,7 +342,7 @@ Usaha calon klien atau klien. Pembagian kolom per izin mengikuti `modules/client
 |---|---|---|---|---|---|
 | id | TEXT | tidak | - | PK | UUIDv7 |
 | code | TEXT | tidak | - | U | CIC-C-0001 |
-| member_id | TEXT | ya | - | FK members, U | Akun member pemilik; NULL bila belum punya akun. Belum ada di `0007`; ditambahkan di `0011` |
+| member_id | TEXT | ya | - | FK members, U | Akun member pemilik; NULL bila belum punya akun. Belum ada di `0007`; ditambahkan di `0012` |
 | owner_name | TEXT | tidak | - | - | [identity] Nama owner |
 | owner_phone_e164 | TEXT | tidak | - | - | [identitas] Nomor WA owner. Boleh sama untuk beberapa usaha |
 | owner_position | TEXT | ya | - | - | [identity] Jabatan di bisnis |
@@ -410,10 +410,14 @@ Catatan follow up dan pengingat berikutnya.
 | done_at | INTEGER | ya | - | - | Waktu dilakukan; NULL berarti masih terbuka |
 | summary | TEXT | ya | - | - | Ringkasan hasil |
 | next_action | TEXT | ya | - | - | Tindak lanjut berikutnya |
+| no_next_reason | TEXT | ya | - | - | Alasan tanpa jadwal berikutnya. Hanya untuk yang sudah dilakukan; diwajibkan aplikasi (`0010`) |
+| stopped_at | INTEGER | ya | - | - | Dihentikan trigger saat kliennya selesai, tidak lanjut, atau diarsipkan (`0010`) |
 | created_by | TEXT | tidak | - | FK users | Pembuat |
 | created_at | INTEGER | tidak | - | - | Waktu dibuat |
 
-index ix_followups_open (pic_user_id, due_on) bila `done_at IS NULL`; index ix_followups_client (client_id, due_on).
+index ix_followups_open (pic_user_id, due_on) bila `done_at IS NULL`; index ix_followups_client (client_id, due_on). Aktif berarti `done_at` dan `stopped_at` kosong: unik ux_followups_active (client_id) dan index ix_followups_due (due_on), keduanya hanya untuk yang aktif.
+
+Status tidak disimpan: aktif, selesai, dan dihentikan diturunkan dari kedua waktu itu, sedangkan terlambat dihitung menurut tanggal WIB saat dibaca. Trigger menolak follow up baru untuk klien yang berhenti, serta mengubah atau menghapus yang sudah selesai atau dihentikan.
 
 ### client_delegations
 

@@ -8,6 +8,7 @@ import {
   consultantPageSchema,
   consultantVersionResponseSchema,
   createdConsultantResponseSchema,
+  healthResponseSchema,
   type LinkConsultant,
   linkableUserListSchema,
   type UpdateConsultant,
@@ -21,6 +22,19 @@ import {
   useGuardedWrite,
   usePrivateRead,
 } from "@/session/private-data";
+
+export function useConsultantBulkDataEnabled() {
+  const environment = useQuery({
+    queryKey: ["system", "health"],
+    queryFn: ({ signal }) =>
+      apiGet("/health", healthResponseSchema, { signal, acceptStatus: [503] }),
+    select: (response) => response.data.environment,
+  });
+
+  return (
+    environment.isSuccess && (environment.data === "local" || environment.data === "development")
+  );
+}
 
 export const CONSULTANTS = ["consultants"];
 const LIST = [...CONSULTANTS, "list"];

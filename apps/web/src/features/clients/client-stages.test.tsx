@@ -5,6 +5,12 @@ import { createQueryClient } from "@/app/query-client";
 import { denied, meData, openApp, type Replies } from "../../../test/render-app";
 
 const OPERATIONS = ["clients.read", "clients.crm.manage", "clients.notes.read"];
+const NO_FOLLOW_UPS = {
+  marker: { status: "never", dueOn: null },
+  today: "2026-12-26",
+  active: null,
+  history: [],
+};
 const ok = (data: unknown) => Response.json({ data });
 const detail = (id: string, name: string) => ({
   id,
@@ -65,6 +71,8 @@ function open(extra: Replies = {}, permissions = OPERATIONS) {
       "GET /api/v1/clients/k1/stages": () => ok(stages()),
       "GET /api/v1/clients/k2/stages": () => ok(stages({ history: [] })),
       "POST /api/v1/clients/k1/stage": () => ok({ version: 4 }),
+      "GET /api/v1/clients/k1/followups": () => ok(NO_FOLLOW_UPS),
+      "GET /api/v1/clients/k2/followups": () => ok(NO_FOLLOW_UPS),
       ...extra,
     },
     client,

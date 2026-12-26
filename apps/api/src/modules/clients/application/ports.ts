@@ -1,6 +1,7 @@
 import type {
   ClientDetail,
   ClientFilterOptions,
+  ClientFollowUps,
   ClientFormOptions,
   ClientPage,
   ClientSearch,
@@ -9,6 +10,8 @@ import type {
   CrmBoardQuery,
   CrmColumnQuery,
   CrmSettings,
+  FollowUp,
+  FollowUpChannel,
   OptionSet,
   OrderCrmColumns,
   SimilarClient,
@@ -92,6 +95,9 @@ export type BoardCard = {
   version: number;
   createdAt: number;
   pic: string | null;
+  /** Hanya bila diminta lewat `withFollowUps`. */
+  activeDueOn?: string | null;
+  hasFollowUp?: number;
 };
 export type BoardColumns = {
   columns: { key: string; label: string }[];
@@ -107,12 +113,63 @@ export type BoardColumns = {
   kept: (BoardCard & { stage: StageKey })[];
 };
 export type BoardData = BoardColumns & { figures: CrmBoard["figures"] };
+/** Tanpa `withFollowUps`, follow up tidak dibaca sama sekali. `today` adalah tanggal WIB. */
+type FollowUpScope = { withFollowUps: boolean };
 
 export interface CrmBoardReader {
   /** Klien yang tidak terarsip. `newSince` adalah awal hitungan klien baru. */
-  load(newSince: number, view: CrmBoardQuery): Promise<BoardData>;
+  load(
+    newSince: number,
+    view: CrmBoardQuery & FollowUpScope & { today: string },
+  ): Promise<BoardData>;
   /** Hanya kolom ini. `columns` kosong bila kolomnya tidak ada. */
-  loadColumn(key: string, view: CrmColumnQuery): Promise<BoardColumns>;
+  loadColumn(key: string, view: CrmColumnQuery & FollowUpScope): Promise<BoardColumns>;
+}
+
+export type FollowUpEntry = {
+  id: string;
+  clientId: string;
+  dueOn: string;
+  picUserId: string;
+  createdAt: number;
+};
+export type FollowUpCompletion = {
+  id: string;
+  clientId: string;
+  channel: FollowUpChannel;
+  summary: string | null;
+  nextAction: string | null;
+  noNextReason: string | null;
+  doneAt: number;
+  next: FollowUpEntry | null;
+};
+export type FoundFollowUps = {
+  /** Kliennya ada di papan dan tidak terarsip. */
+  isOpen: boolean;
+  clientPicId: string | null;
+  active: FollowUp | null;
+  history: FollowUp[];
+  /** Kosong bila tidak diminta. */
+  pics: NonNullable<ClientFollowUps["form"]>["pics"];
+};
+export type FollowUpContext = {
+  isOpen: boolean;
+  hasActive: boolean;
+  /** Akun Tim Pusat yang aktif. */
+  hasPic: boolean;
+  followUp: "active" | "closed" | "missing";
+};
+
+export interface FollowUpStore {
+  find(clientId: string, scope: { withPics: boolean }): Promise<FoundFollowUps | null>;
+  findContext(
+    clientId: string,
+    about: { picUserId: string | null; followUpId?: string },
+  ): Promise<FollowUpContext | null>;
+  /** Gagal dengan ConflictError bila sudah ada yang aktif, juga dari permintaan bersamaan. */
+  schedule(entry: FollowUpEntry, actor: Actor): Promise<void>;
+  /** Gagal dengan StaleVersionError bila follow up ini sudah selesai atau dihentikan. */
+  complete(completion: FollowUpCompletion, actor: Actor): Promise<void>;
 }
 
 export type StageChange = {
@@ -138,7 +195,10 @@ export interface CrmSettingsStore {
 
 export interface ClientListReader {
   /** Tanpa `seesOwner`, nama pemilik tidak dibaca dan pencarian tidak menyentuh kontak. */
-  search(search: ClientSearch, scope: { seesOwner: boolean }): Promise<ClientPage>;
+  search(
+    search: ClientSearch,
+    scope: { seesOwner: boolean; seesFollowUps: boolean; today: string },
+  ): Promise<ClientPage>;
   listFilterOptions(): Promise<ClientFilterOptions>;
 }
 

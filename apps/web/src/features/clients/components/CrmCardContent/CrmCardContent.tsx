@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Link, type To } from "react-router";
 import { StatusBadge } from "@/components/atoms/Badge";
 import { Button } from "@/components/atoms/Button";
+import { FollowUpBadge } from "../FollowUpBadge";
 
 type Props = {
   card: CrmCard;
@@ -20,15 +21,16 @@ type Props = {
 /** Isi satu kartu papan. Tombol Maju hanya ada bila server memberi tujuannya. */
 export function CrmCardContent(props: Props) {
   const { card, detail, isMoving, isBlocked, problem, isKept, onAdvance } = props;
-  const { businessName, code, stage, pic, next } = card;
+  const { businessName, code, stage, pic, next, followUp } = card;
   return (
     <>
       <Link to={detail} className="block font-semibold hover:text-brand-strong">
         {businessName}
       </Link>
       <p className="text-small text-ink-soft">{code}</p>
-      <p className="mt-1.5">
+      <p className="mt-1.5 flex flex-wrap gap-1">
         <StatusBadge tone="info">{stage.label}</StatusBadge>
+        {followUp && <FollowUpBadge marker={followUp} />}
       </p>
       <p className="mt-1.5 text-small text-ink-soft">PIC: {pic ?? "belum ada"}</p>
       {isKept && (

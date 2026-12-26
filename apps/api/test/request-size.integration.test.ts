@@ -88,6 +88,17 @@ describe("setiap endpoint tulis", () => {
     expect(state.sent).toBeLessThan(2 * REQUEST_MAX_BYTES);
   });
 
+  it.each(JSON_WRITES)(
+    "%s menolak JSON kosong dan rusak sebagai kesalahan validasi",
+    async (route) => {
+      for (const body of ["", " \r\n ", '{"terpotong":']) {
+        const response = await send(route, body);
+        expect(response.status).toBe(400);
+        expect(await codeOf(response)).toBe("VALIDATION_FAILED");
+      }
+    },
+  );
+
   it.each(WITHOUT_BODY)("%s tidak membaca isinya", async (route) => {
     const { state, body } = stream(20 * REQUEST_MAX_BYTES);
     await send(route, body);
@@ -135,12 +146,12 @@ describe("validate", () => {
       return c.body(null, 204);
     });
   app.onError(handleError);
-  const post = (body: BodyInit, headers: Record<string, string> = {}) => {
+  const post = (body?: BodyInit, headers: Record<string, string> = {}) => {
     received.mockClear();
     return app.request("/", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
-      body,
+      body: body ?? null,
     });
   };
   /** Hurufnya tiga byte, jadi jumlah huruf jauh di bawah batas saat bytenya sudah tepat di batas. */
@@ -187,6 +198,9 @@ describe("validate", () => {
   });
 
   it("isi kosong dan jenis isi yang salah tetap 400", async () => {
+    const missing = await post();
+    expect(missing.status).toBe(400);
+    expect(await codeOf(missing)).toBe("VALIDATION_FAILED");
     expect((await post("{}")).status).toBe(400);
     expect((await post('{"text":"a"}', { "Content-Type": "text/plain" })).status).toBe(400);
     expect(received).not.toHaveBeenCalled();

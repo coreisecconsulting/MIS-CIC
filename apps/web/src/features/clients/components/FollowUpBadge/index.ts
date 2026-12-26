@@ -1,0 +1,1 @@
+export { FollowUpBadge } from "./FollowUpBadge";

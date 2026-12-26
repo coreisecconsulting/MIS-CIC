@@ -10,6 +10,7 @@ import {
   mayHaveMoved,
   settleProblem,
 } from "./board-problem";
+import { isNotSent } from "./stage-dispatch";
 
 /** Perpindahan yang belum selesai: jawabannya ditunggu, atau papan terbarunya belum terbaca. */
 type PendingMove = {
@@ -18,6 +19,8 @@ type PendingMove = {
   card: CrmCard;
   /** Papannya sudah pernah ditutup selama menunggu. */
   wasLeft: boolean;
+  /** Peringatan belum pasti yang digantikannya. Kembali bila perpindahan ini tidak sempat dikirim. */
+  replaced: Problem | undefined;
 };
 /** `isTold`: pemberitahuannya sudah pernah tampil sesudah papan ditutup. */
 type Problem = BoardProblem & { isTold: boolean };
@@ -110,6 +113,9 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
     owns,
     tell,
     kept: () => keptIds(read()),
+    /** Perpindahan sebelumnya di kartu ini masih bisa tersimpan. */
+    isUncertain: (clientId: string) =>
+      read().problems.some((item) => item.card.id === clientId && mayHaveMoved(item)),
     /** Kartunya tetap bisa ditemukan sesudah berpindah. Dipanggil sebelum papan dibaca ulang. */
     follow(clientId: string) {
       const moves = read();
@@ -124,8 +130,9 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
       const { pending, problems, recent } = read();
       if (pending) return null;
       const token = Symbol(card.id);
+      const replaced = problems.find((item) => item.card.id === card.id && mayHaveMoved(item));
       write({
-        pending: { token, card, wasLeft: false },
+        pending: { token, card, wasLeft: false, replaced },
         problems: problems.filter((item) => item.card.id !== card.id && mayHaveMoved(item)),
         recent,
       });
@@ -136,7 +143,11 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
       const moves = read();
       const { pending, problems } = moves;
       if (pending?.token !== token) return false;
-      const problem = { ...boardProblemOf(pending.card, error, undefined), isTold: false };
+      // Yang tidak terkirim tidak membuktikan apa pun tentang perpindahan sebelumnya.
+      const problem = (isNotSent(error) && pending.replaced) || {
+        ...boardProblemOf(pending.card, error, undefined),
+        isTold: false,
+      };
       write({ ...moves, problems: [...problems, problem] });
       return true;
     },
@@ -193,10 +204,8 @@ export function useBoardMovesStore() {
   return useMemo(() => boardMovesOf(client, authorization), [client, authorization]);
 }
 
-/** Catatan untuk ditampilkan, sudah disesuaikan dengan `board`, beserta cara mengubahnya. */
-export function useBoardMoves(board: BoardRead | undefined) {
+function useMoves(store: ReturnType<typeof useBoardMovesStore>): BoardMoves {
   const client = useQueryClient();
-  const store = useBoardMovesStore();
   const subscribe = useCallback(
     (notify: () => void) =>
       client.getQueryCache().subscribe(({ query }) => {
@@ -204,7 +213,13 @@ export function useBoardMoves(board: BoardRead | undefined) {
       }),
     [client],
   );
-  const { pending, problems } = useSyncExternalStore(subscribe, store.read);
+  return useSyncExternalStore(subscribe, store.read);
+}
+
+/** Catatan untuk ditampilkan, sudah disesuaikan dengan `board`, beserta cara mengubahnya. */
+export function useBoardMoves(board: BoardRead | undefined) {
+  const store = useBoardMovesStore();
+  const { pending, problems } = useMoves(store);
   // Selama menunggu, papannya belum tentu memuat hasilnya.
   useEffect(() => {
     if (!pending) store.settle(board);
@@ -216,3 +231,10 @@ export function useBoardMoves(board: BoardRead | undefined) {
 export const useForgetBoardProblem = () => useBoardMovesStore().forget;
 /** Untuk rincian klien: kartu yang akan dipindahkan dari sana tetap bisa ditemukan di papan. */
 export const useFollowOnBoard = () => useBoardMovesStore().follow;
+/** Untuk rincian klien: perpindahan dari papan yang masih menunggu, di klien mana pun. */
+export function usePendingMove() {
+  const store = useBoardMovesStore();
+  const { pending } = useMoves(store);
+  /** `isWaiting` dibaca saat dipanggil, untuk penanganan yang dibuat sebelum layarnya diperbarui. */
+  return { pending, isWaiting: () => store.read().pending !== null };
+}

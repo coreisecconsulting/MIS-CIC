@@ -24,6 +24,8 @@ export const actionLabels: Record<AuditAction, string> = {
   "client.archived": "Klien diarsipkan",
   "client.restored": "Klien dipulihkan",
   "client.stage-changed": "Tahap klien dipindahkan",
+  "client.followup-created": "Follow up klien dijadwalkan",
+  "client.followup-completed": "Follow up klien diselesaikan",
   "crm-stage.updated": "Pengaturan tahap klien diubah",
   "crm-column.updated": "Kolom papan CRM diubah",
   "crm-column.reordered": "Urutan kolom papan CRM diubah",

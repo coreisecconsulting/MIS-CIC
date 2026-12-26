@@ -21,6 +21,11 @@ import {
   createUpdateClient,
 } from "./modules/clients/application/edit-client";
 import {
+  createCompleteFollowUp,
+  createGetFollowUps,
+  createScheduleFollowUp,
+} from "./modules/clients/application/follow-ups";
+import {
   createListClientFilterOptions,
   createSearchClients,
 } from "./modules/clients/application/list-clients";
@@ -29,6 +34,7 @@ import {
   createListClientFormOptions,
 } from "./modules/clients/application/read-client";
 import { D1ClientEditor } from "./modules/clients/infrastructure/d1-client-editor";
+import { D1ClientFollowUps } from "./modules/clients/infrastructure/d1-client-follow-ups";
 import { D1ClientListReader } from "./modules/clients/infrastructure/d1-client-list-reader";
 import { D1ClientReader } from "./modules/clients/infrastructure/d1-client-reader";
 import { D1ClientStages } from "./modules/clients/infrastructure/d1-client-stages";
@@ -182,13 +188,17 @@ export function clientServices(env: Env): ClientServices {
   const clients = new D1ClientWriter(env.DB);
   const stages = new D1ClientStages(env.DB);
   const editing = { clients, editor: new D1ClientEditor(env.DB), now };
+  const followUps = { followUps: new D1ClientFollowUps(env.DB), newId: uuidV7, now };
   return {
     getStages: createGetClientStages({ stages }),
     moveStage: createMoveClientStage({ stages, newId: uuidV7, now }),
     updateClient: createUpdateClient(editing),
     archiveClient: createArchiveClient(editing),
     restoreClient: createRestoreClient(editing),
-    searchClients: createSearchClients({ list }),
+    searchClients: createSearchClients({ list, now }),
+    getFollowUps: createGetFollowUps(followUps),
+    scheduleFollowUp: createScheduleFollowUp(followUps),
+    completeFollowUp: createCompleteFollowUp(followUps),
     listFilterOptions: createListClientFilterOptions({ list }),
     createClient: createCreateClient({
       clients,
@@ -205,7 +215,7 @@ export function crmServices(env: Env): CrmServices {
   const deps = { settings: new D1CrmSettings(env.DB), now };
   return {
     getBoard: createGetCrmBoard({ board: new D1CrmBoard(env.DB), now }),
-    getColumn: createGetCrmColumn({ board: new D1CrmBoard(env.DB) }),
+    getColumn: createGetCrmColumn({ board: new D1CrmBoard(env.DB), now }),
     getSettings: createGetCrmSettings(deps),
     updateStage: createUpdateCrmStage(deps),
     updateColumn: createUpdateCrmColumn(deps),

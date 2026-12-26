@@ -4,16 +4,11 @@
 
 Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational Release](EARLY_OPERATIONAL_RELEASE.md). Pemasangannya butuh persetujuan pemilik proyek tersendiri. Dijalankan Codex; langkah yang butuh akun atau dashboard dikerjakan pemilik.
 
-| Tugas | Risiko | Status | Pull Request |
-|---|---|---|---|
-| P4-08A Jumlah kartu per kolom | Tinggi | **Integrated** (`899f960`) | #116 |
-| TD-18 Perbaikan minimal | Tinggi | Belum dimulai | |
-| TD-08 dan penutupan impor/ekspor massal | Tinggi | Belum dimulai | |
-| P4-09 Follow up | Tinggi | HOLD | |
+Status setiap tugas ada di [Sprint EOR-01](SPRINT_EOR_01.md).
 
 ## Sebelum mulai
 
-- [ ] [Pemeriksaan sebelum memasang satu batch](../05-development/GIT_WORKFLOW.md#9-batch-uat-dan-pemasangan-development) lengkap. Saat ini tidak ada migration baru sejak `0009`.
+- [ ] [Pemeriksaan sebelum memasang satu batch](../05-development/GIT_WORKFLOW.md#9-batch-uat-dan-pemasangan-development) lengkap. Migration baru sejak `0009`: `0010`, dengan pemeriksaannya sendiri di [Sprint EOR-01](SPRINT_EOR_01.md#akhir-sprint).
 - [ ] `/api/v1/health` menyebut commit yang dipasang, dan smoke test lulus 8 dari 8.
 - [ ] Commit itu memuat semua tugas di daftar ini. Hasil di commit lain tidak dihitung.
 
@@ -37,10 +32,12 @@ Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational
 
 | # | Skenario | Lulus bila | Hasil |
 |---|---|---|---|
-| B1 | Offline, lalu tekan **Maju**; sambungkan lagi dan tunggu | Disebut belum dipindahkan; tidak ada yang terkirim sesudah tersambung; riwayat tidak bertambah | |
-| B2 | Permintaan terkirim, tetapi jawabannya ditahan melewati batas waktu | Disebut belum pasti; papan dibaca ulang; tidak ada pengiriman kedua; riwayat bertambah paling banyak satu | |
+| B1 | Offline, lalu tekan **Maju**; sambungkan lagi dan tunggu | Disebut belum dipindahkan; tidak ada yang terkirim sesudah tersambung, juga bila koneksinya pulih seketika; riwayat tidak bertambah | |
+| B2 | Permintaan terkirim, tetapi jawabannya ditahan melewati batas waktu 30 detik | Disebut belum pasti; papan dibaca ulang; tidak ada pengiriman kedua; riwayat bertambah paling banyak satu | |
 | B3 | **Maju** menunggu, lalu buka rincian klien | Formulir **Pindahkan** terkunci dengan penjelasan | |
-| B4 | Dua tab memindahkan klien yang sama dari versi yang sama | Satu berhasil, satu ditolak; riwayat bertambah satu | |
+| B4 | **Maju** menunggu, lalu halaman dimuat ulang | Di desktop, Chrome meminta konfirmasi | |
+| B5 | Perpindahan pertama terkirim tanpa jawaban, lalu tombolnya ditekan lagi saat offline, di papan dan di rincian | Tetap disebut belum pasti sampai tahap terbaru terbaca; tidak disebut belum dipindahkan | |
+| B6 | Dua tab memindahkan klien yang sama dari versi yang sama | Satu berhasil, satu ditolak; riwayat bertambah satu | |
 
 ## TD-08 dan penutupan impor/ekspor massal
 
@@ -54,7 +51,28 @@ Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational
 
 ## P4-09 Follow up
 
-**HOLD.** Acceptance criteria di [PHASE_4_PLAN](PHASE_4_PLAN.md). Skenarionya ditambahkan bersama Pull Request-nya, paling sedikit: membuat dan menyelesaikan, terlambat di sekitar tengah malam WIB, penanda di papan dan daftar, serta QA yang tidak menerima catatan.
+**Acceptance criteria:** [PHASE_4_PLAN](PHASE_4_PLAN.md#p4-09-follow-up--m), P4-09. **Risiko:** catatan terbaca peran yang tidak berhak, dan klien yang terlupa.
+
+| # | Skenario | Lulus bila | Hasil |
+|---|---|---|---|
+| F1 | Buat follow up pertama; selesaikan sambil menjadwalkan yang berikutnya; lalu selesaikan itu tanpa jadwal | Semuanya ada di riwayat, dan pelakunya benar di Riwayat Aktivitas. Tanpa jadwal ditolak bila alasannya kosong; penandanya "Tanpa jadwal" | |
+| F2 | Follow up yang jatuh tempo hari ini dan kemarin, dilihat sebelum dan sesudah pukul 00.00 WIB | Baru disebut terlambat mulai hari sesudah jatuh tempo, menurut WIB | |
+| F3 | Dua pengguna menyelesaikan follow up yang sama | Satu berhasil, satu diberi tahu datanya sudah berubah; hanya satu jadwal berikutnya | |
+| F4 | QA membuka rincian, papan, dan daftar, serta memanggil API-nya | Tidak ada isi, penanda, atau angka follow up | |
+| F5 | Manajemen dan Konsultan | Manajemen melihat tanpa bisa mengubah; Konsultan ditolak | |
+| F6 | Kartu yang dipertahankan, **Muat lagi**, dan papan berisi lebih dari 50 klien | Penandanya sama dengan di daftar; tidak ada kartu ganda | |
+| F7 | Klien yang punya jadwal dipindahkan ke Tidak lanjut lalu dibuka lagi; klien lain diarsipkan lalu dipulihkan | Jadwalnya menjadi "Dihentikan" dan tidak dihitung. Sesudah dibuka, tidak aktif sampai pengguna menyimpan jadwal baru | |
+
+## Data acuan konsultan
+
+**Acuan:** di `047d2fa`, daftar Asal Kelas dan Angkatan kosong karena belum diisi, bukan karena kerusakan. Sesudah diisi, menambah, mengubah, menyaring, dan membuka ulang konsultan lulus. Yang diperiksa di sini hanya kesiapannya pada pemasangan ini. **Risiko:** konsultan tidak bisa ditambah.
+
+| # | Skenario | Lulus bila | Hasil |
+|---|---|---|---|
+| M1 | Super Admin membuka **Kategori & Pilihan** | Asal Kelas, Angkatan, dan Expertise masing-masing punya minimal satu pilihan aktif | |
+| M2 | Buka formulir tambah dan ubah konsultan | Semua pilihan aktif tampil dan bisa disimpan. Yang nonaktif tidak tampil, kecuali yang sudah dipakai profil itu, bertanda "(nonaktif)" | |
+
+Bila M1 lulus tetapi pilihannya tidak tampil atau tidak bisa disimpan, **catat sebagai bug yang menahan EOR**. Muat ulang halamannya lebih dulu, karena daftar yang sudah terbuka bisa tertinggal sekitar 30 detik.
 
 ## UAT minimum EOR
 

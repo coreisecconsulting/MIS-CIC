@@ -37,6 +37,15 @@ function open(path = "/app/konsultan", permissions = MANAGER, extra: Replies = {
     path,
     {
       ...signedIn(...permissions),
+      "GET /api/v1/health": () =>
+        Response.json({
+          data: {
+            status: "ok",
+            environment: "development",
+            version: "test",
+            checks: { database: "ok" },
+          },
+        }),
       "GET /api/v1/consultants": () => {
         const { page, pageSize } = lastQuery();
         const meta = { page: Number(page), pageSize: Number(pageSize), total: 60 };
@@ -316,3 +325,21 @@ describe("ekspor konsultan", () => {
     expect(downloads()).toHaveLength(2);
   });
 });
+
+it.each(["production", "unknown", undefined])(
+  "menutup operasi massal bila lingkungan %s, tetapi tambah satu konsultan tetap ada",
+  async (environment) => {
+    const { client } = open("/app/konsultan", [...MANAGER, "consultants.export"], {
+      "GET /api/v1/health": () =>
+        Response.json({
+          data: { status: "ok", environment, version: "test", checks: { database: "ok" } },
+        }),
+    });
+    await screen.findByRole("button", { name: /^Konsultan$/ });
+    await waitFor(() =>
+      expect(client.getQueryState(["system", "health"])?.fetchStatus).toBe("idle"),
+    );
+    expect(screen.queryByRole("button", { name: "Impor CSV" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ekspor CSV" })).toBeNull();
+  },
+);

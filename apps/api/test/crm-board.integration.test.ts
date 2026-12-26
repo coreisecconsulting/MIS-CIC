@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { STAGES, type StageKey, stageId } from "../src/modules/clients/domain/stages";
 import { startOfWeek } from "../src/modules/clients/domain/week";
 import {
-  CARDS,
+  cardsSql,
   NEW_SINCE,
   REACHED,
   TOTALS,
@@ -344,7 +344,7 @@ describe("pemakaian D1", () => {
       .join("\n");
 
   it("setiap bagian memakai index", async () => {
-    expect(await plan(CARDS, "stage-lead-in", '{"new":50}', 5)).toMatch(
+    expect(await plan(cardsSql(true), "stage-lead-in", '{"new":50}', 5)).toMatch(
       /SEARCH c USING INDEX ix_clients_stage \(crm_stage_id=\?\)/,
     );
     expect(await plan(TOTALS)).toMatch(/INDEX ix_clients_stage/);
@@ -353,7 +353,9 @@ describe("pemakaian D1", () => {
   });
 
   it("kartu dibaca sebatas batas kolomnya, bukan seluruh tahapnya", async () => {
-    const { meta } = await env.DB.prepare(CARDS).bind("stage-lead-in", '{"new":1}', 5).run();
+    const { meta } = await env.DB.prepare(cardsSql(false))
+      .bind("stage-lead-in", '{"new":1}', 5)
+      .run();
     expect(meta.rows_read).toBeLessThan(8);
   });
 
