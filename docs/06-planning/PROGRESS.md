@@ -17,6 +17,17 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 26 Desember 2026 — Persiapan rilis terbatas
+
+- **Pemasangan development kedua berhasil** (commit `047d2fa`, run 51861599568 percobaan ke-2). Secret Google bertahan; login sesudahnya berhasil menurut pemilik.
+- **UAT oleh Codex di versi itu, belum selesai:** TD-14 lulus 5 dari 5; impor 210 baris, perubahan izin, dan perpindahan bersamaan lulus. **TD-15 gagal 5 dari 5**, hanya di bagian penjelasan. Daftar pilihan yang kosong ternyata pengaturan yang belum diisi. Belum diuji: sesi perangkat kedua, isolasi akun, CPU Worker, dan pemakaian D1.
+- **Tiga Pull Request terpisah disiapkan atas persetujuan pemilik proyek**, belum digabung:
+  - **A, `fix/soft-launch`:** halaman depan tidak lagi menawarkan pendaftaran atau konsultasi, production bertanda `noindex`, [pengaturan awal data acuan](../04-infrastructure/MASTER_DATA_SETUP.md), dan draf pengecualian yang dilengkapi (tetap **belum berlaku**).
+  - **B, `fix/request-body-limit` (#112):** batas 192 KB untuk semua endpoint tulis (TD-05).
+  - **C, `fix/crm-pending-note` (#111):** penjelasan tombol Maju yang terkunci (TD-15).
+- Tinjauan independennya diserahkan ke Codex: [catatan peninjau](../03-security/REVIEW_HANDOVER_SOFT_LAUNCH.md).
+- Production tetap **NO-GO**, P4-09 tetap ditahan, dan kedua sakelar pemasangan `false`.
+
 ### 26 Desember 2026 — Temuan tinjauan PR #108
 
 - Tinjauan dengan konteks baru atas PR #108 menjawab **GO untuk development** dengan satu temuan sedang dan tiga ringan. Peninjaunya Claude yang dijalankan sesi penulisnya; bukan persetujuan eksternal. PR #108 dan #109 sudah digabung sebelum tinjauannya selesai, tanpa pemasangan.

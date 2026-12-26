@@ -16,6 +16,9 @@ export const landingContent = {
   about:
     "Lembaga konsultan bisnis syariah yang membantu UMKM hingga perusahaan menata keuangan, SDM, akad kemitraan, dan strategi usaha.",
   steps: ["Gabung member", "Konsultasi awal", "Assessment", "Presentasi hasil", "Pendampingan"],
+  stepsNote: "Pendaftaran member dan pengajuan konsultasi lewat website belum dibuka.",
+  contact:
+    "Layanan digital CORe ISEC sedang dipersiapkan. Pendaftaran member dan pengajuan konsultasi lewat website ini belum dibuka.",
   services: [
     {
       title: "Initial Business Check",

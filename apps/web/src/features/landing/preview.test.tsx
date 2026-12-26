@@ -19,6 +19,9 @@ describe("landing page mode pratinjau (data contoh)", () => {
     expect(within(nav).getByRole("link", { name: "Gabung member" }).getAttribute("href")).toBe(
       "#kontak",
     );
+    for (const name of ["Ajukan konsultasi", "Masuk member", "Masuk konsultan"])
+      expect(screen.getByRole("link", { name })).toBeTruthy();
+    expect(screen.queryByText(/belum dibuka/)).toBeNull();
     expect(screen.getByRole("link", { name: "Lihat konsultan" }).getAttribute("href")).toBe(
       "#konsultan",
     );

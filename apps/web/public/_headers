@@ -8,9 +8,12 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Development dan alamat pratinjaunya tidak boleh muncul di mesin pencari. Terikat pada alamatnya,
-# jadi production tidak terpengaruh. robots.txt sengaja tidak memblokir: bila diblokir, mesin
-# pencari tidak pernah membaca noindex ini.
+# Alamat yang tidak boleh muncul di mesin pencari. Harus sama dengan `indexed` di
+# scripts/deploy-config.mjs; production ditutup sementara, selama rilis terbatas. robots.txt sengaja
+# tidak memblokir: bila diblokir, mesin pencari tidak pernah membaca noindex ini.
+https://coreisecconsulting.my.id/*
+  X-Robots-Tag: noindex
+
 https://dev.coreisecconsulting.my.id/*
   X-Robots-Tag: noindex
 

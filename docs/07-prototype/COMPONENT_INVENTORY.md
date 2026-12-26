@@ -195,12 +195,12 @@ Acuan visual terbaru: landing page yang diekstrak pemilik proyek dari prototipe 
 | Bagian prototipe | Komponen | Halaman biasa | Mode pratinjau |
 |---|---|---|---|
 | Bilah atas `.lnav`: logo dan merek, link bagian, Masuk, Gabung member | `LandingHeader`, `Brand` dengan `collapse` (sebelum 2B.5A: ukuran `sm`), `ButtonLink` | Link Profil dan Kontak, Masuk | Link Profil, Dampak, Konsultan, Kontak, Masuk, Gabung member (ke `#kontak`) |
-| Hero `.hero`: label, judul, lead, dua tombol, logo dalam lingkaran, dua kartu angka `.fc` | `HeroSection`, `StatCard`, `Chip` | Tanpa kartu angka; tombol kedua "Kenali layanan kami" ke `#profil` | Kartu angka contoh; "Lihat konsultan" ke `#konsultan` |
-| Profil `#lp-profil`: tentang, alur 5 langkah, 3 layanan | `ProfileSection` | Sama dengan prototipe | Sama |
+| Hero `.hero`: label, judul, lead, dua tombol, logo dalam lingkaran, dua kartu angka `.fc` | `HeroSection`, `StatCard`, `Chip` | Tanpa kartu angka; satu tombol, "Kenali layanan kami" ke `#profil` (rilis terbatas) | Kartu angka contoh; "Ajukan konsultasi" ke `#kontak`; "Lihat konsultan" ke `#konsultan` |
+| Profil `#lp-profil`: tentang, alur 5 langkah, 3 layanan | `ProfileSection` | Ditambah keterangan bahwa pendaftaran dan konsultasi belum dibuka (rilis terbatas) | Sama dengan prototipe |
 | Dampak `#lp-dampak`: 4 angka dan catatan | `ImpactSection` | Tidak tampil (Phase 9) | Angka contoh, catatan "Angka contoh untuk demo" |
 | Konsultan `#lp-konsultan`: peta, daerah terbanyak, filter expertise, 8 kartu | `ConsultantSection`, `ConsultantMap`, `Avatar` ukuran `xl`, `Button` ukuran `mini`, `Chip` | Tidak tampil (Phase 9, Q-04) | Nama "Konsultan Contoh A–AF"; filter bekerja pada data contoh |
-| Kontak `#lp-kontak`: ajakan, tombol, daftar kontak | `ContactSection`, `ContactDetails` | Keterangan jujur dan "Masuk ke dashboard"; tanpa daftar kontak | Teks prototipe, "Gabung member" ke `/app/masuk`, kontak bertanda "(contoh)" |
-| Footer `.lfoot` | `LandingFooter` | Sama dengan prototipe | Sama |
+| Kontak `#lp-kontak`: ajakan, tombol, daftar kontak | `ContactSection`, `ContactDetails` | Keterangan bahwa layanannya belum dibuka; tanpa tombol dan daftar kontak (rilis terbatas) | Teks prototipe, "Gabung member" ke `/app/masuk`, kontak bertanda "(contoh)" |
+| Footer `.lfoot` | `LandingFooter` | Hanya hak cipta (rilis terbatas) | Sama dengan prototipe |
 
 ### Susunan
 
@@ -246,7 +246,7 @@ Logo bersifat hiasan (`alt=""`): nama dibacakan dari link merek. Footer prototip
 | Butir | Status |
 |---|---|
 | Teks halaman (judul, lead "konsultan alumni AKBS", tentang, alur, layanan) | Dari prototipe; belum disetujui sebagai teks resmi |
-| Teks kontak halaman biasa (baru) | Menunggu persetujuan |
+| Teks kontak dan keterangan alur di halaman biasa (diganti untuk rilis terbatas) | Rancangannya disetujui 26 Desember 2026; menunggu persetujuan akhir isi |
 | Kontak resmi (WhatsApp, email, alamat, jam layanan) | Belum ada; mode pratinjau memakai nilai contoh |
 | Angka hero dan Dampak, profil konsultan | Phase 9 dan Q-04 |
 | Tombol Gabung member dan teks "Buat akun member…" | Menunggu fitur pendaftaran; hanya di mode pratinjau |

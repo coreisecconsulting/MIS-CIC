@@ -9,12 +9,15 @@ const { hero } = landingContent;
 
 /**
  * Prototipe `.hero`: dua kolom 1,1 : 0,9 (satu kolom di 820 px ke bawah, seperti prototipe) dengan
- * lingkaran gradien berisi logo selebar 52%. Dua kartu angka hanya tampil bila datanya ada.
+ * lingkaran gradien berisi logo selebar 52%. Dua kartu angka hanya tampil bila datanya ada. Selama
+ * pengajuan konsultasi belum dibuka, hanya ada satu tombol.
  */
 export function HeroSection({
-  secondary = { label: "Kenali layanan kami", href: "#profil" },
+  primary = { label: "Kenali layanan kami", href: "#profil" },
+  secondary,
   stats,
 }: {
+  primary?: LandingLink | undefined;
   secondary?: LandingLink | undefined;
   stats?: readonly [LandingFigure, LandingFigure] | undefined;
 }) {
@@ -33,12 +36,14 @@ export function HeroSection({
             {hero.lead}
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
-            <ButtonLink href="#kontak" size="lg">
-              Ajukan konsultasi
+            <ButtonLink href={primary.href} size="lg">
+              {primary.label}
             </ButtonLink>
-            <ButtonLink href={secondary.href} size="lg" variant="secondary">
-              {secondary.label}
-            </ButtonLink>
+            {secondary && (
+              <ButtonLink href={secondary.href} size="lg" variant="secondary">
+                {secondary.label}
+              </ButtonLink>
+            )}
           </div>
         </div>
         <div

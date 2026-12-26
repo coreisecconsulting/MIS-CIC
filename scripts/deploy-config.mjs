@@ -1,19 +1,26 @@
 // Aturan pemisahan lingkungan di apps/api/wrangler.jsonc. Dipakai test, CI, dan rilis production.
 import { isDeepStrictEqual } from "node:util";
 
-/** Yang harus persis sama di setiap lingkungan. Mengubahnya berarti memindahkan aplikasi. */
+/**
+ * Yang harus persis sama di setiap lingkungan. Mengubahnya berarti memindahkan aplikasi.
+ *
+ * `indexed`: boleh tidaknya halaman depan muncul di mesin pencari. Production ditutup sementara,
+ * selama rilis terbatas. Aturannya di apps/web/public/_headers; test menolak bila keduanya berbeda.
+ */
 export const TARGETS = {
   development: {
     name: "core-isec-dashboard-dev",
     domain: "dev.coreisecconsulting.my.id",
     database: "core-isec-dev",
     databaseId: "8c0b0e15-ef69-48bf-8cae-c539da53d784",
+    indexed: false,
   },
   production: {
     name: "core-isec-dashboard-prod",
     domain: "coreisecconsulting.my.id",
     database: "core-isec-prod",
     databaseId: "de455af6-c391-4572-bc82-e48167c4f6c6",
+    indexed: false,
   },
 };
 
