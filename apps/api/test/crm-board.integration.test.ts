@@ -25,8 +25,8 @@ import {
 beforeEach(prepareClients);
 
 const KEYS = STAGES.map(({ key }) => key);
-const board = async (role: Role): Promise<CrmBoard> => {
-  const response = await request(role, "GET", "/crm/board");
+const board = async (role: Role, query = ""): Promise<CrmBoard> => {
+  const response = await request(role, "GET", `/crm/board${query}`);
   expect(response.status, await response.clone().text()).toBe(200);
   return crmBoardResponseSchema.parse(await response.json()).data;
 };
@@ -142,7 +142,9 @@ describe("isi papan", () => {
         .run();
       if (index % 2) await move(id, "stage-lead-in", "stage-qualification");
     }
-    const column = (await board("operations")).columns.find(({ key }) => key === "new");
+    const column = (await board("operations", "?more=new:50")).columns.find(
+      ({ key }) => key === "new",
+    );
     expect(column?.total).toBe(before + 60);
     expect(column?.cards.map(({ businessName }) => businessName)).toEqual(
       Array.from({ length: 50 }, (_, index) => `Ramai ${59 - index}`),
@@ -171,7 +173,7 @@ describe("isi papan", () => {
         ).bind(`awal-${id}`, id),
       ]),
     );
-    const column = (await board("qa")).columns.find(({ key }) => key === "new");
+    const column = (await board("qa", "?more=new:50")).columns.find(({ key }) => key === "new");
     expect(column?.cards.map(({ id }) => id)).toEqual(ids.slice(5, 55));
     await env.DB.prepare("UPDATE clients SET archived_at = 1 WHERE id LIKE 'penuh-%'").run();
   });
@@ -342,7 +344,7 @@ describe("pemakaian D1", () => {
       .join("\n");
 
   it("setiap bagian memakai index", async () => {
-    expect(await plan(CARDS, "stage-lead-in", 50)).toMatch(
+    expect(await plan(CARDS, "stage-lead-in", '{"new":50}', 5)).toMatch(
       /SEARCH c USING INDEX ix_clients_stage \(crm_stage_id=\?\)/,
     );
     expect(await plan(TOTALS)).toMatch(/INDEX ix_clients_stage/);
@@ -350,8 +352,8 @@ describe("pemakaian D1", () => {
     expect(await plan(NEW_SINCE, 1)).toMatch(/ix_clients_created \(created_at>\?\)/);
   });
 
-  it("kartu dibaca sebatas 50 per tahap, bukan seluruh tahapnya", async () => {
-    const { meta } = await env.DB.prepare(CARDS).bind("stage-lead-in", 1).run();
+  it("kartu dibaca sebatas batas kolomnya, bukan seluruh tahapnya", async () => {
+    const { meta } = await env.DB.prepare(CARDS).bind("stage-lead-in", '{"new":1}', 5).run();
     expect(meta.rows_read).toBeLessThan(8);
   });
 

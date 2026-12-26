@@ -1,8 +1,13 @@
 import {
   type ClientStageKey,
   type CrmBoard,
+  type CrmBoardQuery,
+  type CrmColumn,
+  type CrmColumnQuery,
   type CrmSettings,
   clientStageKeySchema,
+  crmBoardQuerySchema,
+  crmColumnQuerySchema,
   type OrderCrmColumns,
   orderCrmColumnsSchema,
   type UpdateCrmColumn,
@@ -19,7 +24,8 @@ import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
 
 export type CrmServices = {
-  getBoard: (actor: Actor) => Promise<CrmBoard>;
+  getBoard: (actor: Actor, view: CrmBoardQuery) => Promise<CrmBoard>;
+  getColumn: (actor: Actor, key: string, view: CrmColumnQuery) => Promise<CrmColumn>;
   getSettings: (actor: Actor) => Promise<CrmSettings>;
   updateStage: (actor: Actor, key: ClientStageKey, input: UpdateCrmStage) => Promise<CrmSettings>;
   updateColumn: (actor: Actor, key: string, input: UpdateCrmColumn) => Promise<CrmSettings>;
@@ -35,11 +41,18 @@ function stageKeyOf(value: string): ClientStageKey {
 /** Papan klien, serta pengaturan nama tahap dan kolomnya, yang selalu menjawab keadaan terbaru. */
 export function createCrmRoutes(services: (env: Env) => CrmServices): Hono<HttpEnv> {
   const canManage = requires("crm-stages.manage");
+  // Cakupannya harus `all`; diperiksa use case, jadi `assigned` tidak membuka CRM pusat.
+  const canRead = requires("clients.read");
 
   return new Hono<HttpEnv>()
-    .get("/board", requires("clients.read"), async (c) =>
-      c.json({ data: await services(c.env).getBoard(c.get("actor")) }),
+    .get("/board", canRead, validate("query", crmBoardQuerySchema), async (c) =>
+      c.json({ data: await services(c.env).getBoard(c.get("actor"), c.req.valid("query")) }),
     )
+    .get("/board/columns/:key", canRead, validate("query", crmColumnQuerySchema), async (c) => {
+      const { getColumn } = services(c.env);
+      const data = await getColumn(c.get("actor"), c.req.param("key"), c.req.valid("query"));
+      return c.json({ data });
+    })
     .get("/settings", canManage, async (c) =>
       c.json({ data: await services(c.env).getSettings(c.get("actor")) }),
     )

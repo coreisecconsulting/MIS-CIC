@@ -385,7 +385,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-08 Papan CRM · M
 
 - **Tujuan:** melihat semua klien berjalan dan memajukannya.
-- **Backend:** `GET /crm/board`, paling banyak 50 kartu per kolom dengan jumlah sebenarnya.
+- **Backend:** `GET /crm/board`, paling banyak 50 kartu per kolom dengan jumlah sebenarnya. Sejak P4-08A dimulai dari 5.
 - **Frontend:** halaman CRM dengan `KanbanBoard`, empat `StatCard` (salah satunya Konversi Lead ke Akad, 2E), dan tombol **Maju** di kartu. Manajemen dan QA melihat papan tanpa tombol. Tidak memakai tarik-lepas, sesuai prototipe.
 - **Selesai bila:** kartu tidak memuat kontak bagi yang tidak berhak; papan kosong dan kolom lebih dari 50 tampil benar.
 - **Status:** digabung (PR #98 dan #100). Perbaikan terakhirnya di PR #101. **Verdict akhir: GO dengan catatan yang tidak menahan**, diterima pemilik proyek 25 Desember 2026. Endpointnya di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 13.
@@ -400,6 +400,46 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
   - **Papan ditutup dengan hasil yang belum pasti** ([TD-14](TECHNICAL_DEBT.md), diperbaiki 26 Desember 2026, menunggu UAT): pengguna diberi tahu satu kali, dan peringatannya ada lagi saat papan dibuka. Peringatan hilang bila kartunya berubah lagi, kliennya dipindahkan atau diarsipkan dari rinciannya, atau pengguna menekan **Sudah diperiksa** untuk klien yang tidak ada di papan. Yang tahapnya sudah jelas dilepas sesudah papannya ditutup sekali lagi.
   - Catatannya ada di `board-moves.ts`, milik modul klien. Disimpan di memori per akun dan izin, dengan tanda data pribadi yang sama seperti data lain, jadi ikut dibuang saat akun, izin, atau sesinya berganti. Jawaban yang datang sesudah itu tidak bisa membuatnya kembali. Batasnya di TD-18.
 - **Tergantung:** P4-02, P4-07. **Branch:** `feature/crm-board`.
+
+### P4-08A Jumlah kartu per kolom · M
+
+- **Tujuan:** papan tetap pendek walau kliennya banyak. Permintaan stakeholder, disetujui pemilik proyek 26 Desember 2026. Tanpa migration, dependency, atau pembacaan berkala baru.
+- **Status:** dikerjakan di `feature/crm-column-pagination`, PR #116. Tinjauan independen Codex: **GO** pada `26452f0`; dua temuan sedang (batas kolom dan pelepasan kartu) sudah ditutup. UAT-nya di [Batch UAT M1](BATCH_UAT_M1.md). P4-09 tetap ditahan.
+- **Perilaku:** 5 kartu per kolom, bisa 10 atau 20 (tersimpan di alamat, `?kartu=10`). **Muat lagi** bekerja per kolom, paling banyak 50 kartu biasa. Di atas itu ada tautan ke Data Klien per tahap. Di desktop kolom panjang bergulir sendiri; di HP mengikuti isinya.
+- **Kolom dibaca lagi dari atas, bukan disambung.** Urutannya menurut waktu klien dibuat, jadi kartu yang baru berpindah bisa terlewat bila disambung. Bila hasilnya tidak cocok dengan papan yang tampil, seluruh papan dibaca ulang. Jawaban yang lebih lama daripada papan dibuang.
+- **Kartu di luar batas yang tetap tampil** (`keep` di API_STANDARDS bagian 13):
+
+  | Alasan | Batas | Dilepas saat |
+  |---|---|---|
+  | Perpindahannya masih menunggu | 1 | Hasilnya jelas dan papan terbaru terbaca |
+  | Ada peringatan | Semua, sampai batas gabungan | Peringatannya hilang menurut aturan TD-14 |
+  | Baru dipindahkan di tab ini, dari papan atau rincian | 5 terbaru | Papan ditutup |
+
+  Paling banyak 20 gabungan, menurut urutan itu. Server memutuskan mana yang masih boleh dan ada di papan; yang tidak dikirim lagi, misalnya karena diarsipkan orang lain, hilang pada pembacaan berikutnya. Yang belum mendapat tempat tetap dicatat dan diminta lagi saat ada tempat; hanya papan yang benar-benar memintanya yang boleh melepasnya. Catatannya di `board-moves.ts`, jadi ikut dibuang saat akun, izin, atau sesi berganti.
+- **Pemakaian D1**, diukur di D1 lokal dengan 3.000 klien sintetis yang terbagi rata di 11 tahap. Semuanya satu batch:
+
+  | Pembacaan | Pernyataan | Baris dibaca |
+  |---|---|---|
+  | Sebelum: papan, 50 per kolom | 13 | 6.743 |
+  | Papan, 5 per kolom | 14 | 5.538 |
+  | Papan, 10 / 20 per kolom | 14 | 5.673 / 5.943 |
+  | Papan, semua kolom dinaikkan ke 50 | 14 | 6.776 |
+  | Muat lagi, satu kolom ke 10 (satu tahap / dua tahap) | 12 | 336 / 641 |
+
+  Sekitar 5.400 baris pada setiap papan berasal dari jumlah per kolom dan angka utama, yang tidak berubah.
+
+  **Pengukuran Codex berbeda**, dengan alat dan jumlah klien yang sama tetapi data yang disusun sendiri:
+
+  | Pembacaan | Claude | Codex | Pernyataan |
+  |---|---|---|---|
+  | Papan, 5 per kolom | 5.538 | 6.891 | 14 |
+  | Papan, semua kolom di 50 | 6.776 | 7.724 | 14 |
+  | Muat lagi ke 10, satu tahap | 336 | 325 | 12 |
+  | Muat lagi ke 10, dua tahap | 641 | 619 | 12 |
+
+  Kesimpulannya sama: Muat lagi jauh lebih ringan daripada seluruh papan. Penyebab selisihnya belum dibuktikan. Dugaannya susunan data: konversi ke Akad membaca satu per satu klien yang pernah mencapainya, dan setiap kartu dengan PIC membaca satu nama. Pakai angka yang lebih tinggi untuk memperkirakan kuota. Keduanya di D1 lokal, jadi tidak mengukur CPU atau kuota di Cloudflare. Optimasi tambahan tidak dikerjakan sekarang.
+- **Hak akses:** tidak berubah. QA dan Manajemen melihat saja. Cakupan selain `all`, termasuk `assigned` untuk Phase 6, ditolak 403 dan ada test-nya.
+- **Tergantung:** P4-08. **Branch:** `feature/crm-column-pagination`.
 
 ### P4-09 Follow up · M
 

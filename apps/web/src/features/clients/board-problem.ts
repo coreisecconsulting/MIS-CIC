@@ -1,4 +1,5 @@
 import type { CrmBoard, CrmCard } from "@cic/contracts";
+import { cardsOf } from "./board-columns";
 import { isStale, isUnknownResult, problemOf } from "./write-problems";
 
 /** Kegagalan tombol Maju, beserta keadaan kartunya saat pesannya dibuat. */
@@ -11,7 +12,7 @@ export type BoardProblem = {
 };
 
 export const findCard = (board: CrmBoard | undefined, id: string): CrmCard | undefined =>
-  board?.columns.flatMap(({ cards }) => cards).find((card) => card.id === id);
+  board?.columns.flatMap(cardsOf).find((card) => card.id === id);
 
 /** Tahapnya mungkin sudah berpindah, jadi peringatannya tidak dihapus oleh tindakan di kartu lain. */
 export const mayHaveMoved = ({ error }: BoardProblem): boolean =>

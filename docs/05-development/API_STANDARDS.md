@@ -178,6 +178,7 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 | `GET /api/v1/clients/{id}/stages` | `clients.read` | `{ version, history, moves }`. `reason` hanya ada untuk pemegang `clients.notes.read` |
 | `POST /api/v1/clients/{id}/stage` | `clients.read`, dan izin perpindahannya menurut tahap asal dan tujuan | `{ version }` |
 | `GET /api/v1/crm/board` | `clients.read` | `{ columns, figures }`. Hanya klien yang tidak terarsip dan belum di tahap akhir |
+| `GET /api/v1/crm/board/columns/{key}` | `clients.read` | Satu kolom, bentuknya sama dengan isi `columns` |
 | `GET /api/v1/crm/settings` | `crm-stages.manage` | `{ columns, stages }` |
 | `PATCH /api/v1/crm/stages/{key}` dan `/crm/columns/{key}` | `crm-stages.manage` | Pengaturan terbaru |
 | `PUT /api/v1/crm/column-order` | `crm-stages.manage` | Pengaturan terbaru |
@@ -186,5 +187,7 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - `POST .../stage` membawa `version`, `to` (kunci tahap), dan `reason` bila `needsReason`. Tahap asal, pelaku, dan waktu ditolak 400. Versi usang 409; aturan 2A, Akad, arsip, atau alasan yang kurang 422; izin yang kurang 403. Alasan yang dikirim walau tidak wajib ikut tersimpan, dan juga butuh `clients.notes.manage`.
 - Versi, riwayat, dan audit `client.stage-changed` tersimpan dalam satu batch. Audit memuat kunci tahap asal dan tujuan, **tanpa alasan**. `crm_stage_id` dan `lost_reason` hanya diturunkan trigger dari riwayat.
 - Pengaturan tidak bisa mengubah kunci, status, atau urutan tahap. Nama tidak boleh sama dengan tahap atau kolom lain; beda huruf besar, spasi, atau bentuk Unicode dianggap sama. Dua penyimpanan bersamaan hanya dibandingkan menurut huruf ASCII. Tahap akhir tidak punya kolom.
-- Papan memuat paling banyak 50 kartu terbaru per kolom; `total` adalah jumlah sebenarnya. Kartu berisi kode, nama usaha, tahap, PIC, dan versi, **tanpa kontak** untuk peran mana pun. `next` adalah tujuan tombol Maju bagi pengguna itu, atau `null`; kirim ke `POST /clients/{id}/stage` bersama `version`-nya.
+- Papan memuat `size` kartu terbaru per kolom (5 bawaan, 10, atau 20). `more=new:15,closing:10` menaikkan batas kolom tertentu, paling banyak 50, dan diabaikan bila lebih kecil daripada `size`; `total` adalah jumlah sebenarnya, dan `stages` merincinya per tahap. `/crm/board/columns/{key}?limit=15` membaca satu kolom **dari atas**, bukan menyambung, tanpa kolom lain dan angka utama.
+- `keep` (paling banyak 20 ID) meminta klien tertentu tetap dikirim. Yang di luar batas ada di `kept` pada kolom tahapnya sekarang, tidak pernah juga di `cards`, dan sudah termasuk dalam `total`. Yang terarsip, sudah berakhir, atau tidak ada diabaikan tanpa pemberitahuan. `keep` tidak memberi hak apa pun.
+- Kartu berisi kode, nama usaha, tahap, PIC, dan versi, **tanpa kontak** untuk peran mana pun. `next` adalah tujuan tombol Maju bagi pengguna itu, atau `null`; kirim ke `POST /clients/{id}/stage` bersama `version`-nya.
 - `figures.agreement` dibaca dari riwayat tahap (PHASE_4_PLAN 2E): klien yang mundur atau tidak lanjut sesudah Akad tetap dihitung, yang terarsip tidak. `figures.newThisWeek` dihitung sejak Senin 00.00 WIB.
