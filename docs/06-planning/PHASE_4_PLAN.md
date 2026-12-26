@@ -448,7 +448,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `GET` dan `POST /clients/{id}/followups`; menyelesaikan satu follow up sekaligus membuat yang berikutnya dalam satu batch.
 - **Frontend:** `FollowUpForm` di rincian; penanda "Belum di-follow up", "Terlambat", dan "Berikutnya" di papan dan daftar; dua angka utama yang tersisa dari P4-08, yaitu "Belum di-follow up" dan "Follow up terlambat".
 - **Tidak termasuk:** pengingat di Beranda (P4-15), To-do (Phase 6), email, follow up rutin otomatis (Phase 11), serta mengubah atau menghapus follow up yang sudah ada.
-- **Status:** dikerjakan di `feature/p4-09-client-follow-up`; statusnya di [Sprint EOR-01](SPRINT_EOR_01.md). Keputusan bisnisnya Q-43 sampai Q-45 di [OPEN_QUESTIONS](../00-discovery/OPEN_QUESTIONS.md).
+- **Status:** Integrated (PR #124), belum Verified; rinciannya di [Sprint EOR-01](SPRINT_EOR_01.md). Keputusan bisnisnya Q-43 sampai Q-45 di [OPEN_QUESTIONS](../00-discovery/OPEN_QUESTIONS.md).
 - **Acceptance criteria:**
   1. Follow up baru memuat tanggal jatuh tempo dan PIC. PIC bawaannya PIC klien, atau pembuatnya bila klien belum punya; harus akun Tim Pusat yang aktif, dan diperiksa lagi di dalam batch.
   2. Menyelesaikan mewajibkan kanal, menerima ringkasan dan tindak lanjut, dan menyimpan jadwal berikutnya dalam **satu** batch. Gagal sebagian tidak meninggalkan apa pun.
