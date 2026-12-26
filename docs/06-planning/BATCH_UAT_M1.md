@@ -37,7 +37,7 @@ Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational
 
 | # | Skenario | Lulus bila | Hasil |
 |---|---|---|---|
-| B1 | Offline, lalu tekan **Maju**; sambungkan lagi dan tunggu | Disebut belum dipindahkan; tidak ada yang terkirim sesudah tersambung; riwayat tidak bertambah | |
+| B1 | Offline, lalu tekan **Maju**; sambungkan lagi dan tunggu | Disebut belum dipindahkan; tidak ada yang terkirim sesudah tersambung, juga bila koneksinya pulih seketika; riwayat tidak bertambah | |
 | B2 | Permintaan terkirim, tetapi jawabannya ditahan melewati batas waktu 30 detik | Disebut belum pasti; papan dibaca ulang; tidak ada pengiriman kedua; riwayat bertambah paling banyak satu | |
 | B3 | **Maju** menunggu, lalu buka rincian klien | Formulir **Pindahkan** terkunci dengan penjelasan | |
 | B4 | **Maju** menunggu, lalu halaman dimuat ulang | Di desktop, Chrome meminta konfirmasi | |

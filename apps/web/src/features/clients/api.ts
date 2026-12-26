@@ -26,7 +26,7 @@ import {
 } from "@/session/private-data";
 import { type BoardRead, boardPath, mergeColumn, replaceColumn } from "./board-columns";
 import { useBoardMovesStore } from "./board-moves";
-import { dispatchOnce } from "./stage-dispatch";
+import { dispatchOnce, type Press } from "./stage-dispatch";
 
 const CLIENTS = ["clients"];
 const LIST = [...CLIENTS, "list"];
@@ -183,15 +183,15 @@ export function useRefreshBoard() {
   return () => refreshBoard(client);
 }
 
-/** Waktu tombolnya ditekan, supaya perpindahan yang tertahan tidak terkirim belakangan. */
-type Pressed = { pressedAt: number };
+/** Dari `pressOnce`, supaya perpindahan yang tertahan tidak terkirim belakangan. */
+type Pressed = { press: Press };
 
 /** Tombol Maju di papan. Aturannya sama dengan memindahkan tahap dari rincian klien. */
 export function useAdvanceClient() {
   const client = useQueryClient();
   return useGuardedWrite({
-    send: ({ id, pressedAt, ...input }: MoveClientStage & Pressed & { id: string }, headers) =>
-      dispatchOnce(pressedAt, () =>
+    send: ({ id, press, ...input }: MoveClientStage & Pressed & { id: string }, headers) =>
+      dispatchOnce(press, () =>
         apiSend(
           "POST",
           `/clients/${encodeURIComponent(id)}/stage`,
@@ -258,7 +258,7 @@ export function useChangeClient(id: string) {
       const body = change.kind === "stage" ? change.input : { version: change.version };
       const post = () =>
         apiSend("POST", `${path}/${change.kind}`, body, clientVersionResponseSchema, headers);
-      await (change.kind === "stage" ? dispatchOnce(change.pressedAt, post) : post());
+      await (change.kind === "stage" ? dispatchOnce(change.press, post) : post());
       return null;
     },
     // Rincian ditunggu, supaya tindakan berikutnya sudah memakai versi terbaru.
