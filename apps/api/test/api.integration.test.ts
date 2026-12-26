@@ -38,15 +38,15 @@ describe("response standar", () => {
   });
 
   it.each(["/api/v1/health", "/api/v1/me", "/auth/tidak-ada"])(
-    "%s bertanda noindex hanya di development",
+    "%s bertanda noindex di semua lingkungan",
     async (path) => {
       const robots = async (environment: string) =>
         (
           await createApp().request(path, {}, { ...env, APP_ENV: environment } as unknown as Env)
         ).headers.get("X-Robots-Tag");
       expect(await robots("development")).toBe("noindex");
-      expect(await robots("production")).toBeNull();
-      expect(await robots("local")).toBeNull();
+      expect(await robots("production")).toBe("noindex");
+      expect(await robots("local")).toBe("noindex");
     },
   );
 

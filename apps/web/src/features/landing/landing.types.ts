@@ -34,8 +34,13 @@ export type LandingPreview = {
   notice: string;
   sections: readonly LandingSection[];
   register: LandingLink;
-  hero: { secondary: LandingLink; stats: readonly [LandingFigure, LandingFigure] };
+  hero: {
+    primary: LandingLink;
+    secondary: LandingLink;
+    stats: readonly [LandingFigure, LandingFigure];
+  };
   impact: { figures: readonly LandingFigure[]; note: string };
   consultants: ConsultantDirectory;
   contact: { lead: string; action: LandingLink; details: readonly ContactDetail[] };
+  footer: readonly LandingLink[];
 };

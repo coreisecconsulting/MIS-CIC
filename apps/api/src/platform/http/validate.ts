@@ -1,13 +1,18 @@
+import { REQUEST_MAX_BYTES } from "@cic/contracts";
 import { zValidator } from "@hono/zod-validator";
 import type { ZodType } from "zod";
 import { ValidationError } from "../../kernel/app-error";
+import { limitBody } from "./body-limit";
 
-/** Memeriksa input dan mengubah kesalahannya menjadi response 400 standar. */
+/**
+ * Memeriksa input dan mengubah kesalahannya menjadi response 400 standar. Isi JSON yang terlalu
+ * besar ditolak sebelum diurai, jadi pasang ini sesudah pemeriksaan izin dan `sameActor`.
+ */
 export function validate<Schema extends ZodType, Target extends "json" | "query">(
   target: Target,
   schema: Schema,
 ) {
-  return zValidator(target, schema, (result, c) => {
+  const check = zValidator(target, schema, (result, c) => {
     // Hono mengabaikan isi yang bukan JSON dan memeriksa objek kosong, sehingga skema yang semua
     // isiannya punya nilai bawaan akan lolos tanpa isian yang sebenarnya dikirim.
     const [mediaType = ""] = (c.req.header("Content-Type") ?? "").split(";");
@@ -21,4 +26,9 @@ export function validate<Schema extends ZodType, Target extends "json" | "query"
     }
     throw new ValidationError(fields);
   });
+  const limited: typeof check = async (c, next) => {
+    if (target === "json") await limitBody(c, REQUEST_MAX_BYTES);
+    return check(c, next);
+  };
+  return limited;
 }

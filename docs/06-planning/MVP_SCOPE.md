@@ -69,7 +69,7 @@ Penanda dihitung saat halaman dibuka. Tidak ada pemeriksaan berkala atau pekerja
 5. Klien hanya melihat progresnya sendiri dan hasil yang sudah lolos dan dibagikan.
 6. Setiap tindakan penting tercatat di Riwayat Aktivitas atas nama orang yang benar.
 7. Seluruh alur lulus uji pengguna di development dengan data fiktif, untuk setiap peran, di 375 dan 1280 px.
-8. Syarat Phase R terpenuhi: tidak ada temuan keamanan sedang atau lebih yang terbuka, pemulihan database berhasil dicoba, CPU dan kuota terukur di dalam paket gratis, dan dua Super Admin aktif. TD-14 dan TD-15 (papan CRM) sudah diuji di staging, lalu diperbaiki atau diterima lagi secara tertulis untuk production.
+8. Syarat Phase R terpenuhi: tidak ada temuan keamanan sedang atau lebih yang terbuka, pemulihan database berhasil dicoba, CPU dan kuota terukur di dalam paket gratis, dan dua Super Admin aktif. TD-14 dan TD-15 (papan CRM) lulus UAT di staging, dan TD-18 diperbaiki atau diterima lagi secara tertulis untuk production.
 
 ## 3. Sesudah MVP
 

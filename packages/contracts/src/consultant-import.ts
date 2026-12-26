@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createConsultantSchema } from "./consultants";
+import { REQUEST_MAX_BYTES } from "./request-limits";
 
 /**
  * Kolom template impor konsultan (Q-35, CONSULTANT_MODULE_DESIGN bagian 11). Nama kolomnya sama
@@ -60,10 +61,10 @@ export type ConsultantImportRow = z.infer<typeof consultantImportRowSchema>;
 export const CONSULTANT_IMPORT_CHUNK = 10;
 
 /**
- * Batas ukuran satu permintaan. Potongan sah terbesar, dengan setiap isian sepanjang batasnya dan
- * hurufnya tiga byte, sekitar 150 KB (diuji); potongan biasa sekitar 5 KB.
+ * Batas ukuran satu permintaan, sama dengan endpoint lain. Potongan sah terbesar, dengan setiap
+ * isian sepanjang batasnya dan hurufnya tiga byte, sekitar 150 KB (diuji); potongan biasa sekitar 5 KB.
  */
-export const CONSULTANT_IMPORT_MAX_BYTES = 192 * 1024;
+export const CONSULTANT_IMPORT_MAX_BYTES = REQUEST_MAX_BYTES;
 
 /** `dryRun` memeriksa semuanya tanpa menulis apa pun. */
 export const consultantImportRequestSchema = z.strictObject({

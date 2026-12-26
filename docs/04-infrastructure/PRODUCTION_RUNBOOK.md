@@ -36,7 +36,7 @@ Bila satu saja belum terpenuhi, berhenti.
 | 2 | Paket Cloudflare tetap **Free** | **Manage Account → Billing**: tidak ada langganan. Jangan membeli *Advanced Certificate*; sertifikat alamat aplikasi dibuat otomatis | 🟦 |
 | 3 | Database benar dan kosong | ID di **D1 → core-isec-prod** sama dengan bagian 1. **Console**: `SELECT name FROM sqlite_master WHERE type = 'table'` tidak menampilkan `users` atau `d1_migrations` | 🟦 |
 | 4 | Alamat utama kosong | **DNS → Records**: tidak ada catatan `A`, `AAAA`, atau `CNAME` untuk `coreisecconsulting.my.id`. Deploy dari GitHub **menimpanya tanpa bertanya** *(Dokumentasi)*. Catatan email (`MX`, `TXT`) dibiarkan | 🟦 |
-| 5 | Tidak ada *route* yang menangkap alamat itu | **Workers Routes** di zona itu: tidak ada pola yang mencakup `coreisecconsulting.my.id`, termasuk yang memuat `*`. *Route* lama pernah menangkap alamat development *(Terbukti)* | 🟦 |
+| 5 | Tidak ada *route* yang menangkap alamat itu | **Workers Routes** di zona itu: tidak ada pola yang mencakup `coreisecconsulting.my.id`, termasuk yang memuat `*`. *Route* lama pernah menangkap alamat development, dan pada 26 Desember 2026 alamat utama sempat dijawab Worker development *(Terbukti)*. Periksa juga **Domains & Routes** di `core-isec-dashboard-dev` | 🟦 |
 | 6 | **Always Use HTTPS** menyala | **SSL/TLS → Edge Certificates** | 🟦 |
 | 7 | Token production sesuai bagian 3 | Ringkasan token di Cloudflare | 🟦 |
 | 8 | *Client* Google production siap | Bagian 6 langkah 1 sampai 3 | 🟦 |
@@ -108,7 +108,7 @@ Worker **tidak dibuat di dashboard**; langkah pemasangan membuatnya. Database ti
 6. 🟦 Kembalikan `DEPLOY_PRODUCTION` menjadi `false` sesudah pemeriksaan syarat di job **Rilis ke production** lulus, atau paling lambat saat run selesai, berhasil ataupun gagal.
 7. 🟨 Lanjutkan ke bagian 5. Hasil smoke test yang merah pada rilis pertama **belum** berarti pemasangan gagal.
 
-**Sesudah langkah 4, halaman depan bisa dibuka siapa pun dan boleh muncul di mesin pencari.** Berbeda dengan development, production tidak memakai `noindex`. Semua subdomain juga diminta selalu memakai HTTPS selama setahun oleh browser yang pernah berkunjung (HSTS `includeSubDomains`).
+**Sesudah langkah 4, halaman depan bisa dibuka siapa pun yang tahu alamatnya.** Selama rilis terbatas, production memakai `noindex` seperti development, jadi mesin pencari diminta tidak menampilkannya. Itu bukan pembatas akses. Membukanya lagi: ubah `indexed` production di `scripts/deploy-config.mjs`, hapus aturannya di `apps/web/public/_headers`, dan sesuaikan kedua test-nya, lewat Pull Request yang disetujui pemilik proyek. Semua subdomain juga diminta selalu memakai HTTPS selama setahun oleh browser yang pernah berkunjung (HSTS `includeSubDomains`).
 
 ## 5. Alamat belum bisa dibuka
 
@@ -122,6 +122,7 @@ Di development, smoke test pertama gagal dengan `fetch failed` di semua pemeriks
 | Sama | Alamat Cloudflare ada, tetapi browser tetap gagal | Jawaban lama tersimpan di komputer | `ipconfig /flushdns`, atau coba dari jaringan seluler |
 | Buka alamatnya | Peringatan sertifikat | Sertifikat belum terbit | Tunggu. Bila lewat 30 menit, 🟦 lihat status alamat. Jangan membeli sertifikat |
 | Buka alamatnya | "Hello world" atau halaman lain | *Route* Worker lain menangkap alamat | 🟦 Cari pola yang cocok di **Workers Routes**, catat pola dan nama Worker-nya, lalu putuskan bersama. Jangan menghapus Worker `mis-cic` |
+| `/api/v1/health` | `"environment":"development"` | *Route* mengarahkan alamat production ke Worker development | 🟦 **Segera** lepas *route* itu. Jangan login dan jangan mengisi data selama jawabannya masih `development` |
 | `/api/v1/health` | `"environment":"production"` dan versinya benar | Aplikasi sehat | `pnpm smoke https://coreisecconsulting.my.id production` |
 
 ## 6. Menyalakan login
@@ -142,7 +143,7 @@ Selama secret kosong, aplikasi jalan dan halaman masuk menampilkan "Login Google
 | **Secret** | Bertahan *(Dokumentasi, dan kode Wrangler 4.173.1 selalu meminta secret lama dipertahankan)* |
 | **Text** | **Terhapus**, karena Wrangler menulis ulang variabel biasa dari `wrangler.jsonc` |
 
-Belum ada pemasangan kedua di development, jadi ini belum *Terbukti*. Sesudah setiap rilis, ulangi langkah 5.
+*Terbukti* di development pada pemasangan kedua, 26 Desember 2026. Di production tetap diperiksa: sesudah setiap rilis, ulangi langkah 5.
 
 **Mengganti client secret:** buat secret kedua di Google, ganti nilainya di Cloudflare, coba masuk, baru nonaktifkan secret lama di Google.
 
@@ -161,7 +162,7 @@ Sumber: [secret Workers](https://developers.cloudflare.com/workers/configuration
 
 | # | Langkah | Lulus bila | Siapa |
 |---|---|---|---|
-| 8.1 | `pnpm smoke https://coreisecconsulting.my.id production`, lalu sekali lagi 10 menit kemudian | 8 lulus dan tidak ada `noindex` di halaman depan | 🟨 |
+| 8.1 | `pnpm smoke https://coreisecconsulting.my.id production`, lalu sekali lagi 10 menit kemudian | 8 lulus; smoke test juga memastikan semua alamat bertanda `noindex` | 🟨 |
 | 8.2 | `/api/v1/health` | `production`, versi sama dengan 7 karakter pertama commit, database `ok` | 🟨 |
 | 8.3 | Console: `SELECT (SELECT COUNT(*) FROM provinces) AS provinsi, (SELECT COUNT(*) FROM cities) AS kota` | 38 dan 514 | 🟦 |
 | 8.4 | Console: `SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'` | 19 | 🟦 |
@@ -174,6 +175,8 @@ Sumber: [secret Workers](https://developers.cloudflare.com/workers/configuration
 | 8.11 | **Observability** dan **D1 → Metrics** pada hari pertama | Tidak ada *Exceeded CPU Time Limits*; kuota jauh dari batas | 🟦 |
 
 Uji hak akses lengkap dilakukan di development, bukan dengan membuat data uji di production.
+
+**Selama rilis terbatas, dashboard dibiarkan kosong:** tanpa konsultan, klien, impor, atau data contoh. [Pengaturan awal data acuan](MASTER_DATA_SETUP.md) baru dikerjakan saat data nyata sudah diizinkan.
 
 ## 9. Bila gagal
 

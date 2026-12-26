@@ -1,6 +1,6 @@
 import type { CrmBoard, CrmCard } from "@cic/contracts";
 import { ChartNoAxesColumn, UserPlus } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
@@ -24,6 +24,8 @@ import { ClientDetailPanel } from "./components/ClientDetail";
 import { CrmCardContent } from "./components/CrmCardContent";
 import { problemAfterLeaving } from "./write-problems";
 
+/** Perpindahan yang lebih lama dari ini dijelaskan. Yang biasa selesai sebelumnya, tanpa kedipan. */
+const SLOW_MOVE_MS = 1000;
 const percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
 /**
  * Tanpa klien sama sekali tampil tanda pisah, bukan 0% (PHASE_4_PLAN 2E). Pembulatan tidak pernah
@@ -54,11 +56,25 @@ function CrmScreen() {
   const isOpen = useIsOpen();
   const latest = board.isError ? undefined : board.data;
   const { store, pending, problems } = useBoardMoves(latest);
+  const token = pending?.token;
+  const [isSlow, setIsSlow] = useState(false);
   const wasShown = useRef(false);
+  const warnings = useRef<HTMLDivElement>(null);
+  const boardArea = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (latest) wasShown.current = true;
   }, [latest]);
+  // Pengguna yang kembali sebelum halaman lain sempat dimuat tetap melihat papan yang sama, jadi
+  // `wasLeft` tidak cukup untuk menjelaskan mengapa semua tombolnya terkunci (TD-15).
+  useEffect(() => {
+    if (!token) return;
+    const timer = setTimeout(() => setIsSlow(true), SLOW_MOVE_MS);
+    return () => {
+      clearTimeout(timer);
+      setIsSlow(false);
+    };
+  }, [token]);
   // Peringatan yang baru saja tampil bisa belum sempat terbaca, jadi disampaikan sekali lagi.
   useLayoutEffect(
     () => () => {
@@ -90,6 +106,18 @@ function CrmScreen() {
     }
   }
 
+  /** Tombolnya ikut hilang, jadi fokusnya dipindahkan dulu: ke peringatan berikutnya, atau ke papan. */
+  function dismiss(clientId: string, pressed: HTMLButtonElement) {
+    const buttons = [...(warnings.current?.querySelectorAll("button") ?? [])];
+    const index = buttons.indexOf(pressed);
+    const next =
+      buttons[index + 1] ??
+      buttons[index - 1] ??
+      boardArea.current?.querySelector<HTMLElement>("section");
+    next?.focus({ preventScroll: true });
+    store.forget(clientId);
+  }
+
   const figures = board.data?.figures;
   const columns = board.data?.columns ?? [];
   // Kartunya bisa sudah hilang dari papan, misalnya diarsipkan orang lain, atau papannya gagal dimuat.
@@ -101,30 +129,32 @@ function CrmScreen() {
         title="CRM"
         description="Klien yang sedang berjalan, menurut tahapnya. Klien yang selesai atau tidak lanjut ada di Data Klien."
       />
-      {pending?.wasLeft && (
+      {pending && (pending.wasLeft || isSlow) && (
         <p role="status" className="mb-3 rounded-control bg-accent-soft px-3 py-2 text-accent-ink">
           {pending.card.businessName}: perpindahan ke {pending.card.next?.label} masih menunggu
           jawaban server. Tombol Maju aktif lagi sesudah hasilnya jelas. Bila lama, muat ulang
           halaman ini, lalu periksa tahapnya sebelum memindahkannya lagi.
         </p>
       )}
-      {offBoard.map(({ card, text }) => (
-        <div key={card.id} className="mb-3 flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-danger">
-            {card.businessName}: {text}
-          </p>
-          {latest && !pending && (
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label={`${card.businessName} sudah diperiksa`}
-              onClick={() => store.forget(card.id)}
-            >
-              Sudah diperiksa
-            </Button>
-          )}
-        </div>
-      ))}
+      <div ref={warnings}>
+        {offBoard.map(({ card, text }) => (
+          <div key={card.id} className="mb-3 flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-danger">
+              {card.businessName}: {text}
+            </p>
+            {latest && !pending && (
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`${card.businessName} sudah diperiksa`}
+                onClick={({ currentTarget }) => dismiss(card.id, currentTarget)}
+              >
+                Sudah diperiksa
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
       {board.isError ? (
         <ErrorNotice error={board.error} onRetry={() => board.refetch()} />
       ) : (
@@ -144,24 +174,26 @@ function CrmScreen() {
             />
           </div>
           {/* Di atas permukaan terang, supaya batas kolomnya terlihat. */}
-          <Panel>
-            <KanbanBoard
-              label="Papan CRM"
-              loading={board.isPending}
-              columns={columns.map(({ cards, ...column }) => ({ ...column, items: cards }))}
-              itemKey={(card) => card.id}
-              renderCard={(card) => (
-                <CrmCardContent
-                  card={card}
-                  detail={`/app/crm/${card.id}`}
-                  isMoving={pending?.card.id === card.id}
-                  isBlocked={pending !== null}
-                  problem={problems.find((item) => item.card.id === card.id)?.text ?? null}
-                  onAdvance={move}
-                />
-              )}
-            />
-          </Panel>
+          <div ref={boardArea}>
+            <Panel>
+              <KanbanBoard
+                label="Papan CRM"
+                loading={board.isPending}
+                columns={columns.map(({ cards, ...column }) => ({ ...column, items: cards }))}
+                itemKey={(card) => card.id}
+                renderCard={(card) => (
+                  <CrmCardContent
+                    card={card}
+                    detail={`/app/crm/${card.id}`}
+                    isMoving={pending?.card.id === card.id}
+                    isBlocked={pending !== null}
+                    problem={problems.find((item) => item.card.id === card.id)?.text ?? null}
+                    onAdvance={move}
+                  />
+                )}
+              />
+            </Panel>
+          </div>
         </>
       )}
       {id && (
@@ -170,8 +202,10 @@ function CrmScreen() {
           id={id}
           notice={null}
           onClose={() => {
-            // Rinciannya mungkin sudah menampilkan tahap yang lebih baru daripada papan.
-            if (problems.length > 0) void refreshBoard();
+            // Rinciannya mungkin sudah menampilkan tahap yang lebih baru daripada papan. Selagi ada
+            // perpindahan yang belum selesai, papannya dibaca olehnya sendiri; membacanya dari sini
+            // membatalkan pembacaan itu, dan tombol Maju aktif sebelum papan terbaru tampil.
+            if (!pending && problems.length > 0) void refreshBoard();
             navigate("/app/crm");
           }}
         />

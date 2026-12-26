@@ -17,6 +17,26 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 
 ## Catatan
 
+### 26 Desember 2026 — Persiapan rilis terbatas
+
+- **Pemasangan development kedua berhasil** (commit `047d2fa`, run 51861599568 percobaan ke-2). Secret Google bertahan; login sesudahnya berhasil menurut pemilik.
+- **UAT oleh Codex di versi itu, belum selesai:** TD-14 lulus 5 dari 5; impor 210 baris, perubahan izin, dan perpindahan bersamaan lulus. **TD-15 gagal 5 dari 5**, hanya di bagian penjelasan. Daftar pilihan yang kosong ternyata pengaturan yang belum diisi. Sesi perangkat kedua lulus. Isolasi dua akun di satu browser baru sebagian; 2.6, Excel Indonesia, kuota harian, dan rollback belum. Rinciannya di [rencana pemeriksaan bagian 7](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil).
+- **Tiga Pull Request terpisah disiapkan atas persetujuan pemilik proyek:**
+  - **A, `fix/soft-launch`:** halaman depan tidak lagi menawarkan pendaftaran atau konsultasi, production bertanda `noindex`, [pengaturan awal data acuan](../04-infrastructure/MASTER_DATA_SETUP.md), dan draf pengecualian yang dilengkapi (tetap **belum berlaku**).
+  - **B, `fix/request-body-limit` (#112):** batas 192 KB untuk semua endpoint tulis (TD-05).
+  - **C, `fix/crm-pending-note` (#111):** penjelasan tombol Maju yang terkunci (TD-15). **Sudah digabung**, belum terpasang; satu perbaikan test menyusul di #113.
+- Tinjauan independennya diserahkan ke Codex: [catatan peninjau](../03-security/REVIEW_HANDOVER_SOFT_LAUNCH.md).
+- Production tetap **NO-GO**, P4-09 tetap ditahan, dan kedua sakelar pemasangan `false`.
+
+### 26 Desember 2026 — Temuan tinjauan PR #108
+
+- Tinjauan dengan konteks baru atas PR #108 menjawab **GO untuk development** dengan satu temuan sedang dan tiga ringan. Peninjaunya Claude yang dijalankan sesi penulisnya; bukan persetujuan eksternal. PR #108 dan #109 sudah digabung sebelum tinjauannya selesai, tanpa pemasangan.
+- **M1, diperbaiki:** menutup rincian klien selagi papan dibaca ulang membuat Maju aktif sebelum papan terbaru tampil, dengan pesan yang keliru menyarankan mencoba lagi. Server tetap menolak permintaan keduanya. Kini penutupan rincian tidak membatalkan pembacaan itu.
+- **L1, diperbaiki:** sesudah **Sudah diperiksa** ditekan, fokus pindah ke peringatan berikutnya, atau ke papan.
+- **L2 dan L3, dokumen:** TD-18 kini menyebut penerimaannya hanya sementara untuk staging terkendali, dan memuat dua risiko lama yang belum tercatat.
+- **Alamat utama sempat dilayani Worker development** bila diminta langsung ke jaringan Cloudflare; tidak terlihat publik, karena alamatnya tidak punya catatan DNS. Pada pemeriksaan berikutnya hari itu sudah tidak terjadi. Menunggu konfirmasi pemilik akun sebelum production (A10 di [PRODUCTION_READINESS](../04-infrastructure/PRODUCTION_READINESS.md)).
+- [Draf pengecualian](../04-infrastructure/LIMITED_PRODUCTION_EXCEPTION.md) untuk rilis production terbatas ditulis. **Belum berlaku.**
+
 ### 26 Desember 2026 — Stabilisasi P4-08: TD-14 dan TD-15
 
 - CI `development` gagal satu kali (run 51825052615, commit `5ee16fd`) pada test "gagal sesudah meninggalkan papan". Itu **cacat aplikasi**, bukan test yang rapuh: penanda "layar masih terbuka" baru berubah sesudah layar berikutnya tampil, dan jawaban yang datang di sela itu ditaruh di layar yang sudah hilang. Dengan penjadwal React ditunda 3 ms, test yang sama gagal setiap kali.

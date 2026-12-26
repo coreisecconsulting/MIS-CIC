@@ -1,7 +1,9 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: baris workflow GitHub ditulis apa adanya.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { readdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import { CONFIRMATION, readRelease, releaseProblems, runCommand } from "./check-release.mjs";
 import {
@@ -131,6 +133,50 @@ for (const [name, change] of Object.entries(mixups))
 test("database lama disebut dengan alasannya sendiri, di mana pun letaknya", () => {
   const problems = isolationProblems(changed(mixups["database lama di production"]));
   assert.ok(problems.some((problem) => problem.includes("cic_database")));
+});
+
+test("mesin pencari: _headers sama dengan pengaturan setiap alamat", () => {
+  const rules = read("apps/web/public/_headers").matchAll(
+    /^https:\/\/(\S+)\/\*\r?\n +X-Robots-Tag: noindex\r?$/gm,
+  );
+  const closed = new Set([...rules].map(([, domain]) => domain));
+  for (const { domain, indexed } of Object.values(TARGETS))
+    assert.equal(closed.has(domain), !indexed, domain);
+  // Membuka production ke mesin pencari butuh persetujuan pemilik proyek.
+  assert.deepEqual([TARGETS.development.indexed, TARGETS.production.indexed], [false, false]);
+});
+
+/** Menjalankan smoke test terhadap aplikasi palsu; `closed` berarti semua jawabannya noindex. */
+async function smoke(environment, closed) {
+  const answers = {
+    "/": [200, 'data-entry="landing"'],
+    "/halaman-tidak-ada": [404, 'data-entry="not-found"'],
+    "/api/v1/health": [200, JSON.stringify({ data: { status: "ok", environment } })],
+    "/api/v1/me": [401, '"code":"UNAUTHENTICATED"'],
+    "/robots.txt": [200, "User-agent: *"],
+  };
+  const server = createServer(({ url }, response) => {
+    const [status, body] = answers[url] ?? [200, 'data-entry="app"'];
+    response.writeHead(status, closed ? { "X-Robots-Tag": "noindex" } : {}).end(body);
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const child = spawn(process.execPath, ["scripts/smoke.mjs", base, environment], {
+    cwd: new URL("..", import.meta.url),
+    stdio: "ignore",
+  });
+  const [code] = await once(child, "exit");
+  server.close();
+  return code;
+}
+
+test("smoke test: development dan production harus noindex, lingkungan lain tidak", async () => {
+  for (const name of ["development", "production"]) {
+    assert.equal(await smoke(name, true), 0, name);
+    assert.equal(await smoke(name, false), 1, name);
+  }
+  assert.equal(await smoke("local", false), 0);
+  assert.equal(await smoke("local", true), 1);
 });
 
 const release = (change = {}) => ({

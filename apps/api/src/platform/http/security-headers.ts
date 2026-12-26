@@ -10,6 +10,6 @@ export const securityHeaders = createMiddleware<HttpEnv>(async (c, next) => {
   c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
-  // Hanya development. Bukan pembatas akses: halamannya tetap bisa dibuka siapa pun.
-  if (c.env.APP_ENV === "development") c.header("X-Robots-Tag", "noindex");
+  // Jawaban API tidak pernah berguna di hasil pencarian. Bukan pembatas akses.
+  c.header("X-Robots-Tag", "noindex");
 });
