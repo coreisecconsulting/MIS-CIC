@@ -3,11 +3,10 @@ import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/molecules/PageHeader";
-import { useSystemHealth } from "@/features/system-status/api";
 import { useListParams } from "@/lib/list-params";
 import { useAccountNavigate, useAuthorizationKey, useRecoveryKey } from "@/session/private-data";
 import { useCan } from "@/session/session";
-import { useConsultants } from "./api";
+import { useConsultantBulkDataEnabled, useConsultants } from "./api";
 import { ConsultantDetailPanel } from "./components/ConsultantDetail";
 import { ConsultantExport } from "./components/ConsultantExport";
 import { ConsultantFilters, defaultFilters } from "./components/ConsultantFilters";
@@ -40,9 +39,7 @@ function ConsultantsScreen() {
   // Formulir berisi kontak, jadi butuh izin kolom juga. API memeriksa hal yang sama.
   const canManage = can("consultants.manage", "all");
   const canAdd = canManage && seesPrivate;
-  const { data: health, isSuccess: knowsEnvironment } = useSystemHealth();
-  const canUseBulkData =
-    knowsEnvironment && (health.environment === "local" || health.environment === "development");
+  const canUseBulkData = useConsultantBulkDataEnabled();
   const detailOf = (target: string) => ({ pathname: `/app/konsultan/${target}`, search });
 
   return (
