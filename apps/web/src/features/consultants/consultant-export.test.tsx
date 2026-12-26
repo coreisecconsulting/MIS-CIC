@@ -51,6 +51,15 @@ function open(pages: (n: number) => Answer) {
     "/app/konsultan",
     {
       "GET /api/v1/me": () => server.me(),
+      "GET /api/v1/health": () =>
+        Response.json({
+          data: {
+            status: "ok",
+            environment: "development",
+            version: "test",
+            checks: { database: "ok" },
+          },
+        }),
       "GET /api/v1/consultants": () =>
         Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 } }),
       "GET /api/v1/consultants/filter-options": () => Response.json({ data: [] }),
