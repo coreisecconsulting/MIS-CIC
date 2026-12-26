@@ -59,7 +59,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Publik | `GET /public/landing`, `GET /public/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
 | Konsultan | `POST /consultants`, `POST /consultants/link`, `GET /consultants/linkable-users?q=`, `GET /consultants/form-options`, `GET /consultants`, `GET /consultants/filter-options`, `GET /consultants/{id}` (bagian 11); `PATCH /consultants/{id}`, `POST /consultants/{id}/archive`, `POST /consultants/{id}/restore`, `POST /consultants/export`, `POST /consultants/import` |
 | Member | `GET /members`, `POST /members/{id}/disable` |
-| Klien | `POST /clients`, `POST /clients/search`, `GET, PATCH /clients/{id}`, `POST /clients/{id}/archive`, `POST /clients/{id}/restore`, `POST /clients/{id}/stage`, `GET, POST /clients/{id}/followups`, `GET, POST /clients/{id}/delegations`, `DELETE /delegations/{id}` |
+| Klien | `POST /clients`, `POST /clients/search`, `GET, PATCH /clients/{id}`, `POST /clients/{id}/archive`, `POST /clients/{id}/restore`, `POST /clients/{id}/stage`, `GET, POST /clients/{id}/followups`, `POST /clients/{id}/followups/{followUpId}/complete`, `GET, POST /clients/{id}/delegations`, `DELETE /delegations/{id}` |
 | Proyek | `GET, POST /projects`, `GET, PATCH /projects/{code}`, `POST /projects/{code}/close`, `GET, POST /projects/{code}/members`, `DELETE /projects/{code}/members/{id}`, `GET, POST /projects/{code}/tasks`, `PATCH /tasks/{id}` |
 | Penugasan | `GET, POST /assignments`, `GET /assignments/{id}`, `POST /assignments/{id}/transitions`, `POST /assignments/{id}/submissions`, `POST /submissions/{id}/lead-approval`, `POST /submissions/{id}/review` |
 | Hasil | `POST /clients/{id}/results`, `DELETE /results/{id}` |
@@ -191,3 +191,17 @@ sesi peminta. Respons memakai `Cache-Control: no-store`.
 - `keep` (paling banyak 20 ID) meminta klien tertentu tetap dikirim. Yang di luar batas ada di `kept` pada kolom tahapnya sekarang, tidak pernah juga di `cards`, dan sudah termasuk dalam `total`. Yang terarsip, sudah berakhir, atau tidak ada diabaikan tanpa pemberitahuan. `keep` tidak memberi hak apa pun.
 - Kartu berisi kode, nama usaha, tahap, PIC, dan versi, **tanpa kontak** untuk peran mana pun. `next` adalah tujuan tombol Maju bagi pengguna itu, atau `null`; kirim ke `POST /clients/{id}/stage` bersama `version`-nya.
 - `figures.agreement` dibaca dari riwayat tahap (PHASE_4_PLAN 2E): klien yang mundur atau tidak lanjut sesudah Akad tetap dihitung, yang terarsip tidak. `figures.newThisWeek` dihitung sejak Senin 00.00 WIB.
+
+## 14. Follow up klien (P4-09)
+
+| Endpoint | Izin (scope `all`) | Jawaban |
+|---|---|---|
+| `GET /api/v1/clients/{id}/followups` | `clients.read` dan `clients.notes.read` | `{ marker, today, active, history, form? }`. `form` hanya untuk yang boleh mengelola |
+| `POST /api/v1/clients/{id}/followups` | Ditambah `clients.notes.manage` dan `clients.crm.manage` | 201 `{ id }` |
+| `POST /api/v1/clients/{id}/followups/{followUpId}/complete` | Sama | `{ id }` yang diselesaikan |
+
+- Menjadwalkan membawa `dueOn` (tanggal WIB, tidak sebelum hari ini) dan `picUserId` (Tim Pusat yang aktif). Sudah ada yang aktif: 409 `CONFLICT`. Klien yang selesai, tidak lanjut, atau terarsip: 422.
+- Menyelesaikan membawa `channel`, `summary`, dan **tepat salah satu**: `next` (`dueOn`, `picUserId`, `action`) atau `noNextReason`. Semuanya satu batch. Yang sudah selesai atau dihentikan: 409 `STALE_VERSION`.
+- `marker.status`: `never`, `scheduled`, `today`, `overdue`, atau `unscheduled`, dihitung server menurut tanggal WIB. `marker` null bila kliennya tidak sedang berjalan.
+- Penanda yang sama ada di `followUp` pada kartu papan, satu kolom, dan daftar klien; dua angkanya di `figures.followUps`. **Tanpa `clients.notes.read` semuanya tidak dibaca dan tidak ada di jawaban**, bukan null.
+- Audit `client.followup-created` dan `client.followup-completed` tidak memuat isinya. Siapa yang menyelesaikan hanya ada di audit.

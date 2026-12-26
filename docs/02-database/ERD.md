@@ -427,6 +427,8 @@ erDiagram
     INTEGER done_at
     TEXT summary
     TEXT next_action
+    TEXT no_next_reason
+    INTEGER stopped_at
     TEXT created_by FK
     INTEGER created_at
   }

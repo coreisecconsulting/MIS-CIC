@@ -1,10 +1,12 @@
 import {
+  type CompleteFollowUp,
   CRM_COLUMN_LIMIT,
   type CreateClientRequest,
   type CrmBoard,
   type CrmColumn,
   clientDetailResponseSchema,
   clientFilterOptionsResponseSchema,
+  clientFollowUpsResponseSchema,
   clientFormOptionsResponseSchema,
   clientPageSchema,
   clientStagesResponseSchema,
@@ -12,7 +14,9 @@ import {
   createClientResponseSchema,
   crmBoardResponseSchema,
   crmColumnResponseSchema,
+  followUpSavedResponseSchema,
   type MoveClientStage,
+  type ScheduleFollowUp,
   type UpdateClient,
   updateClientResponseSchema,
 } from "@cic/contracts";
@@ -33,6 +37,7 @@ const LIST = [...CLIENTS, "list"];
 const DETAIL = [...CLIENTS, "detail"];
 const STAGES = [...CLIENTS, "stages"];
 const BOARD = [...CLIENTS, "board"];
+const FOLLOW_UPS = [...CLIENTS, "follow-ups"];
 const FILTER_OPTIONS = [...CLIENTS, "filter-options"];
 
 /** `search` sama bentuknya dengan `clientSearchSchema`, sebagai teks seperti di alamat. */
@@ -241,6 +246,55 @@ export function useClientFormOptions() {
   });
 }
 
+export function useClientFollowUps(id: string) {
+  const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
+  return useQuery({
+    ...PRIVATE_DATA,
+    queryKey: [...FOLLOW_UPS, authorization, id],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, () =>
+        apiGet(`/clients/${encodeURIComponent(id)}/followups`, clientFollowUpsResponseSchema, {
+          signal,
+        }),
+      ),
+    select: (response) => response.data,
+    enabled: authorization !== null,
+  });
+}
+
+/** Menjadwalkan bila `followUpId` null, atau menyelesaikannya beserta jadwal berikutnya. */
+export function useSaveFollowUp(id: string) {
+  const client = useQueryClient();
+  const path = `/clients/${encodeURIComponent(id)}/followups`;
+  return useGuardedWrite({
+    send: (
+      {
+        followUpId,
+        input,
+        press,
+      }: Pressed & { followUpId: string | null; input: ScheduleFollowUp | CompleteFollowUp },
+      headers,
+    ) =>
+      dispatchOnce(press, () =>
+        apiSend(
+          "POST",
+          followUpId === null ? path : `${path}/${encodeURIComponent(followUpId)}/complete`,
+          input,
+          followUpSavedResponseSchema,
+          headers,
+        ),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: FOLLOW_UPS }),
+    // Juga sesudah gagal: hasilnya bisa belum pasti, atau orang lain sudah lebih dulu.
+    onSettled: (error) => {
+      if (error) void client.invalidateQueries({ queryKey: FOLLOW_UPS });
+      void client.invalidateQueries({ queryKey: BOARD });
+      void client.invalidateQueries({ queryKey: LIST });
+    },
+  });
+}
+
 export type ClientChange =
   | { kind: "update"; input: UpdateClient }
   | ({ kind: "stage"; input: MoveClientStage } & Pressed)
@@ -271,6 +325,8 @@ export function useChangeClient(id: string) {
       void client.invalidateQueries({ queryKey: LIST });
       void client.invalidateQueries({ queryKey: BOARD });
       void client.invalidateQueries({ queryKey: FILTER_OPTIONS });
+      // Jadwalnya dihentikan bila kliennya berhenti, dan PIC-nya bisa menjadi usulan baru.
+      void client.invalidateQueries({ queryKey: FOLLOW_UPS });
       if (!error) return;
       void client.invalidateQueries({ queryKey: DETAIL });
       void client.invalidateQueries({ queryKey: STAGES });

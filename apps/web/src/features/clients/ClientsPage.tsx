@@ -34,6 +34,7 @@ function ClientsScreen() {
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<Added | null>(null);
   const seesOwner = can("clients.identity.read", "all");
+  const seesFollowUps = can("clients.notes.read", "all");
   const canAdd = can("clients.manage", "all");
   const isFiltered =
     q !== "" ||
@@ -71,6 +72,7 @@ function ClientsScreen() {
       <ClientTable
         query={clients}
         seesOwner={seesOwner}
+        seesFollowUps={seesFollowUps}
         emptyMessage={isFiltered ? "Tidak ada klien yang cocok." : "Belum ada klien."}
         detailOf={detailOf}
         onOpen={(target) => navigate(detailOf(target))}

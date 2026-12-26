@@ -19,8 +19,11 @@ export function assertWritesNotes(actor: Actor): void {
 }
 
 /** Follow up adalah pekerjaan CRM sekaligus catatan, jadi butuh keduanya. */
+export const managesFollowUps = (actor: Actor): boolean =>
+  writesNotes(actor) && actor.permissions.get("clients.crm.manage") === "all";
+
 export function assertManagesFollowUps(actor: Actor): void {
   assertWritesNotes(actor);
-  if (actor.permissions.get("clients.crm.manage") !== "all")
+  if (!managesFollowUps(actor))
     throw new ForbiddenError("Anda tidak punya izin mengelola follow up.");
 }

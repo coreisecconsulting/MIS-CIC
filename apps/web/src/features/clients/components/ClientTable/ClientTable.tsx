@@ -4,11 +4,14 @@ import { Link, type To } from "react-router";
 import { StatusBadge } from "@/components/atoms/Badge";
 import { type Column, DataTable } from "@/components/organisms/DataTable";
 import { qualificationLabels, statusLabels } from "../../labels";
+import { FollowUpBadge } from "../FollowUpBadge";
 
 type Props = {
   query: UseQueryResult<Page<ClientSummary>>;
   /** Kolom pemilik hanya untuk yang boleh melihatnya; server juga tidak mengirimnya. */
   seesOwner: boolean;
+  /** Begitu juga kolom follow up. */
+  seesFollowUps: boolean;
   emptyMessage: string;
   detailOf: (id: string) => To;
   onOpen: (id: string) => void;
@@ -17,7 +20,8 @@ type Props = {
 };
 
 /** Daftar klien. Nama usaha adalah link ke rinciannya; klik di mana pun pada baris melakukan hal sama. */
-export function ClientTable({ query, seesOwner, detailOf, onOpen, ...table }: Props) {
+export function ClientTable(props: Props) {
+  const { query, seesOwner, seesFollowUps, detailOf, onOpen, ...table } = props;
   const columns: Column<ClientSummary>[] = [
     {
       header: "Usaha",
@@ -49,6 +53,15 @@ export function ClientTable({ query, seesOwner, detailOf, onOpen, ...table }: Pr
         </>
       ),
     },
+    ...(seesFollowUps
+      ? [
+          {
+            header: "Follow up",
+            cell: (row: ClientSummary) =>
+              row.followUp ? <FollowUpBadge marker={row.followUp} /> : "–",
+          },
+        ]
+      : []),
     { header: "Kelayakan", cell: (row) => qualificationLabels[row.qualification] },
     { header: "PIC", cell: (row) => row.pic ?? "–" },
   ];

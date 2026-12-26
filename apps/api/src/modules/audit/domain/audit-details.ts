@@ -181,6 +181,10 @@ export function auditDetails(
       add("Dari", known(CLIENT_STAGES, metadata.from));
       add("Ke", known(CLIENT_STAGES, metadata.to));
       break;
+    case "client.followup-completed":
+      if (typeof metadata.hasNext === "boolean")
+        add("Jadwal berikutnya", metadata.hasNext ? "Ada" : "Tidak ada");
+      break;
     case "crm-stage.updated":
       add("Nama", shortText(metadata.label));
       add("Diubah", fieldNames({ label: "Nama", columnKey: "Kolom papan" }, metadata.fields));

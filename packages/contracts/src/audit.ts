@@ -28,6 +28,8 @@ export const auditActionSchema = z.enum([
   "client.archived",
   "client.restored",
   "client.stage-changed",
+  "client.followup-created",
+  "client.followup-completed",
   "crm-stage.updated",
   "crm-column.updated",
   "crm-column.reordered",

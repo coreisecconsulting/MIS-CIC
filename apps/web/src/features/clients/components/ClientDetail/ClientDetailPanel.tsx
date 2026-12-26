@@ -12,6 +12,7 @@ import { qualificationLabels, statusLabels } from "../../labels";
 import { ClientForm } from "../ClientForm";
 import { ClientStagesSection, EMPTY_DRAFT, type StageDraft } from "../ClientStages";
 import { FieldGroupSection } from "../FieldGroupSection";
+import { EMPTY_FOLLOW_UP_DRAFT, type FollowUpDraft, FollowUpsSection } from "../FollowUps";
 import { ClientActions } from "./ClientActions";
 
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" });
@@ -31,12 +32,14 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
   const [reloads, setReloads] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [stageDraft, setStageDraft] = useState<StageDraft>(EMPTY_DRAFT);
+  const [followUpDraft, setFollowUpDraft] = useState<FollowUpDraft>(EMPTY_FOLLOW_UP_DRAFT);
   // Gangguan sementara tidak membuang isian; penolakan akses membuangnya.
   const denied = isAccessError(client.error);
   useEffect(() => {
     if (!denied) return;
     setEditing(null);
     setStageDraft(EMPTY_DRAFT);
+    setFollowUpDraft(EMPTY_FOLLOW_UP_DRAFT);
   }, [denied]);
 
   /** Hasil arsip, pulihkan, atau ubah menggantikan pesan perpindahan sebelumnya. */
@@ -75,6 +78,13 @@ export function ClientDetailPanel({ id, notice, onClose }: Props) {
             canArchive={can("clients.archive", "all")}
             onMessage={announce}
           />
+          {can("clients.notes.read", "all") && (
+            <FollowUpsSection
+              clientId={id}
+              draft={followUpDraft}
+              onDraft={(change) => setFollowUpDraft((current) => ({ ...current, ...change }))}
+            />
+          )}
           <ClientStagesSection
             clientId={id}
             draft={stageDraft}
