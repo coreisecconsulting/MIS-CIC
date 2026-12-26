@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api-client";
+import { isNotSent } from "./stage-dispatch";
 
 /** Pesan di samping tombol yang baru ditekan. */
 export function problemOf(error: unknown): string {
@@ -14,7 +15,7 @@ export const isStale = (error: unknown): boolean =>
 
 /** Koneksi putus atau server terganggu: datanya mungkin sudah tersimpan. */
 export const isUnknownResult = (error: unknown): boolean =>
-  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
+  !isNotSent(error) && (!(error instanceof ApiError) || error.status === 0 || error.status >= 500);
 
 /**
  * Pesan untuk pengguna yang sudah meninggalkan layarnya. Yang belum pasti tersimpan tidak disuruh

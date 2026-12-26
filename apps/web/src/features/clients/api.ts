@@ -26,6 +26,7 @@ import {
 } from "@/session/private-data";
 import { type BoardRead, boardPath, mergeColumn, replaceColumn } from "./board-columns";
 import { useBoardMovesStore } from "./board-moves";
+import { dispatchOnce } from "./stage-dispatch";
 
 const CLIENTS = ["clients"];
 const LIST = [...CLIENTS, "list"];
@@ -182,17 +183,22 @@ export function useRefreshBoard() {
   return () => refreshBoard(client);
 }
 
+/** Waktu tombolnya ditekan, supaya perpindahan yang tertahan tidak terkirim belakangan. */
+type Pressed = { pressedAt: number };
+
 /** Tombol Maju di papan. Aturannya sama dengan memindahkan tahap dari rincian klien. */
 export function useAdvanceClient() {
   const client = useQueryClient();
   return useGuardedWrite({
-    send: ({ id, ...input }: MoveClientStage & { id: string }, headers) =>
-      apiSend(
-        "POST",
-        `/clients/${encodeURIComponent(id)}/stage`,
-        input,
-        clientVersionResponseSchema,
-        headers,
+    send: ({ id, pressedAt, ...input }: MoveClientStage & Pressed & { id: string }, headers) =>
+      dispatchOnce(pressedAt, () =>
+        apiSend(
+          "POST",
+          `/clients/${encodeURIComponent(id)}/stage`,
+          input,
+          clientVersionResponseSchema,
+          headers,
+        ),
       ),
     // Papannya ditunggu, supaya kartunya sudah pindah dan versinya terbaru saat tombol aktif lagi.
     onSuccess: () => refreshBoard(client),
@@ -237,7 +243,7 @@ export function useClientFormOptions() {
 
 export type ClientChange =
   | { kind: "update"; input: UpdateClient }
-  | { kind: "stage"; input: MoveClientStage }
+  | ({ kind: "stage"; input: MoveClientStage } & Pressed)
   | { kind: "archive" | "restore"; version: number };
 
 /** Mengubah, memindahkan, mengarsipkan, atau memulihkan satu klien. Hasilnya hanya ada saat mengubah. */
@@ -250,7 +256,9 @@ export function useChangeClient(id: string) {
         return (await apiSend("PATCH", path, change.input, updateClientResponseSchema, headers))
           .data;
       const body = change.kind === "stage" ? change.input : { version: change.version };
-      await apiSend("POST", `${path}/${change.kind}`, body, clientVersionResponseSchema, headers);
+      const post = () =>
+        apiSend("POST", `${path}/${change.kind}`, body, clientVersionResponseSchema, headers);
+      await (change.kind === "stage" ? dispatchOnce(change.pressedAt, post) : post());
       return null;
     },
     // Rincian ditunggu, supaya tindakan berikutnya sudah memakai versi terbaru.

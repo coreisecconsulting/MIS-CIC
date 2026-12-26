@@ -8,8 +8,9 @@ import { ApiError } from "@/lib/api-client";
 import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
-import { useFollowOnBoard, useForgetBoardProblem } from "../../board-moves";
-import { problemAfterLeaving, problemOf } from "../../write-problems";
+import { useFollowOnBoard, useForgetBoardProblem, usePendingMove } from "../../board-moves";
+import { guardUnload, isOffline, OFFLINE_REASON } from "../../stage-dispatch";
+import { isUnknownResult, problemAfterLeaving, problemOf } from "../../write-problems";
 import { EMPTY_DRAFT, type StageDraft } from "./stage-draft";
 
 type Move = ClientStages["moves"][number];
@@ -41,20 +42,28 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
   const isOpen = useIsOpen();
   const forgetBoardProblem = useForgetBoardProblem();
   const followOnBoard = useFollowOnBoard();
+  const { pending, isWaiting } = usePendingMove();
   const { to, reason, reasonProblem } = draft;
   const [isConfirming, setIsConfirming] = useState(false);
   // Tujuan yang tidak berlaku lagi sesudah data dimuat ulang dianggap belum dipilih.
   const move = stages.moves.find(({ key }) => key === to);
 
   async function send({ key, label, needsReason }: Move) {
+    if (isWaiting()) return setIsConfirming(false);
     onDraft({ message: null, problem: null });
+    if (isOffline()) {
+      setIsConfirming(false);
+      return onDraft({ problem: `Klien belum dipindahkan. ${OFFLINE_REASON}` });
+    }
     // Sebelum dikirim, karena papan sudah mulai dibaca ulang saat jawabannya diolah.
     if (change.isCurrent()) followOnBoard(clientId);
     try {
-      await change.mutateAsync({
+      const sending = change.mutateAsync({
         kind: "stage",
         input: { version: stages.version, to: key, ...(needsReason && { reason }) },
+        pressedAt: Date.now(),
       });
+      await guardUnload(change.isCurrent, sending);
       if (!change.isCurrent()) return;
       forgetBoardProblem(clientId);
       const done = `Klien dipindahkan ke ${label}.`;
@@ -66,12 +75,18 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
       else if (!isOpen.current) toast(problemAfterLeaving(error));
       else if (error instanceof ApiError && error.fields.reason)
         onDraft({ reasonProblem: error.fields.reason });
-      else onDraft({ problem: problemOf(error) });
+      else
+        onDraft({
+          problem: isUnknownResult(error)
+            ? "Belum pasti tersimpan. Periksa tahap dan riwayatnya sebelum memindahkannya lagi."
+            : problemOf(error),
+        });
     }
     setIsConfirming(false);
   }
 
   function submit() {
+    if (isWaiting()) return;
     if (!move) return onDraft({ problem: "Pilih tahap tujuannya." });
     if (move.needsReason && !reason.trim()) return onDraft({ reasonProblem: "Tulis alasannya." });
     if (CONFIRMATIONS[move.kind]) return setIsConfirming(true);
@@ -113,7 +128,18 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
           onChange={(event) => onDraft({ reason: event.target.value, reasonProblem: undefined })}
         />
       )}
-      <Button type="submit" className="justify-self-start" busy={change.isPending}>
+      {pending && (
+        <p role="status" className="rounded-control bg-accent-soft px-3 py-2 text-accent-ink">
+          Belum bisa dipakai: perpindahan {pending.card.businessName} dari papan CRM masih menunggu
+          jawaban server.
+        </p>
+      )}
+      <Button
+        type="submit"
+        className="justify-self-start"
+        busy={change.isPending}
+        disabled={pending !== null}
+      >
         Pindahkan
       </Button>
       {isConfirming && move && (

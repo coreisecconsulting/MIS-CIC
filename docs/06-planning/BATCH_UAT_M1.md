@@ -7,7 +7,7 @@ Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational
 | Tugas | Risiko | Status | Pull Request |
 |---|---|---|---|
 | P4-08A Jumlah kartu per kolom | Tinggi | **Integrated** (`899f960`) | #116 |
-| TD-18 Perbaikan minimal | Tinggi | Belum dimulai | |
+| TD-18 Perbaikan minimal | Tinggi | Ditinjau di Pull Request | `fix/crm-move-outcome` |
 | TD-08 dan penutupan impor/ekspor massal | Tinggi | Belum dimulai | |
 | P4-09 Follow up | Tinggi | HOLD | |
 
@@ -38,9 +38,10 @@ Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational
 | # | Skenario | Lulus bila | Hasil |
 |---|---|---|---|
 | B1 | Offline, lalu tekan **Maju**; sambungkan lagi dan tunggu | Disebut belum dipindahkan; tidak ada yang terkirim sesudah tersambung; riwayat tidak bertambah | |
-| B2 | Permintaan terkirim, tetapi jawabannya ditahan melewati batas waktu | Disebut belum pasti; papan dibaca ulang; tidak ada pengiriman kedua; riwayat bertambah paling banyak satu | |
+| B2 | Permintaan terkirim, tetapi jawabannya ditahan melewati batas waktu 30 detik | Disebut belum pasti; papan dibaca ulang; tidak ada pengiriman kedua; riwayat bertambah paling banyak satu | |
 | B3 | **Maju** menunggu, lalu buka rincian klien | Formulir **Pindahkan** terkunci dengan penjelasan | |
-| B4 | Dua tab memindahkan klien yang sama dari versi yang sama | Satu berhasil, satu ditolak; riwayat bertambah satu | |
+| B4 | **Maju** menunggu, lalu halaman dimuat ulang | Di desktop, Chrome meminta konfirmasi | |
+| B5 | Dua tab memindahkan klien yang sama dari versi yang sama | Satu berhasil, satu ditolak; riwayat bertambah satu | |
 
 ## TD-08 dan penutupan impor/ekspor massal
 

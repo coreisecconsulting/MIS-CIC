@@ -10,7 +10,7 @@ Lingkup dan syaratnya di [EARLY_OPERATIONAL_RELEASE](EARLY_OPERATIONAL_RELEASE.m
 |---|---|
 | **Wajib selesai sebelum gerbang A** | TD-08, TD-16, TD-18; TD-14 dan TD-15 diulang di [Batch UAT M1](BATCH_UAT_M1.md) |
 | Tidak menahan, selama impor dan ekspor massal tertutup di production | TD-03, TD-04, TD-06, TD-07, TD-09 |
-| Tidak menahan | TD-12, TD-13, TD-17, TD-19 |
+| Tidak menahan | TD-12, TD-13, TD-17, TD-19, TD-20 |
 
 ## Daftar
 
@@ -28,20 +28,23 @@ Lingkup dan syaratnya di [EARLY_OPERATIONAL_RELEASE](EARLY_OPERATIONAL_RELEASE.m
 | TD-15 | Rendah | **Sudah diperbaiki** (`fix/crm-pending-note`), dan UAT 3.10 lulus 5 dari 5 di `5008ff3` menurut Codex. P4-08A mengubah bagian ini, jadi ditutup sesudah diulang di [Batch UAT M1](BATCH_UAT_M1.md). Papan CRM: bila papan dibuka lagi sebelum jawaban **Maju** datang, tombolnya sudah aktif tanpa penjelasan. UAT versi `047d2fa` gagal 5 dari 5: tombolnya sudah terkunci, tetapi **penjelasannya tidak tampil** bila pengguna kembali sebelum Beranda sempat dimuat | Sebelum perbaikan pertama: pengguna bisa memindahkan klien satu tahap lebih jauh tanpa sengaja. Sebelum yang kedua: tidak ada perpindahan ganda, hanya tombol terkunci tanpa alasan | Semua tombol Maju nonaktif sampai hasilnya jelas. Penjelasannya tampil bila papan pernah ditutup, atau bila jawabannya belum datang dalam 1 detik. **Baru ditutup sesudah UAT 3.10 lulus di deployment yang memuat perbaikan ini.** Batas yang tersisa: TD-18 | Uji Chrome P4-08 |
 | TD-16 | Sedang | Token Cloudflare development berizin lebih luas daripada yang dibutuhkan. Token production sudah dipakai merilis `7d0b29c` dan punya tepat tiga izin menurut pemilik, tetapi **tanpa masa berlaku** | Bila token bocor, yang bisa diubah lebih dari Worker dan database proyek ini | Buat token tersendiri per lingkungan sesuai [PRODUCTION_RUNBOOK bagian 3](../04-infrastructure/PRODUCTION_RUNBOOK.md#3-token-cloudflare-dengan-izin-sesedikit-mungkin), lalu cabut yang lama. Beri masa berlaku pada token production. **Target: sebelum gerbang A EOR, paling lambat 25 Januari 2027** | Diterima pemilik proyek untuk rilis terbatas saja, paling lama 30 hari, 26 Desember 2026 |
 | TD-17 | Rendah | Empat batas waktu test terlampaui sekali di komputer pengembangan (Windows, 8 CPU, 16 GB), 26 Desember 2026, saat test API dan web berjalan bersamaan. Rinciannya di bawah | Pemeriksaan lokal bisa merah tanpa ada kode yang salah. CI tidak terdampak | Bila terulang, catat beban CPU saat itu sebelum menyimpulkan. Jangan memperbesar batas waktu, melewati test, atau melemahkan pemeriksaannya. Untuk sementara, ulangi kedua suite satu per satu | Pemeriksaan PR #105 |
-| TD-18 | Rendah | Catatan "menunggu jawaban" dan "belum pasti" di papan CRM hanya ada di memori satu tab, dan hanya menjaga tombol **Maju** di papan. Rinciannya di bawah | Pengguna bisa memindahkan klien tanpa tahu ada permintaan lain yang belum selesai. Server tetap menolak dua perpindahan dari versi yang sama | **Disetujui 26 Desember 2026: diperbaiki seminimal mungkin sebelum P4-09**, menurut [EOR bagian 4](EARLY_OPERATIONAL_RELEASE.md#4-perbaikan-td-18). Sisanya, yaitu tab dan perangkat lain, ditulis lagi di sini sebelum diterima | Diterima pemilik proyek 26 Desember 2026, **hanya untuk development terkendali dan rilis terbatas**, paling lama 30 hari. Bukan penerimaan untuk data asli |
+| TD-18 | Rendah | **Diperbaiki seminimal mungkin di `fix/crm-move-outcome`, menunggu tinjauan independen dan [Batch UAT M1](BATCH_UAT_M1.md).** Yang tersisa: tab dan perangkat lain tidak mengetahui perpindahan yang masih menunggu, dan catatannya hilang bila halamannya tetap dimuat ulang. Rinciannya di bawah | Pengguna di tab lain bisa memindahkan klien yang sama tanpa tahu ada permintaan yang belum selesai. Server menolak perpindahan kedua dari versi yang sama, jadi tidak ada perpindahan ganda dari satu keadaan | Sinkronisasi antar-tab atau *idempotency key* butuh persetujuan pemilik proyek. **Sisa ini belum diterima untuk data asli** | Penerimaan sebelumnya hanya untuk development terkendali dan rilis terbatas, paling lama 30 hari |
 | TD-19 | Rendah | Smoke test berjalan tepat sesudah alamat dibuat dan hanya menulis `fetch failed`, tanpa penyebabnya | Pemasangan yang berhasil bisa tercatat gagal, seperti rilis production pertama | Tulis `error.cause` di `scripts/smoke.mjs`, dan tunggu alamatnya siap sebelum memeriksa. Menyentuh pemasangan, jadi risikonya tinggi | Rilis production 26 Desember 2026 |
+| TD-20 | Rendah | Penulisan yang masih menunggu sesudah layarnya ditutup diperiksa TanStack Query setiap 0 ms, karena `useGuardedWrite` memakai `gcTime: 0` | Browser bekerja sia-sia sampai jawabannya datang. Perpindahan tahap kini berhenti paling lama 30 detik; penulisan lain sampai browser menyerah. Tidak memengaruhi data | Beri jeda pembersihan yang wajar di `session/private-data.ts`, dan pastikan isian serta jawabannya tetap dibuang. Berisiko tinggi, karena dipakai semua penulisan | Perbaikan TD-18 |
 
 ## Rincian TD-18
 
-| Keadaan | Yang terjadi | Yang diharapkan dari pengguna |
-|---|---|---|
-| Permintaan menggantung | Semua tombol Maju di tab itu nonaktif sampai ada jawaban, browser menyerah, atau halamannya dimuat ulang | Bila lama, muat ulang, periksa tahapnya, baru pindahkan lagi |
-| Halaman dimuat ulang | Catatannya hilang. Permintaan lama yang baru sampai sesudahnya bisa mengubah tahapnya satu langkah | Periksa tahapnya di rincian klien |
-| Tab atau perangkat lain | Tidak mengetahui catatan ini | Pakai satu tab untuk memindahkan klien yang sama |
-| Maju ditekan saat sudah offline | Perpindahannya ditahan browser dan **terkirim sendiri begitu tersambung**, juga sesudah papannya ditinggalkan. Penjelasan "menunggu jawaban server" kurang tepat di sini, karena belum ada yang terkirim. Sudah begitu sebelum PR #108 | Tunggu tersambung, lalu periksa tahapnya |
-| Formulir **Pindahkan** di rincian klien | Tidak ikut tertahan selagi Maju di papan menunggu. Tujuannya dipilih sendiri oleh pengguna dari data yang baru dibaca, jadi bukan perpindahan yang tidak disengaja. Sudah begitu sebelum PR #108 | Jangan memindahkan dari rincian selama papan masih menunggu |
+Berlaku untuk tombol **Maju** di papan dan formulir **Pindahkan** di rincian klien.
 
-**Untuk EOR**, empat baris selain "Tab atau perangkat lain" diperbaiki.
+| Keadaan | Yang terjadi sesudah perbaikan |
+|---|---|
+| Sudah offline saat ditekan | Tidak dikirim dan tidak ditahan. Disebut belum dipindahkan; pengguna mengulang sendiri |
+| Tidak ada jawaban dalam 30 detik, atau koneksi putus sesudah dikirim | Disebut **belum pasti**, bukan gagal. Papan atau rinciannya dibaca ulang, dan tidak ada pengiriman ulang otomatis |
+| Permintaan itu ternyata tersimpan belakangan | Papan menyebut tahapnya yang sekarang pada pembacaan berikutnya. Mengulang dari versi lama ditolak server |
+| Halaman ditutup atau dimuat ulang selagi menunggu | Browser meminta konfirmasi. **Tidak dijamin**, terutama di HP. Bila tetap dimuat ulang, catatannya hilang |
+| **Pindahkan** di rincian selagi Maju menunggu | Terkunci dengan penjelasan |
+
+**Yang tersisa:** tab atau perangkat lain tidak mengetahui perpindahan yang menunggu. Dari versi yang sama, server menerima satu dan menolak yang lain. Bila yang lain sudah membaca versi baru, perpindahannya sah dan tercatat atas nama pelakunya. **Yang diharapkan dari pengguna:** sesudah pesan "belum pasti", periksa tahap dan riwayatnya sebelum memindahkan lagi, dan pakai satu tab untuk klien yang sama.
 
 ## Rincian TD-17
 
