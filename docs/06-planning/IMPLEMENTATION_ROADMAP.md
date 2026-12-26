@@ -39,6 +39,8 @@ flowchart LR
 
 Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapat otomatis di Phase 8 (link diisi manual) dan pengaturan landing page di Phase 9.
 
+**Milestone tambahan, disetujui 26 Desember 2026:** [Early Operational Release](EARLY_OPERATIONAL_RELEASE.md) membuka bagian internal lebih dulu. Hanya untuk EOR, syarat Phase R "Phase 1–9 selesai" tidak berlaku; semua pemeriksaannya tetap. Urutan fase dan syarat MVP tidak berubah.
+
 **Usulan 24 Desember 2026:** MVP Operasional yang lebih kecil, beserta perkiraan waktunya, ada di [MVP_SCOPE](MVP_SCOPE.md). Tabel di atas tetap berlaku sampai usulan itu disetujui.
 
 ## 4. Rincian fase
@@ -132,7 +134,7 @@ Bila MVP perlu lebih kecil, kandidat pertama untuk ditunda adalah integrasi rapa
 | Prerequisites | Phase 3; Q-03, Q-05, Q-06, Q-07, Q-14, Q-18, Q-22. |
 | Dependencies (fase) | 2, 3 |
 | Rencana rinci | [PHASE_4_PLAN](PHASE_4_PLAN.md): keputusan, tahap, matriks izin, dan 16 tugas. Impor dan ekspor klien ditunda (P4-10) |
-| Kemajuan (25 Desember 2026) | P4-01 sampai P4-07 digabung dan ditinjau. P4-08 (papan CRM) digabung; perbaikan terakhirnya di PR #101. Berikutnya deploy staging pertama, lalu P4-09 (follow up). Acceptance criteria belum terbukti di development; itu menunggu deploy pertama. Rinciannya di [PROGRESS](PROGRESS.md) |
+| Kemajuan (26 Desember 2026) | P4-01 sampai P4-08A Integrated. Berikutnya P4-09 (follow up), lalu [Batch UAT M1](BATCH_UAT_M1.md). Rinciannya di [PROGRESS](PROGRESS.md) |
 | Tasks | Form member dengan Turnstile dan persetujuan; kelompok kolom klien; papan CRM; follow up; pemetaan tahap ke portal. |
 | Deliverables | Modul clients; portal member minimal untuk pengajuan. |
 | Acceptance criteria | Pengajuan pertama membuat satu klien; papan dan portal menunjukkan tahap yang sama; konsultan tidak bisa membuka daftar klien; klien bisa dibuat hanya dengan nama usaha, nama pemilik, dan WA; QA dan Marketing tidak menerima data keuangan lewat jalan apa pun; Manajemen tidak bisa mengubah klien. |

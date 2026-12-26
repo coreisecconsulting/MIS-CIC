@@ -160,6 +160,8 @@ Pemasangan: run CI [51785727118](https://github.com/coreisecconsulting/MIS-CIC/a
 - Bagian 2, 3, 4, dan 5 di versi `fdd98fe`. Hasil di versi `047d2fa` ada di bawah.
 - 6.2 dan 6.3.
 
+**Pemasangan ketiga**, 26 Desember 2026: run 51880018194 percobaan ke-2, commit `5008ff3`, 8 uji otomatis lulus. Di versi ini lulus: 3.10 (TD-15) 5 dari 5, 3.9 (TD-14) 1 dari 1, 2.6, isolasi dua akun di satu browser, dan impor satu baris. Hasil di bawah untuk versi sebelumnya. Yang masih tersisa dikerjakan lewat [Batch UAT M1](../06-planning/BATCH_UAT_M1.md).
+
 **Pemasangan kedua**, 26 Desember 2026: run 51861599568 percobaan ke-2, commit `047d2fa`, 8 uji otomatis lulus, tanpa migration baru. Secret Google bertahan, dan login sesudahnya berhasil menurut pemilik proyek.
 
 **Menurut laporan UAT Codex di versi `047d2fa`**, 26 Desember 2026, dengan data fiktif. Tidak diulang oleh Claude. UAT dihentikan sementara oleh pemilik proyek:

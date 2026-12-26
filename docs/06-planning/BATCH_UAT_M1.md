@@ -1,17 +1,25 @@
-# Batch UAT M1: CRM untuk Tim Pusat
+# Batch UAT M1: CRM untuk Tim Pusat, dan UAT minimum EOR
 
 **Status:** belum dijalankan · **Lingkungan:** development, data fiktif, sesudah satu pemasangan yang memuat semua tugas di bawah
 
-Satu daftar untuk seluruh milestone M1. Pemasangannya butuh persetujuan pemilik proyek tersendiri.
+Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational Release](EARLY_OPERATIONAL_RELEASE.md). Pemasangannya butuh persetujuan pemilik proyek tersendiri. Dijalankan Codex; langkah yang butuh akun atau dashboard dikerjakan pemilik.
+
+| Tugas | Risiko | Status | Pull Request |
+|---|---|---|---|
+| P4-08A Jumlah kartu per kolom | Tinggi | **Integrated** (`899f960`) | #116 |
+| TD-18 Perbaikan minimal | Tinggi | Belum dimulai | |
+| TD-08 dan penutupan impor/ekspor massal | Tinggi | Belum dimulai | |
+| P4-09 Follow up | Tinggi | HOLD | |
 
 ## Sebelum mulai
 
+- [ ] [Pemeriksaan sebelum memasang satu batch](../05-development/GIT_WORKFLOW.md#9-batch-uat-dan-pemasangan-development) lengkap. Saat ini tidak ada migration baru sejak `0009`.
 - [ ] `/api/v1/health` menyebut commit yang dipasang, dan smoke test lulus 8 dari 8.
 - [ ] Commit itu memuat semua tugas di daftar ini. Hasil di commit lain tidak dihitung.
 
 ## P4-08A Jumlah kartu per kolom (PR #116)
 
-**Risiko:** tinggi (konkurensi dan hak akses). **Tinjauan independen:** Codex, GO pada `26452f0`, [hasilnya](https://github.com/coreisecconsulting/MIS-CIC/pull/116#issuecomment-8087539480). Tidak perlu verifikasi remote terpisah sebelum batch ini.
+**Acceptance criteria:** [PHASE_4_PLAN](PHASE_4_PLAN.md), P4-08A. **Risiko:** konkurensi dan hak akses. **Tinjauan independen:** Codex, GO pada `26452f0`, [hasilnya](https://github.com/coreisecconsulting/MIS-CIC/pull/116#issuecomment-8087539480). Tidak perlu verifikasi remote terpisah sebelum batch ini.
 
 | # | Skenario (checklist Codex) | Lulus bila | Hasil |
 |---|---|---|---|
@@ -23,6 +31,42 @@ Satu daftar untuk seluruh milestone M1. Pemasangannya butuh persetujuan pemilik 
 | A6 | Regresi TD-15: langkah 3.10, kedua cara kembali | Sama dengan langkah 3.10; **Muat lagi** ikut terkunci | |
 | A7 | Akun diganti atau izinnya dicabut selagi **Muat lagi** tertahan | Jawaban lama tidak tampil di akun atau izin yang baru | |
 
+## TD-18 Perpindahan yang menunggu
+
+**Acceptance criteria:** [EOR bagian 4](EARLY_OPERATIONAL_RELEASE.md#4-perbaikan-td-18). **Risiko:** hasil yang belum pasti disangka gagal, lalu diulang.
+
+| # | Skenario | Lulus bila | Hasil |
+|---|---|---|---|
+| B1 | Offline, lalu tekan **Maju**; sambungkan lagi dan tunggu | Disebut belum dipindahkan; tidak ada yang terkirim sesudah tersambung; riwayat tidak bertambah | |
+| B2 | Permintaan terkirim, tetapi jawabannya ditahan melewati batas waktu | Disebut belum pasti; papan dibaca ulang; tidak ada pengiriman kedua; riwayat bertambah paling banyak satu | |
+| B3 | **Maju** menunggu, lalu buka rincian klien | Formulir **Pindahkan** terkunci dengan penjelasan | |
+| B4 | Dua tab memindahkan klien yang sama dari versi yang sama | Satu berhasil, satu ditolak; riwayat bertambah satu | |
+
+## TD-08 dan penutupan impor/ekspor massal
+
+**Acceptance criteria:** E3 dan E4 di [EOR bagian 3](EARLY_OPERATIONAL_RELEASE.md#3-acceptance-criteria). **Risiko:** fitur yang tertutup masih bisa dipanggil langsung.
+
+| # | Skenario | Lulus bila | Hasil |
+|---|---|---|---|
+| C1 | JSON rusak dan kosong ke satu endpoint tulis setiap modul | 400, bukan 500; tidak ada data yang berubah | |
+| C2 | Development: impor dan ekspor kecil | Tetap berjalan seperti sebelumnya | |
+| C3 | Production, sesudah rilis: tombolnya tidak ada, dan kedua endpoint dipanggil langsung oleh Super Admin tanpa data | Ditolak server | |
+
 ## P4-09 Follow up
 
-Belum dimulai. Skenarionya ditambahkan bersama Pull Request-nya.
+**HOLD.** Acceptance criteria di [PHASE_4_PLAN](PHASE_4_PLAN.md). Skenarionya ditambahkan bersama Pull Request-nya, paling sedikit: membuat dan menyelesaikan, terlambat di sekitar tengah malam WIB, penanda di papan dan daftar, serta QA yang tidak menerima catatan.
+
+## UAT minimum EOR
+
+**Risiko:** hak akses dan data pribadi. Yang sudah lulus di `5008ff3` dan kodenya tidak berubah tidak diulang; sebut buktinya di kolom Hasil.
+
+| # | Skenario | Lulus bila | Hasil |
+|---|---|---|---|
+| D1 | Login setiap peran internal; akun tidak terdaftar dan akun nonaktif | Menu dan data sesuai perannya; yang tidak berhak ditolak dan tercatat | |
+| D2 | Konsultan membuka alamat Klien dan CRM, dan memanggil API-nya | Halaman tertutup, API 403 | |
+| D3 | Konsultan: tambah, ubah, arsip, pulihkan, dan Profil Saya | Tersimpan; kontak dan catatan hanya untuk yang berhak | |
+| D4 | Klien: tambah, ubah, PIC, arsip, dan pulihkan | Tersimpan; QA dan Marketing tidak menerima kolom yang dibatasi | |
+| D5 | Satu klien dari Lead sampai Akad oleh beberapa pengguna | Setiap langkah tercatat atas nama yang benar | |
+| D6 | Alur D3 sampai D5 di 375 px, desktop, dan satu HP sungguhan | Tidak ada gulir mendatar halaman; semua tombol bisa ditekan | |
+| D7 | Langkah lama yang belum terbukti: 1.9, 3.5, 3.6, dan 3.7 di [rencana pemeriksaan](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md) | Sesuai rencana itu | |
+| D8 | CPU endpoint yang dipakai, dibaca pemilik di Observability | p95 di bawah 10 ms; tidak ada *Exceeded CPU Time Limits* | |

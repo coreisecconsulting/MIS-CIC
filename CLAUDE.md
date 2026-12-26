@@ -4,7 +4,8 @@ Panduan utama untuk setiap sesi pengembangan.
 
 ## Status proyek
 
-- Fase aktif dan sisa pekerjaan ada di `docs/06-planning/PROGRESS.md`. Baca di awal sesi, perbarui di akhir.
+- Fase aktif dan sisa pekerjaan ada di `docs/06-planning/PROGRESS.md`. Baca di awal sesi, perbarui di akhir. Dokumen lain dibaca bila terkait tugasnya; arsip hanya bila dibutuhkan.
+- Aturan kerja (kelas risiko, tinjauan, status, Batch UAT, dan laporan) ada di `docs/05-development/GIT_WORKFLOW.md` bagian 7 sampai 10.
 - Setiap fase baru menunggu persetujuan tertulis pemilik proyek.
 - ADR berstatus `accepted` berlaku. Yang `proposed` jangan disebut sudah disetujui: ADR-0008 (satu daftar tahap klien) dan `docs/03-security/AUTHORIZATION_MATRIX.md` (matriks hak akses, belum ada ADR-nya).
 
@@ -13,7 +14,7 @@ Panduan utama untuk setiap sesi pengembangan.
 ```sh
 pnpm install            # Node 24 dan pnpm 12
 pnpm dev                # web di 5173, API di 8787, D1 lokal dengan data dan akun contoh
-pnpm check              # lint, tipe, batas modul, build, test; wajib lulus sebelum push
+pnpm check              # lint, tipe, batas modul, build, test; dijalankan CI di setiap PR
 pnpm format
 pnpm --filter @cic/api exec vitest run --project unit <nama>   # satu test
 pnpm db:migrate:local
@@ -113,7 +114,7 @@ Ikuti `docs/05-development/FEATURE_RECIPE.md`, dan tiru fitur Kategori & Pilihan
 2. Periksa pertanyaan terbuka yang menahan fitur itu.
 3. Tentukan modul pemilik, tabel, permission, dan test negatifnya.
 4. Tulis domain dan use case dengan test, lalu repository dengan test D1 lokal, lalu route, lalu UI.
-5. Jalankan semua pemeriksaan. Laporkan hasil apa adanya, termasuk yang gagal atau dilewati.
+5. Jalankan pemeriksaan menurut kelas risikonya, lalu tunggu CI hijau. Laporkan hasil apa adanya, termasuk yang gagal atau dilewati.
 6. Perbarui dokumen terkait dan `PROGRESS.md`.
 
 ## Testing

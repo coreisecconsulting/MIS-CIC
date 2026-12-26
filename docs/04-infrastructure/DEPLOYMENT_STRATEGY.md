@@ -21,7 +21,7 @@ Kuota Free berlaku per akun, jadi development dan production berbagi 100.000 req
 ```mermaid
 flowchart LR
   F["feature/* atau fix/*"] -->|PR dan CI| D["development"]
-  D -->|deploy otomatis| E["Lingkungan development"]
+  D -->|per milestone, atas persetujuan| E["Lingkungan development"]
   D -->|PR rilis| M["main"]
   M -->|dijalankan dengan tangan| P["Production"]
   P --> S["Smoke test"]
@@ -147,7 +147,7 @@ Untuk deploy pertama, ikuti [DEPLOYMENT_CHECKLIST](DEPLOYMENT_CHECKLIST.md), yan
 
 5. Isi variable `DEPLOY_STAGING` dengan `true` di tingkat **repository**, bukan Environment, karena dibaca sebelum job dimulai.
 
-Setelah itu setiap push ke `development` yang lolos CI akan menerapkan migration, deploy, dan menjalankan smoke test. Jangan mengirim token lewat chat atau menyimpannya di repository.
+Selama nilainya `true`, setiap push ke `development` yang lolos CI menerapkan migration, deploy, dan menjalankan smoke test. Karena itu nilainya dikembalikan ke `false` sesudah setiap pemasangan; pemasangan dilakukan per milestone menurut [GIT_WORKFLOW bagian 9](../05-development/GIT_WORKFLOW.md#9-batch-uat-dan-pemasangan-development). Jangan mengirim token lewat chat atau menyimpannya di repository.
 
 ## 8. Menyiapkan login Google (sekali per lingkungan)
 

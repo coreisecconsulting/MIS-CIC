@@ -1,6 +1,8 @@
 # Git Workflow
 
-**Status:** aturan 1 dan 2 diminta pemilik proyek pada 22 Desember 2026; aturan lain usulan yang sudah diterapkan dan bisa diubah · **Tanggal:** 22 Desember 2026
+**Status:** aturan 1 dan 2 diminta pemilik proyek pada 22 Desember 2026; bagian 7 sampai 10 disetujui 26 Desember 2026; aturan lain usulan yang sudah diterapkan dan bisa diubah · **Diperbarui:** 26 Desember 2026
+
+**Dokumen ini sumber utama aturan kerja.** Dokumen lain cukup merujuk ke sini. Bila berbeda, dokumen ini yang berlaku, kecuali aturan keamanan di [CLAUDE.md](../../CLAUDE.md) yang lebih ketat.
 
 ## 1. Peran
 
@@ -85,6 +87,60 @@ Format Conventional Commits dengan nama modul: `feat(consultants): add import pr
 
 Merapikan kode dan memperbaiki performa dilakukan di branch `fix/*` sendiri setelah fitur masuk, supaya tidak bentrok dengan pekerjaan teman di branch yang sama.
 
-## 7. Rilis
+## 7. Pemeriksaan menurut risiko
+
+Penulis menentukan kelasnya dan menulis alasannya di Pull Request. Kelas tertinggi yang berlaku; bila ragu, naik satu tingkat. Pemilik proyek bisa menaikkannya. CI memberi tanda bila area yang dijaga pemilik tersentuh.
+
+| Risiko | Contoh | Sebelum push | Tinjauan |
+|---|---|---|---|
+| **Rendah** | Dokumentasi, teks, tampilan sederhana | `pnpm lint`, dan test komponennya bila ada | Penulis dan CI |
+| **Sedang** | Fitur rutin dengan pola dan izin yang sudah ada | Ditambah `pnpm typecheck`, `pnpm boundaries`, dan test modul yang berubah | Penulis dan CI |
+| **Tinggi** | Lihat di bawah | Ditambah test penolakan, data yang bentrok, dan modul lain yang terdampak | Ditambah **satu tinjauan independen** |
+
+**Risiko tinggi:** login dan sesi, hak akses, migration, konkurensi, integritas data, aturan bisnis kritis, uang, data pribadi per kolom, layanan luar, serta CI dan pemasangan.
+
+- **Seluruh test dijalankan CI di setiap Pull Request, dan CI merah menahan penggabungan.** `pnpm check` di komputer sendiri tidak wajib. Jalankan bila CI tidak tersedia, kegagalan CI perlu ditelusuri, atau perubahannya menyentuh fondasi bersama (`kernel/`, `platform/`, `session/`, `config/`, dependency).
+- Jangan mengulang seluruh test untuk commit yang CI-nya sudah lulus.
+- Setiap bug yang diperbaiki tetap mendapat test yang gagal sebelum perbaikan. Test tidak dilemahkan atau dilewati.
+- Cara memilih test: [TESTING_STRATEGY bagian 4](TESTING_STRATEGY.md#4-pemeriksaan-lokal-dan-ci).
+
+**Tinjauan independen** dilakukan oleh yang bukan penulisnya: Codex untuk pekerjaan Claude, dan sebaliknya. Tinjauan oleh penulisnya sendiri tidak dihitung. Cukup satu kali per perubahan. Diulang hanya untuk temuan yang belum selesai atau perubahan berisiko yang baru, dan hanya selisihnya yang diperiksa. Commit yang hanya mengubah dokumentasi tidak membatalkan hasilnya. Verdict, commit yang ditinjau, dan temuannya ditulis di Pull Request.
+
+## 8. Status pekerjaan
+
+| Status | Artinya |
+|---|---|
+| **Integrated** | Digabung ke `development` dengan CI hijau |
+| **Deployed** | Commit yang memuatnya berjalan di development, dibuktikan `/api/v1/health` |
+| **Verified** | Semua skenarionya di Batch UAT lulus pada pemasangan itu |
+| **Released** | Berjalan di production, dan pemeriksaan sesudah rilisnya lulus |
+
+Berurutan dan tidak boleh dilompati. "Selesai" untuk satu tugas berarti **Integrated**, bukan terverifikasi. Bila bagian yang sudah Verified berubah lagi, statusnya kembali ke Integrated, dan skenario yang terdampak diulang.
+
+## 9. Batch UAT dan pemasangan development
+
+1. Penggabungan tidak memasang apa pun: `DEPLOY_STAGING` tetap `false`.
+2. Setiap milestone punya **satu** daftar Batch UAT di `docs/06-planning/`, misalnya [Batch UAT M1](../06-planning/BATCH_UAT_M1.md). Isinya tugas, acceptance criteria, skenario regresi, risiko, dan hasil. Pull Request yang mengubah perilaku menambahkan skenarionya di sana.
+3. Development dipasang sekali per milestone, atas persetujuan pemilik proyek, sesudah pemeriksaan di bawah.
+4. UAT yang lulus tidak diulang, kecuali kode yang diujinya berubah.
+5. Regresi penuh dan UAT menyeluruh tetap dilakukan di akhir fase dan sebelum penggunaan operasional.
+
+**Dipasang lebih awal**, tetap atas persetujuan, hanya untuk hal yang tidak bisa dibuktikan di luar Cloudflare, misalnya login Google atau batas CPU, atau bila tinjauan memintanya.
+
+**Sebelum memasang satu batch:**
+
+- [ ] Daftar migration yang belum terpasang, urutannya, dan tidak ada nomor yang ganda atau terlewat.
+- [ ] Migration hanya menambah, atau Worker lama terbukti tetap berjalan dengan skema baru. Migration dipasang sebelum Worker.
+- [ ] CI lulus pada commit yang akan dipasang.
+- [ ] Titik pemulihan D1 dicatat pemilik akun: waktu, database, dan bookmark. Workflow development tidak mencatatnya sendiri.
+- [ ] Cara mundur ditulis: versi Worker sebelumnya, dan apakah versi itu masih cocok dengan skema baru.
+
+## 10. Bacaan dan laporan
+
+- **Dibaca di awal sesi:** `CLAUDE.md` atau `AGENTS.md`, dan [PROGRESS](../06-planning/PROGRESS.md). Dokumen lain hanya bila terkait tugasnya. Arsip dibaca bila histori atau buktinya memang dibutuhkan.
+- **PROGRESS paling banyak sekitar 5 KB.** Yang sudah selesai dipindahkan ke [PROGRESS_ARCHIVE](../06-planning/PROGRESS_ARCHIVE.md) beserta keputusan dan buktinya.
+- **Laporan** memuat paling banyak: hasil, tautan Pull Request dan CI, risiko tersisa, keputusan yang dibutuhkan, dan langkah berikutnya. Tanpa histori proyek atau log penuh.
+
+## 11. Rilis
 
 Tag `vMAJOR.MINOR.PATCH` di `main` dan catatan rilis singkat dalam Bahasa Indonesia. Alur deploy dan rollback ada di [DEPLOYMENT_STRATEGY](../04-infrastructure/DEPLOYMENT_STRATEGY.md).

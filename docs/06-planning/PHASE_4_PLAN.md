@@ -404,7 +404,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-08A Jumlah kartu per kolom · M
 
 - **Tujuan:** papan tetap pendek walau kliennya banyak. Permintaan stakeholder, disetujui pemilik proyek 26 Desember 2026. Tanpa migration, dependency, atau pembacaan berkala baru.
-- **Status:** dikerjakan di `feature/crm-column-pagination`, PR #116. Tinjauan independen Codex: **GO** pada `26452f0`; dua temuan sedang (batas kolom dan pelepasan kartu) sudah ditutup. UAT-nya di [Batch UAT M1](BATCH_UAT_M1.md). P4-09 tetap ditahan.
+- **Status:** **Integrated** 26 Desember 2026 (`899f960`, PR #116); belum Deployed dan belum Verified. Tinjauan independen Codex: **GO** pada `26452f0`; dua temuan sedang (batas kolom dan pelepasan kartu) sudah ditutup. UAT-nya di [Batch UAT M1](BATCH_UAT_M1.md). P4-09 tetap ditahan.
 - **Perilaku:** 5 kartu per kolom, bisa 10 atau 20 (tersimpan di alamat, `?kartu=10`). **Muat lagi** bekerja per kolom, paling banyak 50 kartu biasa. Di atas itu ada tautan ke Data Klien per tahap. Di desktop kolom panjang bergulir sendiri; di HP mengikuti isinya.
 - **Kolom dibaca lagi dari atas, bukan disambung.** Urutannya menurut waktu klien dibuat, jadi kartu yang baru berpindah bisa terlewat bila disambung. Bila hasilnya tidak cocok dengan papan yang tampil, seluruh papan dibaca ulang. Jawaban yang lebih lama daripada papan dibuang.
 - **Kartu di luar batas yang tetap tampil** (`keep` di API_STANDARDS bagian 13):
@@ -447,7 +447,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `GET` dan `POST /clients/{id}/followups`; menyelesaikan satu follow up sekaligus membuat yang berikutnya dalam satu batch.
 - **Frontend:** `FollowUpForm` di rincian; penanda "Belum di-follow up", "Terlambat", dan "Berikutnya" di papan dan daftar.
 - **Selesai bila:** terlambat dihitung dengan tanggal WIB, diuji di sekitar tengah malam; QA tidak melihat catatan.
-- **Tergantung:** P4-08. **Branch:** `feature/client-followups`.
+- **Tergantung:** P4-08A, dan perbaikan [TD-18](EARLY_OPERATIONAL_RELEASE.md#4-perbaikan-td-18). **Ditahan** sampai pemilik proyek memberi aba-aba. **Branch:** `feature/client-followups`.
 
 ### P4-10 Impor dan ekspor klien · L · **ditunda, tidak menahan tugas lain**
 
