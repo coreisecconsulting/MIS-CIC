@@ -12,7 +12,7 @@
 
 ## Risiko
 
-<!-- Rendah, sedang, atau tinggi, beserta alasannya. Aturannya di docs/05-development/GIT_WORKFLOW.md bagian 7. Bila tinggi, sebutkan peninjau independennya. -->
+<!-- Rendah, sedang, atau tinggi, beserta alasannya. Aturannya di docs/05-development/GIT_WORKFLOW.md bagian 7. Bila tinggi, sebutkan peninjau independennya, atau dokumen sprint yang mencatat penundaannya. -->
 
 ## Pemeriksaan
 

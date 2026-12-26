@@ -37,9 +37,9 @@ Di antara kedua gerbang, production tidak menerima data bisnis, asli maupun fikt
 | # | Syarat | Gerbang | Keadaan |
 |---|---|---|---|
 | E1 | P4-08A dan P4-09 Verified lewat [Batch UAT M1](BATCH_UAT_M1.md), termasuk ulangan TD-14 dan TD-15 | A | ⬜ |
-| E2 | TD-18 diperbaiki menurut bagian 4; sisa risikonya ditulis sebelum diterima pemilik | A | ⬜ |
-| E3 | TD-08 diperbaiki di semua endpoint tulis | A | ⬜ |
-| E4 | Impor dan ekspor massal ditolak server di production, terbukti lewat test dan pemeriksaan sesudah rilis | A | ⬜ |
+| E2 | TD-18 diperbaiki menurut bagian 4, mendapat GO dari tinjauan independen, dan sisa risikonya diputuskan pemilik | A | ⬜ Integrated |
+| E3 | TD-08 diperbaiki di semua endpoint tulis | A | ⬜ Integrated |
+| E4 | Impor dan ekspor massal ditolak server di production, terbukti lewat test dan pemeriksaan sesudah rilis | A | ⬜ Integrated |
 | E5 | UAT minimum EOR lulus untuk setiap peran internal, di 375 px, desktop, dan satu HP sungguhan | A | ⬜ |
 | E6 | Pemeriksaan OWASP; tidak ada temuan keamanan sedang atau lebih yang terbuka, termasuk TD-16 | A | ⬜ |
 | E7 | p95 CPU di bawah 10 ms untuk endpoint yang dipakai; kuota paket Free cukup | A | ⬜ Impor p95 7 ms; endpoint lain belum |
@@ -73,6 +73,8 @@ Dikerjakan sebelum P4-09, tanpa migration atau dependency.
 Disetujui secara prinsip: ekspor mingguan terenkripsi, menurut [DATABASE_DESIGN bagian 14](../02-database/DATABASE_DESIGN.md). Yang harus dirancang dan disetujui sebelum gerbang B: cara menjalankannya, tempat penyimpanan, siapa yang memegang kunci dan aksesnya, masa simpan, pengaruhnya pada permintaan penghapusan, serta langkah pemulihan yang sudah dicoba. Pemulihan bawaan D1 di paket Free hanya 7 hari terakhir.
 
 ## 6. Critical path
+
+Tugas dan langkah penutupnya di [Sprint EOR-01](SPRINT_EOR_01.md).
 
 | Perkiraan | Jalur utama | Bersamaan |
 |---|---|---|

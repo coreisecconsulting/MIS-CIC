@@ -445,9 +445,23 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 
 - **Tujuan:** tidak ada calon klien yang terlupa.
 - **Backend:** `GET` dan `POST /clients/{id}/followups`; menyelesaikan satu follow up sekaligus membuat yang berikutnya dalam satu batch.
-- **Frontend:** `FollowUpForm` di rincian; penanda "Belum di-follow up", "Terlambat", dan "Berikutnya" di papan dan daftar.
-- **Selesai bila:** terlambat dihitung dengan tanggal WIB, diuji di sekitar tengah malam; QA tidak melihat catatan.
-- **Tergantung:** P4-08A, dan perbaikan [TD-18](EARLY_OPERATIONAL_RELEASE.md#4-perbaikan-td-18). **Ditahan** sampai pemilik proyek memberi aba-aba. **Branch:** `feature/client-followups`.
+- **Frontend:** `FollowUpForm` di rincian; penanda "Belum di-follow up", "Terlambat", dan "Berikutnya" di papan dan daftar; dua angka utama yang tersisa dari P4-08, yaitu "Belum di-follow up" dan "Follow up terlambat".
+- **Tidak termasuk:** pengingat di Beranda (P4-15), To-do (Phase 6), email, follow up rutin otomatis (Phase 11), serta mengubah atau menghapus follow up yang sudah ada.
+- **Keputusan yang ditunggu:** Q-43, Q-44, dan Q-45 di [OPEN_QUESTIONS](../00-discovery/OPEN_QUESTIONS.md). Butir bertanda † mengikuti usulannya.
+- **Acceptance criteria:**
+  1. Follow up baru memuat tanggal jatuh tempo dan PIC. PIC bawaannya PIC klien, atau pembuatnya bila klien belum punya; harus akun Tim Pusat yang aktif, dan diperiksa lagi di dalam batch.
+  2. Menyelesaikan mewajibkan kanal, menerima ringkasan dan tindak lanjut, dan menyimpan jadwal berikutnya dalam **satu** batch. Gagal sebagian tidak meninggalkan apa pun.
+  3. Dua penyelesaian bersamaan: satu berhasil, satu 409, dan hanya satu jadwal berikutnya. Satu klien paling banyak punya satu follow up terbuka.†
+  4. Selama klien ada di papan, menyelesaikan mewajibkan jadwal berikutnya.†
+  5. "Terlambat" berarti jatuh tempo sebelum hari ini menurut tanggal WIB; diuji sesaat sebelum dan sesudah pukul 00.00 WIB. "Belum di-follow up" berarti klien di papan yang belum punya follow up sama sekali.
+  6. Klien terarsip, Selesai, atau Tidak lanjut tidak ditandai, tidak dihitung, dan tidak bisa diberi follow up baru. Riwayatnya tetap ada.†
+  7. Membuat dan menyelesaikan membutuhkan `clients.crm.manage` dan `clients.notes.manage`; membaca membutuhkan `clients.notes.read`. Manajemen hanya melihat. Tanpa izin baca, isi, penanda, dan angkanya **tidak ada** di jawaban papan, daftar, atau rincian. Konsultan dan cakupan selain `all` ditolak 403.
+  8. Penanda berlaku juga untuk kartu yang dipertahankan dan **Muat lagi**, dibaca dalam batch yang sudah ada, tanpa query per kartu. Baris D1 sebelum dan sesudahnya diukur di lokal.
+  9. Audit mencatat dibuat dan diselesaikan, tanpa isinya. Formulirnya mengingatkan untuk tidak menulis omzet, modal, kinerja, atau hasil assessment.
+  10. Penulisan lewat `useGuardedWrite`: hasil tanpa jawaban disebut belum pasti, dan tidak dikirim ulang otomatis. TD-14, TD-15, dan TD-18 tidak berubah.
+  11. Tanpa migration, dependency, atau polling. Bentuk endpoint ditulis di [API_STANDARDS](../05-development/API_STANDARDS.md). Rapi di 375 px dan desktop.
+- **Risiko:** tinggi (integritas data dan data pribadi). **Test:** unit untuk tanggal WIB, penanda, dan izin; integration untuk setiap endpoint, batch, penyelesaian bersamaan, dan kolom per peran. UAT: F1 sampai F6 di [Batch UAT M1](BATCH_UAT_M1.md#p4-09-follow-up).
+- **Tergantung:** P4-08A dan TD-18, keduanya sudah Integrated. **HOLD** sampai pemilik proyek mencabutnya. **Branch:** `feature/client-followups`.
 
 ### P4-10 Impor dan ekspor klien · L · **ditunda, tidak menahan tugas lain**
 

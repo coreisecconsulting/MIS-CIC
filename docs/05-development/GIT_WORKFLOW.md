@@ -102,9 +102,13 @@ Penulis menentukan kelasnya dan menulis alasannya di Pull Request. Kelas terting
 - **Seluruh test dijalankan CI di setiap Pull Request, dan CI merah menahan penggabungan.** `pnpm check` di komputer sendiri tidak wajib. Jalankan bila CI tidak tersedia, kegagalan CI perlu ditelusuri, atau perubahannya menyentuh fondasi bersama (`kernel/`, `platform/`, `session/`, `config/`, dependency).
 - Jangan mengulang seluruh test untuk commit yang CI-nya sudah lulus.
 - Setiap bug yang diperbaiki tetap mendapat test yang gagal sebelum perbaikan. Test tidak dilemahkan atau dilewati.
+- Endpoint baru atau yang berubah selalu disertai integration test untuk input salah, tanpa login, peran salah, dan data milik orang lain. Unit test tidak bisa membuktikannya.
+- Git hook dan pagar tidak pernah dilewati, termasuk dengan `--no-verify`. Bila menolak, perbaiki penyebabnya.
 - Cara memilih test: [TESTING_STRATEGY bagian 4](TESTING_STRATEGY.md#4-pemeriksaan-lokal-dan-ci).
 
 **Tinjauan independen** dilakukan oleh yang bukan penulisnya: Codex untuk pekerjaan Claude, dan sebaliknya. Tinjauan oleh penulisnya sendiri tidak dihitung. Cukup satu kali per perubahan. Diulang hanya untuk temuan yang belum selesai atau perubahan berisiko yang baru, dan hanya selisihnya yang diperiksa. Commit yang hanya mengubah dokumentasi tidak membatalkan hasilnya. Verdict, commit yang ditinjau, dan temuannya ditulis di Pull Request.
+
+Pemilik proyek boleh menundanya sampai akhir sprint. Yang tertunda dicatat di dokumen sprint dan **menahan status Verified dan rilis** sampai GO. Pemeriksaan oleh penulisnya tidak menggantikannya.
 
 ## 8. Status pekerjaan
 
@@ -119,9 +123,17 @@ Berurutan dan tidak boleh dilompati. "Selesai" untuk satu tugas berarti **Integr
 
 ## 9. Batch UAT dan pemasangan development
 
+Pekerjaan dikelompokkan dalam sprint. Yang berjalan sekarang: [Sprint EOR-01](../06-planning/SPRINT_EOR_01.md).
+
+| Kapan | Yang dilakukan | Yang tidak dilakukan |
+|---|---|---|
+| **Per fitur** | Unit test, test terarah menurut bagian 7, lint, tipe, batas modul, CI hijau | Regresi penuh di komputer sendiri, UAT, pemasangan |
+| **Akhir sprint** | Regresi penuh, tinjauan yang tertunda, satu pemasangan development, smoke test, Batch UAT, pemeriksaan performa dan keamanan menurut risiko, perbaikan, uji ulang yang terdampak | Mengulang UAT yang lulus dan kodenya tidak berubah |
+| **Rilis** | Regresi penuh, semua syarat Phase R atau EOR, dan izin tertulis pemilik proyek | |
+
 1. Penggabungan tidak memasang apa pun: `DEPLOY_STAGING` tetap `false`.
-2. Setiap milestone punya **satu** daftar Batch UAT di `docs/06-planning/`, misalnya [Batch UAT M1](../06-planning/BATCH_UAT_M1.md). Isinya tugas, acceptance criteria, skenario regresi, risiko, dan hasil. Pull Request yang mengubah perilaku menambahkan skenarionya di sana.
-3. Development dipasang sekali per milestone, atas persetujuan pemilik proyek, sesudah pemeriksaan di bawah.
+2. Setiap sprint punya satu dokumen tugas dan **satu** daftar Batch UAT di `docs/06-planning/`. Daftar UAT berisi acceptance criteria, skenario regresi, risiko, dan hasil. Pull Request yang mengubah perilaku menambahkan skenarionya di sana.
+3. Development dipasang sekali per sprint, atas persetujuan pemilik proyek, sesudah pemeriksaan di bawah.
 4. UAT yang lulus tidak diulang, kecuali kode yang diujinya berubah.
 5. Regresi penuh dan UAT menyeluruh tetap dilakukan di akhir fase dan sebelum penggunaan operasional.
 

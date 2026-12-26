@@ -8,14 +8,7 @@ Keadaan sekarang saja, paling banyak sekitar 5 KB. Diperbarui di akhir setiap se
 
 **[Early Operational Release (EOR)](EARLY_OPERATIONAL_RELEASE.md):** siap teknis 7–8 Januari 2027; data asli 11–15 Januari 2027, sementara, sesudah semua syaratnya terpenuhi.
 
-## Pekerjaan aktif
-
-| Pekerjaan | Status | Berikutnya |
-|---|---|---|
-| P4-08A Jumlah kartu per kolom | **Integrated** (`899f960`), belum Deployed, belum Verified | [Batch UAT M1](BATCH_UAT_M1.md) |
-| TD-18 Perbaikan minimal | Di Pull Request (`fix/crm-move-outcome`) | Tinjauan independen Codex |
-| TD-08 dan penutupan impor/ekspor massal | Dikerjakan Codex (`fix/eor-bulk-data-gate`) | Tinjauan independen Claude |
-| P4-09 Follow up | **HOLD** | Sesudah TD-18 dan aba-aba pemilik |
+**[Sprint EOR-01](SPRINT_EOR_01.md):** P4-08A, TD-08 beserta penutupan impor/ekspor, dan TD-18 sudah **Integrated**; belum ada yang Deployed atau Verified. Tinjauan independen TD-18 tertunda sampai akhir sprint. **Berikutnya:** P4-09, sesudah Q-43 sampai Q-45 dijawab dan HOLD dicabut.
 
 ## Fase
 
