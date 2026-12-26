@@ -9,7 +9,13 @@ import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
 import { useFollowOnBoard, useForgetBoardProblem, usePendingMove } from "../../board-moves";
-import { isOffline, OFFLINE_REASON, pressOnce } from "../../stage-dispatch";
+import {
+  isNotSent,
+  isOffline,
+  LAST_NOT_SENT,
+  OFFLINE_REASON,
+  pressOnce,
+} from "../../stage-dispatch";
 import { isUnknownResult, problemAfterLeaving, problemOf } from "../../write-problems";
 import { EMPTY_DRAFT, type StageDraft } from "./stage-draft";
 
@@ -35,6 +41,9 @@ const CONFIRMATIONS: Partial<Record<Move["kind"], string>> = {
   reopen: "Klien kembali aktif di tahap yang dipilih.",
 };
 
+const UNCERTAIN =
+  "Belum pasti tersimpan. Periksa tahap dan riwayatnya sebelum memindahkannya lagi.";
+
 /** Layar tidak tahu aturannya; semuanya dari `moves`, dan server memeriksanya lagi. */
 export function StageMover({ clientId, stages, draft, onDraft }: Props) {
   const change = useChangeClient(clientId);
@@ -48,12 +57,18 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
   // Tujuan yang tidak berlaku lagi sesudah data dimuat ulang dianggap belum dipilih.
   const move = stages.moves.find(({ key }) => key === to);
 
+  /** Yang tidak terkirim tidak membuktikan apa pun tentang perpindahan sebelumnya. */
+  const notSent =
+    draft.uncertainVersion === stages.version
+      ? `${UNCERTAIN} ${LAST_NOT_SENT}`
+      : `Klien belum dipindahkan. ${OFFLINE_REASON}`;
+
   async function send({ key, label, needsReason }: Move) {
     if (isWaiting()) return setIsConfirming(false);
     onDraft({ message: null, problem: null });
     if (isOffline()) {
       setIsConfirming(false);
-      return onDraft({ problem: `Klien belum dipindahkan. ${OFFLINE_REASON}` });
+      return onDraft({ problem: notSent });
     }
     // Sebelum dikirim, karena papan sudah mulai dibaca ulang saat jawabannya diolah.
     if (change.isCurrent()) followOnBoard(clientId);
@@ -73,12 +88,10 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
       else if (!isOpen.current) toast(problemAfterLeaving(error));
       else if (error instanceof ApiError && error.fields.reason)
         onDraft({ reasonProblem: error.fields.reason });
-      else
-        onDraft({
-          problem: isUnknownResult(error)
-            ? "Belum pasti tersimpan. Periksa tahap dan riwayatnya sebelum memindahkannya lagi."
-            : problemOf(error),
-        });
+      else if (isNotSent(error)) onDraft({ problem: notSent });
+      else if (isUnknownResult(error))
+        onDraft({ problem: UNCERTAIN, uncertainVersion: stages.version });
+      else onDraft({ problem: problemOf(error) });
     }
     setIsConfirming(false);
   }
