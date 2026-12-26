@@ -51,9 +51,9 @@ it("kembali sebelum Beranda tampil: tombol tetap terkunci dan penjelasannya ada"
   home.load();
 });
 
-it("jawaban yang cepat: penjelasannya tidak pernah berkedip", async () => {
+it("jawaban yang cepat: penjelasannya tidak berkedip, juga di perpindahan berikutnya", async () => {
   const { reply, answer } = held();
-  open({ [STAGE]: reply });
+  open({ [STAGE]: reply, "POST /api/v1/clients/k2/stage": held().reply });
   const seen: string[] = [];
   const watch = new MutationObserver(() => {
     if (waitingNote()) seen.push("tampil");
@@ -61,11 +61,13 @@ it("jawaban yang cepat: penjelasannya tidak pernah berkedip", async () => {
   watch.observe(document.body, { childList: true, subtree: true });
   await userEvent.click(await advance("Kopi Satu"));
   await waitFor(() => expect(writes()).toHaveLength(1));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
   await answer(ok({ version: 4 }));
   await screen.findByText("Kopi Satu dipindahkan ke Kualifikasi.");
-  // Melewati batas waktunya, supaya penghitung yang tertinggal ikut ketahuan.
+  // Melewati batas waktunya: penghitung yang tertinggal membuat perpindahan berikutnya langsung
+  // dijelaskan, padahal baru saja ditekan.
   await act(() => new Promise((resolve) => setTimeout(resolve, 1000)));
+  await userEvent.click(await advance("Toko Dua"));
+  await waitFor(() => expect(writes()).toHaveLength(2));
   watch.disconnect();
   expect(seen).toEqual([]);
 });
