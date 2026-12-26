@@ -1,8 +1,9 @@
-import type { CrmBoard, CrmCard } from "@cic/contracts";
+import { CRM_COLUMN_SIZES, type CrmBoard, type CrmCard } from "@cic/contracts";
 import { ChartNoAxesColumn, UserPlus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { useLocation, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
+import { FilterSelect } from "@/components/atoms/Select";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { PageHeader } from "@/components/molecules/PageHeader";
 import { Panel } from "@/components/molecules/Panel";
@@ -17,15 +18,22 @@ import {
   useAuthorizationKey,
   useRecoveryKey,
 } from "@/session/private-data";
-import { useAdvanceClient, useCrmBoard, useRefreshBoard } from "./api";
+import { useAdvanceClient, useCrmBoard, useMoreCards, useRefreshBoard } from "./api";
+import { cardsOf } from "./board-columns";
 import { useBoardMoves } from "./board-moves";
 import { findCard } from "./board-problem";
 import { ClientDetailPanel } from "./components/ClientDetail";
 import { CrmCardContent } from "./components/CrmCardContent";
+import { CrmColumnFooter } from "./components/CrmColumnFooter";
 import { problemAfterLeaving } from "./write-problems";
 
 /** Perpindahan yang lebih lama dari ini dijelaskan. Yang biasa selesai sebelumnya, tanpa kedipan. */
 const SLOW_MOVE_MS = 1000;
+const [DEFAULT_SIZE] = CRM_COLUMN_SIZES;
+const sizeChoices = CRM_COLUMN_SIZES.map((size) => ({
+  value: String(size),
+  label: `${size} kartu per kolom`,
+}));
 const percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
 /**
  * Tanpa klien sama sekali tampil tanda pisah, bukan 0% (PHASE_4_PLAN 2E). Pembulatan tidak pernah
@@ -49,7 +57,13 @@ function CrmScreen() {
   const { id } = useParams();
   const navigate = useAccountNavigate();
   const authorization = useAuthorizationKey();
-  const board = useCrmBoard();
+  const { search } = useLocation();
+  const [params, setParams] = useSearchParams();
+  // Ukuran yang tidak dikenal, misalnya dari alamat yang diketik, kembali ke bawaan.
+  const size =
+    CRM_COLUMN_SIZES.find((item) => String(item) === params.get("kartu")) ?? DEFAULT_SIZE;
+  const board = useCrmBoard(size);
+  const loadMore = useMoreCards(size);
   const refreshBoard = useRefreshBoard();
   const advance = useAdvanceClient();
   const toast = useToast();
@@ -92,6 +106,7 @@ function CrmScreen() {
       await advance.mutateAsync({ id: card.id, version: card.version, to: card.next.key });
       if (advance.isCurrent() && store.owns(token))
         toast(`${card.businessName} dipindahkan ke ${card.next.label}.`);
+      if (store.owns(token)) store.follow(card.id);
     } catch (error) {
       if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
       else if (advance.isCurrent() && store.fail(token, error)) {
@@ -118,11 +133,12 @@ function CrmScreen() {
     store.forget(clientId);
   }
 
-  const figures = board.data?.figures;
-  const columns = board.data?.columns ?? [];
+  const figures = board.data?.data.figures;
+  const columns = board.data?.data.columns ?? [];
+  const keptIds = new Set(columns.flatMap(({ kept }) => kept.map(({ id }) => id)));
   // Kartunya bisa sudah hilang dari papan, misalnya diarsipkan orang lain, atau papannya gagal dimuat.
   // Pesannya tidak ikut hilang.
-  const offBoard = problems.filter(({ card }) => !findCard(latest, card.id));
+  const offBoard = problems.filter(({ card }) => !findCard(latest?.data, card.id));
   return (
     <>
       <PageHeader
@@ -173,24 +189,52 @@ function CrmScreen() {
               loading={board.isPending}
             />
           </div>
+          <div className="mb-3 flex justify-end">
+            <FilterSelect
+              label="Jumlah kartu awal per kolom"
+              value={String(size)}
+              choices={sizeChoices}
+              onChange={(value) =>
+                setParams(value === String(DEFAULT_SIZE) ? {} : { kartu: value }, { replace: true })
+              }
+            />
+          </div>
           {/* Di atas permukaan terang, supaya batas kolomnya terlihat. */}
           <div ref={boardArea}>
             <Panel>
               <KanbanBoard
                 label="Papan CRM"
                 loading={board.isPending}
-                columns={columns.map(({ cards, ...column }) => ({ ...column, items: cards }))}
+                columns={columns.map((column) => ({
+                  key: column.key,
+                  title: column.title,
+                  total: column.total,
+                  items: cardsOf(column),
+                }))}
                 itemKey={(card) => card.id}
                 renderCard={(card) => (
                   <CrmCardContent
                     card={card}
-                    detail={`/app/crm/${card.id}`}
+                    detail={{ pathname: `/app/crm/${card.id}`, search }}
+                    isKept={keptIds.has(card.id)}
                     isMoving={pending?.card.id === card.id}
                     isBlocked={pending !== null}
                     problem={problems.find((item) => item.card.id === card.id)?.text ?? null}
                     onAdvance={move}
                   />
                 )}
+                renderFooter={(key) => {
+                  const column = columns.find((item) => item.key === key);
+                  return (
+                    column && (
+                      <CrmColumnFooter
+                        column={column}
+                        isBlocked={pending !== null || board.isFetching}
+                        onMore={loadMore}
+                      />
+                    )
+                  );
+                }}
               />
             </Panel>
           </div>
@@ -206,7 +250,7 @@ function CrmScreen() {
             // perpindahan yang belum selesai, papannya dibaca olehnya sendiri; membacanya dari sini
             // membatalkan pembacaan itu, dan tombol Maju aktif sebelum papan terbaru tampil.
             if (!pending && problems.length > 0) void refreshBoard();
-            navigate("/app/crm");
+            navigate({ pathname: "/app/crm", search });
           }}
         />
       )}

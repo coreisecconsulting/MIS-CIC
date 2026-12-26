@@ -1,8 +1,8 @@
 # Panduan Codex untuk MIS-CIC
 
-Kerjakan hanya tugas yang disetujui pemilik. Baca [CLAUDE.md](CLAUDE.md),
-[progres](docs/06-planning/PROGRESS.md) dan [panduan fitur](docs/05-development/FEATURE_RECIPE.md)
-sesuai kebutuhan tugas.
+Kerjakan hanya tugas yang disetujui pemilik. Baca [CLAUDE.md](CLAUDE.md) dan
+[progres](docs/06-planning/PROGRESS.md) di awal sesi. [Panduan fitur](docs/05-development/FEATURE_RECIPE.md)
+dan dokumen lain dibaca sesuai kebutuhan tugas.
 
 ## Acuan keputusan
 
@@ -41,13 +41,13 @@ sesuai kebutuhan tugas.
 
 - Untuk dokumentasi dan aset berisiko rendah, periksa perubahan dan tautan yang relevan.
   Periksa juga metadata dan hak distribusi aset sebelum publikasi.
-- Untuk fitur bisnis, tambahkan dan jalankan pengujian otomatis yang terarah sesuai
+- Kelas risiko, pengujian terarah, tinjauan independen, status, Batch UAT dan bentuk laporan
+  mengikuti [alur Git bagian 7 sampai 10](docs/05-development/GIT_WORKFLOW.md#7-pemeriksaan-menurut-risiko).
+- Untuk fitur bisnis, tambahkan pengujian otomatis sesuai
   [strategi pengujian](docs/05-development/TESTING_STRATEGY.md).
-- Perubahan keamanan, otorisasi, migrasi atau arsitektur memerlukan tinjauan independen.
-- Semua perubahan wajib melewati pemeriksaan repository. Periksa isi staging dan pastikan
-  `pnpm check` lulus sebelum push. Jangan melewati hook Git, aturan branch atau CI.
+- Periksa isi staging sebelum push. Jangan melewati hook Git, aturan branch atau CI.
 - Ambil kembali `development` terbaru sebelum membuat PR ke `development`. Tunggu CI
   dan laporkan hasilnya. Jangan merge, deploy atau menjalankan migrasi jarak jauh.
-- Setelah deploy otomatis ke `development` aktif, PR berisi migrasi memerlukan persetujuan
+- Selama `DEPLOY_STAGING` bernilai `true`, PR berisi migrasi memerlukan persetujuan
   eksplisit pemilik sebelum merge karena [CI](.github/workflows/ci.yml) dapat menjalankan
   migrasi pada D1 jarak jauh.

@@ -1,6 +1,6 @@
 # Catatan untuk peninjau: persiapan rilis terbatas
 
-**Status:** menunggu tinjauan independen oleh Codex. Penulisnya Claude; tinjauan yang dijalankan Claude sendiri bukan tinjauan independen.
+**Status:** selesai. Codex menjawab **GO** untuk PR A, B, dan C di `5008ff3`, 26 Desember 2026. Isi di bawah adalah catatan sebelum tinjauan. Penulisnya Claude; tinjauan yang dijalankan Claude sendiri bukan tinjauan independen.
 
 Yang belum digabung boleh digabung dalam urutan apa pun. **PR C sudah digabung 26 Desember 2026 sebelum ditinjau secara independen**, jadi tinjauannya dilakukan sesudah penggabungan; belum terpasang di mana pun.
 

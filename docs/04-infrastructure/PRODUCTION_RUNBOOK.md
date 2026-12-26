@@ -212,8 +212,8 @@ Uji hak akses lengkap dilakukan di development, bukan dengan membuat data uji di
 
 ## 11. Catatan rilis
 
-Diisi setiap rilis. Belum ada rilis production.
+Diisi setiap rilis.
 
 | Waktu (WIB) | Commit | Run | Bookmark D1 sebelum rilis | Pemeriksaan bagian 8 | Izin tertulis |
 |---|---|---|---|---|---|
-| | | | | | |
+| 26 Desember 2026, 12.11–12.12 | `7d0b29c` | [51901224220](https://github.com/coreisecconsulting/MIS-CIC/actions/runs/51901224220), percobaan 1. **Tercatat gagal** karena smoke test berjalan sebelum alamatnya siap; pemasangannya berhasil. Jangan dijalankan ulang | `00000002-00000000-0000514d-d2ca5196bd90273fd1731460863b2f35` | Lulus: smoke test ulang 8 dari 8, dan semua langkah bagian 8. Migration `0001`–`0009`; Worker `746a90c6-f8c7-45c6-9e29-87c7660239ac` | Pengecualian rilis terbatas, sampai 25 Januari 2027 |

@@ -1,8 +1,15 @@
-import type { CrmBoard, CrmCard } from "@cic/contracts";
+import { CRM_KEPT_LIMIT, type CrmCard } from "@cic/contracts";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { PRIVATE_DATA, useAuthorizationKey } from "@/session/private-data";
-import { type BoardProblem, boardProblemOf, mayHaveMoved, settleProblem } from "./board-problem";
+import type { BoardRead } from "./board-columns";
+import {
+  type BoardProblem,
+  boardProblemOf,
+  findCard,
+  mayHaveMoved,
+  settleProblem,
+} from "./board-problem";
 
 /** Perpindahan yang belum selesai: jawabannya ditunggu, atau papan terbarunya belum terbaca. */
 type PendingMove = {
@@ -14,17 +21,47 @@ type PendingMove = {
 };
 /** `isTold`: pemberitahuannya sudah pernah tampil sesudah papan ditutup. */
 type Problem = BoardProblem & { isTold: boolean };
-export type BoardMoves = { pending: PendingMove | null; problems: Problem[] };
+export type BoardMoves = {
+  pending: PendingMove | null;
+  problems: Problem[];
+  /** ID klien yang baru dipindahkan, terbaru lebih dulu. Dilupakan saat papan ditutup. */
+  recent: string[];
+};
 
 const MOVES = ["clients", "board-moves"];
-const NOTHING: BoardMoves = { pending: null, problems: [] };
+const NOTHING: BoardMoves = { pending: null, problems: [], recent: [] };
+const RECENT_LIMIT = 5;
 
-const settleAll = (problems: Problem[], board: CrmBoard | undefined): Problem[] =>
-  problems.flatMap((item) => {
-    const next = settleProblem(item, board);
+/**
+ * Klien yang diminta tetap tampil walau berada di luar batas kolomnya, menurut kepentingannya: yang
+ * sedang berpindah, yang diperingatkan (terbaru lebih dulu), lalu yang baru dipindahkan. Server tetap
+ * memutuskan mana yang boleh dan masih ada di papan.
+ */
+const keptIds = ({ pending, problems, recent }: BoardMoves): string[] =>
+  [
+    ...new Set([
+      ...(pending ? [pending.card.id] : []),
+      ...problems.map(({ card }) => card.id).reverse(),
+      ...recent,
+    ]),
+  ].slice(0, CRM_KEPT_LIMIT);
+
+/**
+ * Papan ini membuktikan keadaan kliennya: kartunya tampil, atau diminta tetapi tidak dikirim. Yang
+ * tidak sempat diminta belum tentu hilang dari papan. Dibandingkan dengan yang benar-benar dikirim
+ * saat papannya dibaca, karena catatannya bisa sudah berubah sesudah itu.
+ */
+const isKnown = ({ data, keep }: BoardRead, id: string) =>
+  keep.includes(id) || findCard(data, id) !== undefined;
+
+function settleAll(problems: Problem[], board: BoardRead | undefined): Problem[] {
+  return problems.flatMap((item) => {
+    if (!board || !isKnown(board, item.card.id)) return item;
+    const next = settleProblem(item, board.data);
     if (next === item) return item;
     return next ? { ...next, isTold: item.isTold } : [];
   });
+}
 
 /** Papan terbaru sudah menunjukkan tahapnya yang sebenarnya. */
 const isResolved = ({ seen, card }: Problem) => typeof seen === "number" && seen !== card.version;
@@ -42,7 +79,7 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
   const queryKey = [...MOVES, authorization];
   const read = () => client.getQueryData<BoardMoves>(queryKey) ?? NOTHING;
   const write = (next: BoardMoves) => {
-    if (next.pending === null && next.problems.length === 0)
+    if (next.pending === null && next.problems.length === 0 && next.recent.length === 0)
       return client.removeQueries({ queryKey, exact: true });
     // Tanpa batas waktu: yang belum pasti tidak menjadi pasti karena didiamkan.
     client
@@ -54,13 +91,14 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
 
   /** Menandai yang belum disampaikan, dan mengembalikan galatnya. Satu pemberitahuan untuk semua. */
   function tell(): { error: unknown } | null {
-    const { pending, problems } = read();
+    const moves = read();
+    const { pending, problems } = moves;
     const isUntold = (item: Problem) =>
       !item.isTold && (mayHaveMoved(item) || item.card.id === pending?.card.id);
     const last = problems.findLast(isUntold);
     if (!last) return null;
     write({
-      pending,
+      ...moves,
       problems: problems.map((item) => (isUntold(item) ? { ...item, isTold: true } : item)),
     });
     return { error: last.error };
@@ -71,26 +109,35 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
     read,
     owns,
     tell,
+    kept: () => keptIds(read()),
+    /** Kartunya tetap bisa ditemukan sesudah berpindah. Dipanggil sebelum papan dibaca ulang. */
+    follow(clientId: string) {
+      const moves = read();
+      const recent = [clientId, ...moves.recent.filter((id) => id !== clientId)];
+      write({ ...moves, recent: recent.slice(0, RECENT_LIMIT) });
+    },
     /**
      * Satu perpindahan pada satu waktu. Diperiksa di sini, bukan hanya lewat tombol yang nonaktif:
      * null bila masih ada yang belum selesai, juga yang dimulai sebelum papannya ditutup.
      */
     start(card: CrmCard): symbol | null {
-      const { pending, problems } = read();
+      const { pending, problems, recent } = read();
       if (pending) return null;
       const token = Symbol(card.id);
       write({
         pending: { token, card, wasLeft: false },
         problems: problems.filter((item) => item.card.id !== card.id && mayHaveMoved(item)),
+        recent,
       });
       return token;
     },
     /** False bila catatannya sudah dibuang: hasilnya bukan lagi untuk pengguna ini. */
     fail(token: symbol, error: unknown): boolean {
-      const { pending, problems } = read();
+      const moves = read();
+      const { pending, problems } = moves;
       if (pending?.token !== token) return false;
       const problem = { ...boardProblemOf(pending.card, error, undefined), isTold: false };
-      write({ pending, problems: [...problems, problem] });
+      write({ ...moves, problems: [...problems, problem] });
       return true;
     },
     /** Dipanggil sesudah papan terbaru terbaca, supaya Maju tidak ditekan dari tahap yang lama. */
@@ -98,17 +145,26 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
       if (owns(token)) write({ ...read(), pending: null });
     },
     /** Menyesuaikan peringatan dengan papan terbaru. */
-    settle(board: CrmBoard | undefined) {
-      const { pending, problems } = read();
+    settle(board: BoardRead | undefined) {
+      if (!board) return;
+      const moves = read();
+      const { problems } = moves;
       const next = settleAll(problems, board);
-      if (next.length !== problems.length || next.some((item, i) => item !== problems[i]))
-        write({ pending, problems: next });
+      // Yang diarsipkan, selesai, atau tidak boleh dilihat lagi tidak diminta terus.
+      const recent = moves.recent.filter((id) => !isKnown(board, id) || findCard(board.data, id));
+      if (
+        recent.length !== moves.recent.length ||
+        next.length !== problems.length ||
+        next.some((item, i) => item !== problems[i])
+      )
+        write({ ...moves, problems: next, recent });
     },
     /** Hasilnya sudah pasti dari jalan lain: dipindahkan dari rincian, atau diperiksa pengguna. */
     forget(clientId: string) {
-      const { pending, problems } = read();
+      const moves = read();
+      const { problems } = moves;
       if (problems.some(({ card }) => card.id === clientId))
-        write({ pending, problems: problems.filter(({ card }) => card.id !== clientId) });
+        write({ ...moves, problems: problems.filter(({ card }) => card.id !== clientId) });
     },
     /**
      * Papannya ditutup. Peringatan yang belum pasti tetap disimpan. Yang sudah jelas dilepas, asal
@@ -117,6 +173,7 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
     leave(wasShown: boolean): { error: unknown } | null {
       const { pending, problems } = read();
       write({
+        recent: [],
         pending: pending && { ...pending, wasLeft: true },
         problems: problems.filter(
           (item) =>
@@ -130,14 +187,14 @@ function boardMovesOf(client: QueryClient, authorization: string | null) {
   };
 }
 
-function useBoardMovesStore() {
+export function useBoardMovesStore() {
   const client = useQueryClient();
   const authorization = useAuthorizationKey();
   return useMemo(() => boardMovesOf(client, authorization), [client, authorization]);
 }
 
 /** Catatan untuk ditampilkan, sudah disesuaikan dengan `board`, beserta cara mengubahnya. */
-export function useBoardMoves(board: CrmBoard | undefined) {
+export function useBoardMoves(board: BoardRead | undefined) {
   const client = useQueryClient();
   const store = useBoardMovesStore();
   const subscribe = useCallback(
@@ -157,3 +214,5 @@ export function useBoardMoves(board: CrmBoard | undefined) {
 
 /** Untuk rincian klien: tindakan yang berhasil di sana menggantikan peringatan di papan. */
 export const useForgetBoardProblem = () => useBoardMovesStore().forget;
+/** Untuk rincian klien: kartu yang akan dipindahkan dari sana tetap bisa ditemukan di papan. */
+export const useFollowOnBoard = () => useBoardMovesStore().follow;

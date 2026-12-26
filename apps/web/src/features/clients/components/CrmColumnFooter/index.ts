@@ -1,0 +1,1 @@
+export { CrmColumnFooter } from "./CrmColumnFooter";

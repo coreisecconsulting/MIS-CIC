@@ -6,6 +6,8 @@ MVP Operasional adalah versi terkecil yang bisa dipakai lembaga untuk satu alur 
 
 Dokumen ini hanya mempersempit batas rilis di [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) bagian 3. Tidak ada kebutuhan bisnis baru, dan urutan fase tidak berubah. Kode kebutuhan (FR) merujuk ke [REQUIREMENTS_ANALYSIS](../00-discovery/REQUIREMENTS_ANALYSIS.md).
 
+**Sebelum MVP:** [Early Operational Release](EARLY_OPERATIONAL_RELEASE.md) (disetujui 26 Desember 2026) memakai baris 1–4, 7, dan bagian Riwayat dari baris 12, untuk Tim Pusat saja. Isi dan syarat MVP di bawah tidak berubah.
+
 ## 1. Isi MVP
 
 "Selesai di lokal" berarti sudah dibuat, diuji, dan digabung, tetapi **belum dibuktikan di Cloudflare**. Aplikasinya terpasang di development sejak 25 Desember 2026; [pemeriksaan manualnya](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil) belum selesai.

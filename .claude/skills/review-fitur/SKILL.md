@@ -15,5 +15,6 @@ Periksa $ARGUMENTS sebelum digabung ke `development`. Jangan menggabungkannya, d
    4. **Performa.** Tidak ada query di dalam loop, setiap daftar memakai `LIMIT`, dan query yang bisa digabung memakai satu batch.
    5. **Kerapian.** Mengikuti `docs/05-development/CODING_STANDARDS.md`, memakai komponen yang sudah ada, dan tanpa kode mati atau duplikat.
    6. **Test.** Menguji perilaku, bukan sekadar ada.
-3. Untuk menjalankannya: `git switch <branch>`, `pnpm install`, `pnpm check`, lalu `pnpm dev`. Coba dengan akun contoh yang berhak dan yang tidak berhak.
-4. Kelompokkan hasilnya: **harus diperbaiki sebelum digabung** dan **bisa dirapikan nanti**. Tulis masukan dengan kalimat yang bisa langsung ditempel teman kerja ke Claude miliknya.
+3. Periksa kelas risiko yang ditulis di Pull Request menurut `docs/05-development/GIT_WORKFLOW.md` bagian 7; naikkan bila kurang tepat. Risiko tinggi butuh tinjauan independen, dan tinjauan ini dihitung hanya bila bukan dari penulisnya.
+4. Pastikan CI hijau; jangan mengulang seluruh test untuk commit yang sama. Untuk menjalankannya: `git switch <branch>`, `pnpm install`, lalu `pnpm dev`. Coba dengan akun contoh yang berhak dan yang tidak berhak.
+5. Kelompokkan hasilnya: **harus diperbaiki sebelum digabung** dan **bisa dirapikan nanti**. Tulis masukan dengan kalimat yang bisa langsung ditempel teman kerja ke Claude miliknya.

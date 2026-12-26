@@ -5,7 +5,7 @@ description: Memeriksa pekerjaan, push ke GitHub, dan membuat Pull Request ke de
 
 1. Pastikan sedang di branch `feature/*` atau `fix/*`.
 2. Ambil development terbaru dengan langkah di `/perbarui-branch`.
-3. Jalankan `pnpm format`, lalu `pnpm check`. Perbaiki yang gagal. Jangan melewati, menghapus, atau melemahkan test. Bila tidak bisa diperbaiki, berhenti dan jelaskan.
+3. Tentukan kelas risikonya menurut `docs/05-development/GIT_WORKFLOW.md` bagian 7. Jalankan `pnpm format`, lalu pemeriksaan untuk kelas itu. Perbaiki yang gagal. Jangan melewati, menghapus, atau melemahkan test. Bila tidak bisa diperbaiki, berhenti dan jelaskan.
 4. Baca seluruh perubahan dengan `git diff origin/development`. Pastikan:
    - tidak ada secret atau data orang sungguhan;
    - tidak ada perubahan di luar fitur ini;
@@ -16,5 +16,5 @@ description: Memeriksa pekerjaan, push ke GitHub, dan membuat Pull Request ke de
 8. Buat Pull Request ke `development`, dengan isi mengikuti `.github/pull_request_template.md`:
    - Bila `gh` tersedia dan sudah login: `gh pr create --base development`.
    - Bila tidak: beri link `https://github.com/coreisecconsulting/MIS-CIC/compare/development...<branch>?expand=1`, beserta judul dan isi yang siap ditempel.
-9. Beri tahu bahwa pemilik proyek akan memeriksa dan menggabungkannya. Jangan menggabungkannya sendiri.
+9. Tunggu CI selesai. CI menjalankan seluruh test; bila merah, perbaiki. Beri tahu bahwa pemilik proyek akan memeriksa dan menggabungkannya, dan sebutkan bila butuh tinjauan independen. Jangan menggabungkannya sendiri.
 10. Bila pemilik meminta perbaikan, kerjakan di branch yang sama, lalu ulangi dari langkah 2. Pull Request diperbarui otomatis.
