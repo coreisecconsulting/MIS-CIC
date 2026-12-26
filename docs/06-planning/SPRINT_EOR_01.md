@@ -9,7 +9,7 @@
 | P4-08A Jumlah kartu per kolom | Integrated | #116 | Codex: GO, `26452f0` |
 | TD-08 dan penutupan impor/ekspor massal | Integrated | #120 | Claude: GO, `bd8dac1`; dua temuan ringan di TD-22 |
 | TD-18 Perpindahan yang menunggu | **Integrated, belum Verified** | #119, #121, #122 | **Tertunda.** Codex: NO-GO untuk #119; perbaikannya baru diperiksa penulisnya sendiri |
-| [P4-09 Follow up](PHASE_4_PLAN.md#p4-09-follow-up--m) | Di Pull Request (`feature/p4-09-client-follow-up`), dengan migration `0010` | | **Tertunda**, di akhir sprint |
+| [P4-09 Follow up](PHASE_4_PLAN.md#p4-09-follow-up--m) | **Integrated, belum Verified**, dengan migration `0010` | #124 | **Tertunda**, di akhir sprint |
 
 ## Akhir sprint
 
