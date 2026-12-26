@@ -9,7 +9,7 @@ import { useIsOpen } from "@/lib/use-is-open";
 import { ACTOR_MISMATCH_MESSAGE, isActorMismatch } from "@/session/private-data";
 import { useChangeClient } from "../../api";
 import { useFollowOnBoard, useForgetBoardProblem, usePendingMove } from "../../board-moves";
-import { guardUnload, isOffline, OFFLINE_REASON } from "../../stage-dispatch";
+import { isOffline, OFFLINE_REASON, pressOnce } from "../../stage-dispatch";
 import { isUnknownResult, problemAfterLeaving, problemOf } from "../../write-problems";
 import { EMPTY_DRAFT, type StageDraft } from "./stage-draft";
 
@@ -58,12 +58,10 @@ export function StageMover({ clientId, stages, draft, onDraft }: Props) {
     // Sebelum dikirim, karena papan sudah mulai dibaca ulang saat jawabannya diolah.
     if (change.isCurrent()) followOnBoard(clientId);
     try {
-      const sending = change.mutateAsync({
-        kind: "stage",
-        input: { version: stages.version, to: key, ...(needsReason && { reason }) },
-        pressedAt: Date.now(),
-      });
-      await guardUnload(change.isCurrent, sending);
+      const input = { version: stages.version, to: key, ...(needsReason && { reason }) };
+      await pressOnce(change.isCurrent, (press) =>
+        change.mutateAsync({ kind: "stage", input, press }),
+      );
       if (!change.isCurrent()) return;
       forgetBoardProblem(clientId);
       const done = `Klien dipindahkan ke ${label}.`;

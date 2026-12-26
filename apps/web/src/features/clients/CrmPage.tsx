@@ -25,7 +25,7 @@ import { findCard } from "./board-problem";
 import { ClientDetailPanel } from "./components/ClientDetail";
 import { CrmCardContent } from "./components/CrmCardContent";
 import { CrmColumnFooter } from "./components/CrmColumnFooter";
-import { guardUnload, isNotSent, isOffline, OFFLINE_REASON } from "./stage-dispatch";
+import { isNotSent, isOffline, OFFLINE_REASON, pressOnce } from "./stage-dispatch";
 import { problemAfterLeaving } from "./write-problems";
 
 /** Perpindahan yang lebih lama dari ini dijelaskan. Yang biasa selesai sebelumnya, tanpa kedipan. */
@@ -107,8 +107,10 @@ function CrmScreen() {
     if (!token) return;
     try {
       const { id, version, next } = card;
-      const sending = advance.mutateAsync({ id, version, to: next.key, pressedAt: Date.now() });
-      await guardUnload(() => store.owns(token), sending);
+      await pressOnce(
+        () => store.owns(token),
+        (press) => advance.mutateAsync({ id, version, to: next.key, press }),
+      );
       if (advance.isCurrent() && store.owns(token))
         toast(`${card.businessName} dipindahkan ke ${card.next.label}.`);
       if (store.owns(token)) store.follow(card.id);

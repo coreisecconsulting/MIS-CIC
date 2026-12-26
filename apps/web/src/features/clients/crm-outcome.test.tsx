@@ -153,6 +153,57 @@ describe("sudah offline sebelum dikirim", () => {
   });
 });
 
+describe("terputus tepat sesudah ditekan, lalu tersambung lagi dengan cepat", () => {
+  /** Putus sebelum permintaannya sempat dikirim, dan pulih jauh sebelum pengguna menyadarinya. */
+  async function blink(press: () => void, ms: number) {
+    act(() => {
+      press();
+      onlineManager.setOnline(false);
+    });
+    if (ms > 0) await quiet(ms);
+    setOnline(true);
+    await quiet(200);
+  }
+
+  it.each([0, 250])("Maju, pulih dalam %i ms: tidak terkirim sampai ditekan lagi", async (ms) => {
+    open();
+    const button = await advance("Kopi Satu");
+    await blink(() => button.click(), ms);
+    expect(writes()).toHaveLength(0);
+    expect(screen.getByRole("alert").textContent).toMatch(/belum dipindahkan/);
+    expect((await advance("Kopi Satu")).disabled).toBe(false);
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText("Kopi Satu dipindahkan ke Kualifikasi.");
+    expect(writes()).toHaveLength(1);
+  });
+
+  it.each([0, 250])("Pindahkan, pulih dalam %i ms: sama", async (ms) => {
+    open(DETAILS);
+    const form = await openDetail("Kopi Satu");
+    await choose(form);
+    await blink(() => submitOf(form).click(), ms);
+    expect(writes()).toHaveLength(0);
+    expect(screen.getByRole("alert").textContent).toMatch(/belum dipindahkan/);
+    await userEvent.click(submitOf(form));
+    await screen.findByText("Klien dipindahkan ke Kualifikasi.");
+    expect(writes()).toHaveLength(1);
+  });
+
+  it("terputus sesudah terkirim: tetap ditunggu, dan tidak disebut belum dipindahkan", async () => {
+    const { reply, answer } = held();
+    open({ [STAGE_1]: reply });
+    await userEvent.click(await advance("Kopi Satu"));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    setOnline(false);
+    setOnline(true);
+    await quiet();
+    expect(screen.queryByText(/belum dipindahkan/)).toBeNull();
+    await answer(ok({ version: 4 }));
+    await screen.findByText("Kopi Satu dipindahkan ke Kualifikasi.");
+    expect(writes()).toHaveLength(1);
+  });
+});
+
 describe("tidak ada jawaban sampai batas waktu", () => {
   it("Maju: hasilnya belum pasti, papan dibaca ulang, dan tidak ada pengiriman kedua", async () => {
     const { reply, answer } = held();

@@ -38,7 +38,7 @@ Berlaku untuk tombol **Maju** di papan dan formulir **Pindahkan** di rincian kli
 
 | Keadaan | Yang terjadi sesudah perbaikan |
 |---|---|
-| Sudah offline saat ditekan | Tidak dikirim dan tidak ditahan. Disebut belum dipindahkan; pengguna mengulang sendiri |
+| Sudah offline saat ditekan, atau koneksinya putus sebelum sempat terkirim | Tidak dikirim dan tidak ditahan, juga bila koneksinya langsung pulih. Disebut belum dipindahkan; pengguna mengulang sendiri |
 | Tidak ada jawaban dalam 30 detik, atau koneksi putus sesudah dikirim | Disebut **belum pasti**, bukan gagal. Papan atau rinciannya dibaca ulang, dan tidak ada pengiriman ulang otomatis |
 | Permintaan itu ternyata tersimpan belakangan | Papan menyebut tahapnya yang sekarang pada pembacaan berikutnya. Mengulang dari versi lama ditolak server |
 | Halaman ditutup atau dimuat ulang selagi menunggu | Browser meminta konfirmasi. **Tidak dijamin**, terutama di HP. Bila tetap dimuat ulang, catatannya hilang |
