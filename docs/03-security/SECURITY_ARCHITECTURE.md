@@ -125,6 +125,8 @@ Resource di luar scope dijawab **404**, agar orang tidak bisa menebak data mana 
 - Batasnya: panel yang sedang terbuka tetap menampilkan data sampai ada permintaan berikutnya (fokus jendela, muat ulang, atau tindakan lain). Sejak T5 `/me` mengirim cakupan izin, jadi perubahan cakupan ikut membuang data lama.
 | Data bocor lewat log | Log tidak memuat body, email, nomor WA, atau token |
 
+**Ukuran permintaan.** Isi JSON dibatasi 192 KB (tepat sebesar itu masih diterima) di `validate("json")`, jadi berlaku untuk semua endpoint tulis tanpa dipasang satu per satu. Login, izin, dan pengirim diperiksa lebih dulu. Byte yang benar-benar datang dihitung, pembacaan berhenti begitu lewat, dan jawabannya 413. `request-size.integration.test.ts` memeriksanya untuk setiap endpoint tulis yang terdaftar.
+
 **Rate limiting.** Binding Rate Limiting Workers menghitung per lokasi Cloudflare dan hasilnya perkiraan. Itu cukup untuk menahan penyalahgunaan, tetapi bukan batas keras. Ketersediaannya pada Free Plan **unverified**; halaman resminya tidak menyebut plan. Cadangannya adalah satu aturan rate limiting di tingkat domain atau penghitung di D1. Kunci yang dipakai adalah ID pengguna; IP hanya untuk endpoint publik.
 
 **Turnstile** dipasang di pendaftaran member dan formulir publik. Token diverifikasi di server. Plan gratisnya mencakup 20 widget tanpa batas challenge.
