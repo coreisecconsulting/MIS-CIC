@@ -116,7 +116,7 @@ features/users/
 ## 6. Selesai bila
 
 - [ ] Pemeriksaan menurut [kelas risikonya](GIT_WORKFLOW.md#7-pemeriksaan-menurut-risiko) lulus, dan CI hijau.
-- [ ] Skenarionya masuk daftar Batch UAT milestone-nya.
+- [ ] Skenarionya masuk daftar Batch UAT sprint-nya.
 - [ ] Sudah dicoba di `pnpm dev` dengan akun yang berhak dan yang tidak berhak.
 - [ ] Rapi di lebar 375 px.
 - [ ] Dokumen yang terpengaruh diperbarui: endpoint di [API_STANDARDS](API_STANDARDS.md) dan catatan di [PROGRESS](../06-planning/PROGRESS.md).

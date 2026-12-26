@@ -4,12 +4,7 @@
 
 Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational Release](EARLY_OPERATIONAL_RELEASE.md). Pemasangannya butuh persetujuan pemilik proyek tersendiri. Dijalankan Codex; langkah yang butuh akun atau dashboard dikerjakan pemilik.
 
-| Tugas | Risiko | Status | Pull Request |
-|---|---|---|---|
-| P4-08A Jumlah kartu per kolom | Tinggi | **Integrated** (`899f960`) | #116 |
-| TD-18 Perbaikan minimal | Tinggi | Ditinjau di Pull Request | `fix/crm-move-outcome` |
-| TD-08 dan penutupan impor/ekspor massal | Tinggi | Belum dimulai | |
-| P4-09 Follow up | Tinggi | HOLD | |
+Status setiap tugas ada di [Sprint EOR-01](SPRINT_EOR_01.md).
 
 ## Sebelum mulai
 
@@ -56,7 +51,16 @@ Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational
 
 ## P4-09 Follow up
 
-**HOLD.** Acceptance criteria di [PHASE_4_PLAN](PHASE_4_PLAN.md). Skenarionya ditambahkan bersama Pull Request-nya, paling sedikit: membuat dan menyelesaikan, terlambat di sekitar tengah malam WIB, penanda di papan dan daftar, serta QA yang tidak menerima catatan.
+**Acceptance criteria:** [PHASE_4_PLAN](PHASE_4_PLAN.md#p4-09-follow-up--m), P4-09. **Risiko:** catatan terbaca peran yang tidak berhak, dan klien yang terlupa.
+
+| # | Skenario | Lulus bila | Hasil |
+|---|---|---|---|
+| F1 | Buat follow up pertama, lalu selesaikan sambil menjadwalkan yang berikutnya | Keduanya ada di riwayat dengan pelaku yang benar; penandanya berubah di papan dan daftar | |
+| F2 | Follow up yang jatuh tempo hari ini dan kemarin, dilihat sebelum dan sesudah pukul 00.00 WIB | Baru disebut terlambat mulai hari sesudah jatuh tempo, menurut WIB | |
+| F3 | Dua pengguna menyelesaikan follow up yang sama | Satu berhasil, satu diberi tahu datanya sudah berubah; hanya satu jadwal berikutnya | |
+| F4 | QA membuka rincian, papan, dan daftar, serta memanggil API-nya | Tidak ada isi, penanda, atau angka follow up | |
+| F5 | Manajemen dan Konsultan | Manajemen melihat tanpa bisa mengubah; Konsultan ditolak | |
+| F6 | Kartu yang dipertahankan, **Muat lagi**, dan papan berisi lebih dari 50 klien | Penandanya sama dengan di daftar; tidak ada kartu ganda | |
 
 ## UAT minimum EOR
 

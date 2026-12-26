@@ -99,6 +99,6 @@ Komentar menjelaskan alasan, bukan isi kode. Keputusan arsitektur ditulis sebaga
 
 ## 11. Definition of Done
 
-**Satu tugas selesai (Integrated)** bila: acceptance criteria terpenuhi; test unit, integrasi, dan otorisasi yang dibutuhkan ada; CI hijau; tinjauan independen GO bila risikonya tinggi; tampilan diperiksa di 375 px dan desktop; audit dan notifikasi yang diminta berjalan; skenarionya masuk Batch UAT; serta dokumentasi dan `PROGRESS.md` diperbarui.
+**Satu tugas selesai (Integrated)** bila: acceptance criteria terpenuhi; test unit, integrasi, dan otorisasi yang dibutuhkan ada; CI hijau; tinjauan independen GO bila risikonya tinggi, atau penundaannya dicatat di dokumen sprint; tampilan diperiksa di 375 px dan desktop; audit dan notifikasi yang diminta berjalan; skenarionya masuk Batch UAT; serta dokumentasi dan `PROGRESS.md` diperbarui.
 
-**Satu milestone atau fase selesai** bila semua tugasnya **Verified** di lingkungan development dan disetujui pemilik proyek. Arti status: [GIT_WORKFLOW bagian 8](GIT_WORKFLOW.md#8-status-pekerjaan).
+**Satu sprint atau fase selesai** bila semua tugasnya **Verified** di lingkungan development dan disetujui pemilik proyek. Arti status: [GIT_WORKFLOW bagian 8](GIT_WORKFLOW.md#8-status-pekerjaan).
