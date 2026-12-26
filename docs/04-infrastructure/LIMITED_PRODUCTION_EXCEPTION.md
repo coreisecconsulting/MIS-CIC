@@ -1,6 +1,6 @@
 # Draf Pengecualian: Rilis Production Terbatas
 
-> **DRAF. BELUM BERLAKU.** Dokumen ini bukan izin rilis. Ia baru berlaku bila pemilik proyek mengisi dan menyetujui Bagian 5 secara tertulis. Selama Bagian 5 kosong, production tetap **NO-GO** dan `DEPLOY_PRODUCTION` tetap `false`.
+> **DRAF. BELUM BERLAKU.** Dokumen ini bukan izin rilis. Ia baru berlaku bila pemilik proyek mengisi semua baris Bagian 5 dan menyetujuinya secara tertulis. Selama masih ada yang kosong, production tetap **NO-GO** dan `DEPLOY_PRODUCTION` tetap `false`.
 
 **Disusun:** 26 Desember 2026 · **Status syarat:** [PRODUCTION_READINESS](PRODUCTION_READINESS.md) · **Cara memasang:** [PRODUCTION_RUNBOOK](PRODUCTION_RUNBOOK.md)
 
@@ -43,7 +43,7 @@ Usulan yang sudah disetujui pemilik proyek pada prinsipnya, 26 Desember 2026. Ba
 
 ## 5. Persetujuan pemilik proyek
 
-**Kosong berarti tidak berlaku.** Diisi pemilik proyek, bukan Claude.
+**Selama masih ada baris yang kosong, pengecualian ini tidak berlaku.** Diisi pemilik proyek; Claude hanya menuliskan batas yang sudah diputuskan.
 
 | Isian | Nilai |
 |---|---|

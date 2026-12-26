@@ -41,8 +41,8 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 |---|---|---|---|
 | B1 | Semua syarat tingkat A | ⬜ | |
 | B2 | Pengecualian Phase R secara tertulis | ⬜ | [Drafnya](LIMITED_PRODUCTION_EXCEPTION.md) dilengkapi dan **belum berlaku**; Bagian 5 masih kosong |
-| B3 | [Rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) bagian 1 sampai 3 lulus dan dicatat | ⬜ | Hasil sejauh ini ada di bagian 7 rencana itu; **UAT belum selesai** |
-| B4 | TD-14 dan TD-15 lulus UAT di deployment yang memuat perbaikannya; TD-18 diputuskan untuk production | ⬜ | UAT versi `047d2fa` oleh Codex: TD-14 lulus 5 dari 5, **TD-15 gagal 5 dari 5** di bagian penjelasan. Perbaikannya di `fix/crm-pending-note`, belum terpasang |
+| B3 | [Rencana pemeriksaan](DEVELOPMENT_VERIFICATION_PLAN.md) bagian 1 sampai 3 lulus dan dicatat | ⬜ | Sebagian besar lulus menurut laporan UAT Codex. Belum: 2.6, isolasi dua akun di browser yang sama, 3.10, dan beberapa langkah lain; lihat bagian 7 rencana itu |
+| B4 | TD-14 dan TD-15 lulus UAT di deployment yang memuat perbaikannya; TD-18 diputuskan untuk production | ⬜ | UAT versi `047d2fa` oleh Codex: TD-14 lulus 5 dari 5, **TD-15 gagal 5 dari 5** di bagian penjelasan. Perbaikannya di `fix/crm-pending-note`, sudah digabung dan belum terpasang |
 | B5 | Pemasangan kedua di development berhasil, dan secret Google bertahan | ✅ | Run 51861599568 percobaan ke-2, 26 Desember 2026, smoke test 8 lulus. Login sesudahnya berhasil menurut pemilik |
 | B6 | Pemilik proyek menyetujui teks halaman depan, dan setuju halaman itu tampil ke publik | ⬜ | Tombol dan teks pendaftaran sudah dihapus di `fix/soft-launch`; teksnya menunggu persetujuan akhir. Production kini `noindex` |
 | B7 | TD-05 ditutup | ⬜ | Perbaikannya di `fix/request-body-limit`; menunggu tinjauan independen |
@@ -68,7 +68,7 @@ Semua syarat [Phase R](../06-planning/IMPLEMENTATION_ROADMAP.md) dan [MVP_SCOPE]
 
 ## 5. Urutan yang disarankan
 
-1. 🟨 Tinjauan independen untuk ketiga Pull Request ([catatan peninjau](../03-security/REVIEW_HANDOVER_SOFT_LAUNCH.md)).
-2. 🟩 Gabungkan ketiganya, lalu setujui satu pemasangan development.
+1. 🟨 Tinjauan independen oleh Codex untuk PR A, B, dan C ([catatan peninjau](../03-security/REVIEW_HANDOVER_SOFT_LAUNCH.md)).
+2. 🟩 Gabungkan yang masih terbuka, lalu setujui satu pemasangan development.
 3. 🟩 Selesaikan rencana pemeriksaan di versi itu, termasuk TD-15 (B3, B4).
 4. 🟩 Setujui teks halaman depan (B6), lalu isi pengecualian (B2) atau tunggu Phase R.

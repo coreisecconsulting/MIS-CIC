@@ -157,8 +157,16 @@ Pemasangan: run CI [51785727118](https://github.com/coreisecconsulting/MIS-CIC/a
 **Belum teruji:**
 
 - 1.3, 1.8, dan 1.9 (isi database lewat Console), dan tampilan pada 1.4.
-- Seluruh Bagian 2 (hak akses dan akun yang ditolak).
-- Seluruh Bagian 3 di versi `fdd98fe`. Di versi `047d2fa`, menurut laporan UAT Codex: **3.9 (TD-14) lulus** 5 dari 5, dan **3.10 (TD-15) gagal** 5 dari 5 di bagian penjelasan; diuji ulang sesudah `fix/crm-pending-note` terpasang.
-- Bagian 4 (impor, ekspor, Excel), Bagian 5 (CPU dan kuota), serta 6.2 dan 6.3.
+- Bagian 2, 3, 4, dan 5 di versi `fdd98fe`. Hasil di versi `047d2fa` ada di bawah.
+- 6.2 dan 6.3.
 
 **Pemasangan kedua**, 26 Desember 2026: run 51861599568 percobaan ke-2, commit `047d2fa`, 8 uji otomatis lulus, tanpa migration baru. Secret Google bertahan, dan login sesudahnya berhasil menurut pemilik proyek.
+
+**Menurut laporan UAT Codex di versi `047d2fa`**, 26 Desember 2026, dengan data fiktif. Tidak diulang oleh Claude. UAT dihentikan sementara oleh pemilik proyek:
+
+| Hasil | Yang diuji |
+|---|---|
+| Lulus | 2.1 sampai 2.5; 3.9 (TD-14) 5 dari 5; rincian yang ditutup saat papan dibaca ulang; perubahan izin; dua perpindahan bersamaan; impor 210 baris dan pengulangannya; ekspor dengan filter; mengubah, mengarsipkan, dan memulihkan konsultan |
+| **Gagal** | 3.10 (TD-15) 5 dari 5, hanya penjelasannya; tombol tetap terkunci dan tidak ada perpindahan ganda. Diuji ulang sesudah perbaikannya terpasang |
+| Sebagian | Isolasi dua akun di browser yang sama: penolakan di server lulus, pemeriksaan di layar belum. CPU impor: p95 7 ms dari 63 permintaan, di bawah 10 ms tetapi di atas sasaran 6 ms |
+| Belum diuji | 2.6, Excel Indonesia, kuota harian seluruh akun, dan rollback |

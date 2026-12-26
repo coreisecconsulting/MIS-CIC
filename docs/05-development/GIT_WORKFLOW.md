@@ -43,8 +43,8 @@ flowchart LR
 
 | Penjaga | Yang dijaga | Bisa dilewati? |
 |---|---|---|
-| Ruleset GitHub (**belum dipasang** per 25 Desember 2026) | Push langsung, force push, Pull Request tanpa CI hijau | Tidak, kecuali oleh yang diberi izin bypass |
-| CI (`Aturan branch dan migration`) | Tujuan Pull Request, nama branch, migration lama | Hasilnya terlihat merah, tetapi tanpa ruleset PR tetap bisa digabung |
+| Ruleset GitHub (`protect-integration`, aktif sejak 26 Desember 2026) | Push langsung, force push, Pull Request tanpa CI hijau | Tidak, kecuali oleh yang diberi izin bypass |
+| CI (`Aturan branch dan migration`) | Tujuan Pull Request, nama branch, migration lama | Tidak; ruleset menahan penggabungan sampai hijau |
 | Pagar Claude (`.claude/`) | Perintah berbahaya sebelum dijalankan Claude Code di folder ini | Ya, bila perintah diketik sendiri di terminal |
 | Git hook (`lefthook.yml`, `.lefthook/`) | Commit dan push ke `main` atau `development`, nama branch, force push, secret | Ya, dengan `--no-verify`, atau bila `pnpm install` belum dijalankan |
 

@@ -20,11 +20,11 @@ Diperbarui di akhir setiap sesi kerja. Catat hanya yang benar-benar sudah terjad
 ### 26 Desember 2026 — Persiapan rilis terbatas
 
 - **Pemasangan development kedua berhasil** (commit `047d2fa`, run 51861599568 percobaan ke-2). Secret Google bertahan; login sesudahnya berhasil menurut pemilik.
-- **UAT oleh Codex di versi itu, belum selesai:** TD-14 lulus 5 dari 5; impor 210 baris, perubahan izin, dan perpindahan bersamaan lulus. **TD-15 gagal 5 dari 5**, hanya di bagian penjelasan. Daftar pilihan yang kosong ternyata pengaturan yang belum diisi. Belum diuji: sesi perangkat kedua, isolasi akun, CPU Worker, dan pemakaian D1.
-- **Tiga Pull Request terpisah disiapkan atas persetujuan pemilik proyek**, belum digabung:
+- **UAT oleh Codex di versi itu, belum selesai:** TD-14 lulus 5 dari 5; impor 210 baris, perubahan izin, dan perpindahan bersamaan lulus. **TD-15 gagal 5 dari 5**, hanya di bagian penjelasan. Daftar pilihan yang kosong ternyata pengaturan yang belum diisi. Sesi perangkat kedua lulus. Isolasi dua akun di satu browser baru sebagian; 2.6, Excel Indonesia, kuota harian, dan rollback belum. Rinciannya di [rencana pemeriksaan bagian 7](../04-infrastructure/DEVELOPMENT_VERIFICATION_PLAN.md#7-hasil).
+- **Tiga Pull Request terpisah disiapkan atas persetujuan pemilik proyek:**
   - **A, `fix/soft-launch`:** halaman depan tidak lagi menawarkan pendaftaran atau konsultasi, production bertanda `noindex`, [pengaturan awal data acuan](../04-infrastructure/MASTER_DATA_SETUP.md), dan draf pengecualian yang dilengkapi (tetap **belum berlaku**).
   - **B, `fix/request-body-limit` (#112):** batas 192 KB untuk semua endpoint tulis (TD-05).
-  - **C, `fix/crm-pending-note` (#111):** penjelasan tombol Maju yang terkunci (TD-15).
+  - **C, `fix/crm-pending-note` (#111):** penjelasan tombol Maju yang terkunci (TD-15). **Sudah digabung**, belum terpasang; satu perbaikan test menyusul di #113.
 - Tinjauan independennya diserahkan ke Codex: [catatan peninjau](../03-security/REVIEW_HANDOVER_SOFT_LAUNCH.md).
 - Production tetap **NO-GO**, P4-09 tetap ditahan, dan kedua sakelar pemasangan `false`.
 
