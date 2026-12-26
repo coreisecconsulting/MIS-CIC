@@ -1,5 +1,6 @@
 import { REQUEST_MAX_BYTES } from "@cic/contracts";
 import { zValidator } from "@hono/zod-validator";
+import { HTTPException } from "hono/http-exception";
 import type { ZodType } from "zod";
 import { ValidationError } from "../../kernel/app-error";
 import { limitBody } from "./body-limit";
@@ -26,9 +27,18 @@ export function validate<Schema extends ZodType, Target extends "json" | "query"
     }
     throw new ValidationError(fields);
   });
+  if (target === "query") return check;
   const limited: typeof check = async (c, next) => {
-    if (target === "json") await limitBody(c, REQUEST_MAX_BYTES);
-    return check(c, next);
+    await limitBody(c, REQUEST_MAX_BYTES);
+    try {
+      // Hono throws before the validation hook when the JSON cannot be parsed.
+      await check(c, async () => {});
+    } catch (error) {
+      if (error instanceof HTTPException && error.status === 400)
+        throw new ValidationError({ _: "Kirim isi JSON yang valid." });
+      throw error;
+    }
+    await next();
   };
   return limited;
 }
