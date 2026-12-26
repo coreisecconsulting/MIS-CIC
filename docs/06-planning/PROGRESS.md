@@ -13,8 +13,8 @@ Keadaan sekarang saja, paling banyak sekitar 5 KB. Diperbarui di akhir setiap se
 | Pekerjaan | Status | Berikutnya |
 |---|---|---|
 | P4-08A Jumlah kartu per kolom | **Integrated** (`899f960`), belum Deployed, belum Verified | [Batch UAT M1](BATCH_UAT_M1.md) |
-| TD-18 Perbaikan minimal | Disetujui, belum dimulai | Claude, sesudah workflow ini terintegrasi dan aba-aba pemilik |
-| TD-08 dan penutupan impor/ekspor massal | Disetujui, belum dimulai | Codex, bersamaan dengan TD-18 |
+| TD-18 Perbaikan minimal | Di Pull Request (`fix/crm-move-outcome`) | Tinjauan independen Codex |
+| TD-08 dan penutupan impor/ekspor massal | Dikerjakan Codex (`fix/eor-bulk-data-gate`) | Tinjauan independen Claude |
 | P4-09 Follow up | **HOLD** | Sesudah TD-18 dan aba-aba pemilik |
 
 ## Fase

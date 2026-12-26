@@ -193,10 +193,8 @@ export function useBoardMovesStore() {
   return useMemo(() => boardMovesOf(client, authorization), [client, authorization]);
 }
 
-/** Catatan untuk ditampilkan, sudah disesuaikan dengan `board`, beserta cara mengubahnya. */
-export function useBoardMoves(board: BoardRead | undefined) {
+function useMoves(store: ReturnType<typeof useBoardMovesStore>): BoardMoves {
   const client = useQueryClient();
-  const store = useBoardMovesStore();
   const subscribe = useCallback(
     (notify: () => void) =>
       client.getQueryCache().subscribe(({ query }) => {
@@ -204,7 +202,13 @@ export function useBoardMoves(board: BoardRead | undefined) {
       }),
     [client],
   );
-  const { pending, problems } = useSyncExternalStore(subscribe, store.read);
+  return useSyncExternalStore(subscribe, store.read);
+}
+
+/** Catatan untuk ditampilkan, sudah disesuaikan dengan `board`, beserta cara mengubahnya. */
+export function useBoardMoves(board: BoardRead | undefined) {
+  const store = useBoardMovesStore();
+  const { pending, problems } = useMoves(store);
   // Selama menunggu, papannya belum tentu memuat hasilnya.
   useEffect(() => {
     if (!pending) store.settle(board);
@@ -216,3 +220,10 @@ export function useBoardMoves(board: BoardRead | undefined) {
 export const useForgetBoardProblem = () => useBoardMovesStore().forget;
 /** Untuk rincian klien: kartu yang akan dipindahkan dari sana tetap bisa ditemukan di papan. */
 export const useFollowOnBoard = () => useBoardMovesStore().follow;
+/** Untuk rincian klien: perpindahan dari papan yang masih menunggu, di klien mana pun. */
+export function usePendingMove() {
+  const store = useBoardMovesStore();
+  const { pending } = useMoves(store);
+  /** `isWaiting` dibaca saat dipanggil, untuk penanganan yang dibuat sebelum layarnya diperbarui. */
+  return { pending, isWaiting: () => store.read().pending !== null };
+}
