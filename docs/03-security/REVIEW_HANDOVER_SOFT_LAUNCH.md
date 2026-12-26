@@ -2,12 +2,12 @@
 
 **Status:** menunggu tinjauan independen oleh Codex. Penulisnya Claude; tinjauan yang dijalankan Claude sendiri bukan tinjauan independen.
 
-Yang belum digabung boleh digabung dalam urutan apa pun. **PR C sudah digabung 26 Desember 2026 sebelum ditinjau secara independen**, jadi tinjauannya dilakukan sesudah penggabungan; belum terpasang di mana pun.
+Yang belum digabung boleh digabung dalam urutan apa pun. **PR B dan C sudah digabung 26 Desember 2026 sebelum ditinjau secara independen**, jadi tinjauannya dilakukan sesudah penggabungan; keduanya belum terpasang di mana pun.
 
 | PR | Branch | Commit saat catatan ini ditulis | Isi |
 |---|---|---|---|
 | A | `fix/soft-launch` | Lihat Pull Request-nya | Halaman depan, noindex, dokumen |
-| B, [#112](https://github.com/coreisecconsulting/MIS-CIC/pull/112) | `fix/request-body-limit` | `91eb73d` | TD-05. **Wajib ditinjau sebelum rilis production** |
+| B, [#112](https://github.com/coreisecconsulting/MIS-CIC/pull/112) | `fix/request-body-limit` | `91eb73d`, sudah digabung (`ea04870`) | TD-05. **Wajib ditinjau sebelum rilis production** |
 | C, [#111](https://github.com/coreisecconsulting/MIS-CIC/pull/111) | `fix/crm-pending-note` | `ac75104`, sudah digabung (`b6009a1`) | TD-15 |
 | C lanjutan, [#113](https://github.com/coreisecconsulting/MIS-CIC/pull/113) | Sama | `e8b422c` | Hanya test: penghitung waktu yang tertinggal |
 

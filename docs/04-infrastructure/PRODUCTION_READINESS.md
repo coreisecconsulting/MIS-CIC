@@ -45,7 +45,7 @@ Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinka
 | B4 | TD-14 dan TD-15 lulus UAT di deployment yang memuat perbaikannya; TD-18 diputuskan untuk production | ⬜ | UAT versi `047d2fa` oleh Codex: TD-14 lulus 5 dari 5, **TD-15 gagal 5 dari 5** di bagian penjelasan. Perbaikannya di `fix/crm-pending-note`, sudah digabung dan belum terpasang |
 | B5 | Pemasangan kedua di development berhasil, dan secret Google bertahan | ✅ | Run 51861599568 percobaan ke-2, 26 Desember 2026, smoke test 8 lulus. Login sesudahnya berhasil menurut pemilik |
 | B6 | Pemilik proyek menyetujui teks halaman depan, dan setuju halaman itu tampil ke publik | ⬜ | Tombol dan teks pendaftaran sudah dihapus di `fix/soft-launch`; teksnya menunggu persetujuan akhir. Production kini `noindex` |
-| B7 | TD-05 ditutup | ⬜ | Perbaikannya di `fix/request-body-limit`; menunggu tinjauan independen |
+| B7 | TD-05 ditutup | ⬜ | Perbaikannya di `fix/request-body-limit`, sudah digabung; menunggu tinjauan independen |
 
 **Batas selama tingkat B:** hanya akun Super Admin; tidak ada impor, data konsultan, klien, atau member, juga tidak data fiktif yang nanti tercampur; dan aplikasinya ditutup bila ada temuan keamanan.
 
