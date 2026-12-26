@@ -53,4 +53,6 @@ Hal yang diketahui, tidak menahan rilis, dan belum dikerjakan. Pindahkan ke PROG
 
 - `pnpm test`, juga di CI, memang menjalankan API dan web bersamaan, dan CI lulus.
 
+- **Terulang sekali pada hari yang sama**, saat pemeriksaan `fix/request-body-limit` dengan suite dijalankan **satu per satu**: test Maju di `crm-board.integration.test.ts` memakan 5.511 ms. Dijalankan sendirian sesudahnya, kode baru 1.885 dan 1.512 ms, kode lama 1.449 dan 1.497 ms, jadi bukan akibat perubahannya. CPU saat gagal tidak tercatat.
+
 **Dugaan, belum dibuktikan:** keduanya berebut CPU atau disk di komputer itu, mungkin ditambah program lain yang sedang berjalan. Pemakaian CPU, memori, dan disk tidak dicatat, dan keadaannya baru terjadi satu kali. Karena CI lulus dengan cara yang sama, berjalan bersamaan saja bukan penjelasan yang cukup.

@@ -9,7 +9,10 @@ import { handleError } from "../src/platform/http/error-handler";
 import type { HttpEnv } from "../src/platform/http/http-env";
 import { validate } from "../src/platform/http/validate";
 
-/** Batas ukuran berlaku untuk semua endpoint tulis (TD-05), termasuk yang ditambahkan nanti. */
+/**
+ * Batas ukuran berlaku untuk semua endpoint tulis (TD-05), termasuk yang ditambahkan nanti. Route
+ * yang menerima semua metode tidak terlihat di sini; `access.integration.test.ts` menolaknya.
+ */
 const CHUNK = 16_384;
 const encoder = new TextEncoder();
 
