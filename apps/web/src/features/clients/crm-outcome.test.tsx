@@ -83,6 +83,17 @@ function holdLimit() {
   return () => act(async () => expire());
 }
 
+/** Putus sebelum permintaannya sempat dikirim, dan pulih jauh sebelum pengguna menyadarinya. */
+async function blink(press: () => void, ms: number) {
+  act(() => {
+    press();
+    onlineManager.setOnline(false);
+  });
+  if (ms > 0) await quiet(ms);
+  setOnline(true);
+  await quiet(200);
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   onlineManager.setOnline(true);
@@ -154,17 +165,6 @@ describe("sudah offline sebelum dikirim", () => {
 });
 
 describe("terputus tepat sesudah ditekan, lalu tersambung lagi dengan cepat", () => {
-  /** Putus sebelum permintaannya sempat dikirim, dan pulih jauh sebelum pengguna menyadarinya. */
-  async function blink(press: () => void, ms: number) {
-    act(() => {
-      press();
-      onlineManager.setOnline(false);
-    });
-    if (ms > 0) await quiet(ms);
-    setOnline(true);
-    await quiet(200);
-  }
-
   it.each([0, 250])("Maju, pulih dalam %i ms: tidak terkirim sampai ditekan lagi", async (ms) => {
     open();
     const button = await advance("Kopi Satu");
@@ -201,6 +201,68 @@ describe("terputus tepat sesudah ditekan, lalu tersambung lagi dengan cepat", ()
     await answer(ok({ version: 4 }));
     await screen.findByText("Kopi Satu dipindahkan ke Kualifikasi.");
     expect(writes()).toHaveLength(1);
+  });
+});
+
+describe("perpindahan sebelumnya masih belum pasti", () => {
+  /** Yang pertama terkirim tanpa jawaban; yang kedua ditekan selagi koneksinya bermasalah. */
+  it("Maju, berkedip: tetap belum pasti, juga sesudah papan ditinggalkan, sampai papan terbaru terbaca", async () => {
+    let current = START;
+    const { router } = open({ [BOARD]: () => ok(current), [STAGE_1]: lost });
+    await userEvent.click(await advance("Kopi Satu"));
+    await screen.findByText(/Sepertinya belum tersimpan/);
+    await waitFor(async () => expect((await advance("Kopi Satu")).disabled).toBe(false));
+    const button = await advance("Kopi Satu");
+    await blink(() => button.click(), 250);
+    expect(writes()).toHaveLength(1);
+    expect(screen.getByRole("alert").textContent).toMatch(/Sepertinya belum tersimpan/);
+    expect(screen.queryByText(/belum dipindahkan/)).toBeNull();
+    expect(screen.getByText(/Kopi Satu: Perpindahan terakhir tidak dikirim/)).toBeTruthy();
+    // Yang pertama ternyata tersimpan.
+    await act(() => router.navigate("/app"));
+    expect(await screen.findByText(/^Belum pasti tersimpan/)).toBeTruthy();
+    current = MOVED;
+    await act(() => router.navigate("/app/crm"));
+    expect(await screen.findByText(/sekarang di tahap Kualifikasi/)).toBeTruthy();
+    expect(writes()).toHaveLength(1);
+  });
+
+  it.each([
+    ["berkedip", true],
+    ["masih offline", false],
+  ])("Pindahkan, %s: tetap belum pasti sampai tahap terbaru terbaca", async (_, isBlink) => {
+    let version = 3;
+    const { client } = open({
+      ...DETAILS,
+      "GET /api/v1/clients/k1/stages": () =>
+        ok({ version, history: [], moves: [{ ...NEXT, kind: "advance", needsReason: false }] }),
+      [STAGE_1]: lost,
+    });
+    const form = await openDetail("Kopi Satu");
+    const press = async () => {
+      if (isBlink) return blink(() => submitOf(form).click(), 250);
+      setOnline(false);
+      await userEvent.click(submitOf(form));
+      setOnline(true);
+      await quiet();
+    };
+    await choose(form);
+    await userEvent.click(submitOf(form));
+    await screen.findByText(/^Belum pasti tersimpan/);
+    // Dua kali, supaya yang kedua tidak menghapus yang dipertahankan oleh yang pertama.
+    for (let time = 0; time < 2; time += 1) {
+      await press();
+      expect(screen.getByRole("alert").textContent).toMatch(
+        /^Belum pasti tersimpan.*Perpindahan terakhir tidak dikirim/,
+      );
+    }
+    expect(screen.queryByText(/belum dipindahkan/)).toBeNull();
+    expect(writes()).toHaveLength(1);
+    version = 4;
+    await act(() => client.invalidateQueries({ queryKey: ["clients", "stages"] }));
+    await quiet();
+    await press();
+    expect(screen.getByRole("alert").textContent).toMatch(/^Klien belum dipindahkan/);
   });
 });
 

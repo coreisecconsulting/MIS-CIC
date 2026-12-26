@@ -41,7 +41,8 @@ Satu daftar untuk seluruh milestone M1, sekaligus UAT minimum [Early Operational
 | B2 | Permintaan terkirim, tetapi jawabannya ditahan melewati batas waktu 30 detik | Disebut belum pasti; papan dibaca ulang; tidak ada pengiriman kedua; riwayat bertambah paling banyak satu | |
 | B3 | **Maju** menunggu, lalu buka rincian klien | Formulir **Pindahkan** terkunci dengan penjelasan | |
 | B4 | **Maju** menunggu, lalu halaman dimuat ulang | Di desktop, Chrome meminta konfirmasi | |
-| B5 | Dua tab memindahkan klien yang sama dari versi yang sama | Satu berhasil, satu ditolak; riwayat bertambah satu | |
+| B5 | Perpindahan pertama terkirim tanpa jawaban, lalu tombolnya ditekan lagi saat offline, di papan dan di rincian | Tetap disebut belum pasti sampai tahap terbaru terbaca; tidak disebut belum dipindahkan | |
+| B6 | Dua tab memindahkan klien yang sama dari versi yang sama | Satu berhasil, satu ditolak; riwayat bertambah satu | |
 
 ## TD-08 dan penutupan impor/ekspor massal
 

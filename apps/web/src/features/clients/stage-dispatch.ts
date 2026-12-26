@@ -8,6 +8,9 @@ const DISPATCH_LIMIT_MS = 1000;
 const NOT_SENT = "NOT_SENT";
 
 export const OFFLINE_REASON = "Tidak ada koneksi internet. Sambungkan lagi, lalu ulangi.";
+/** Untuk klien yang perpindahan sebelumnya belum pasti: "belum dipindahkan" bisa keliru. */
+export const LAST_NOT_SENT =
+  "Perpindahan terakhir tidak dikirim karena tidak ada koneksi. Periksa tahapnya sebelum mengulang.";
 
 /** Pasti belum sampai ke server, jadi tahapnya pasti belum berubah oleh tindakan ini. */
 export const isNotSent = (error: unknown): boolean =>

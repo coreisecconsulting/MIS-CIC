@@ -25,7 +25,7 @@ import { findCard } from "./board-problem";
 import { ClientDetailPanel } from "./components/ClientDetail";
 import { CrmCardContent } from "./components/CrmCardContent";
 import { CrmColumnFooter } from "./components/CrmColumnFooter";
-import { isNotSent, isOffline, OFFLINE_REASON, pressOnce } from "./stage-dispatch";
+import { isNotSent, isOffline, LAST_NOT_SENT, OFFLINE_REASON, pressOnce } from "./stage-dispatch";
 import { problemAfterLeaving } from "./write-problems";
 
 /** Perpindahan yang lebih lama dari ini dijelaskan. Yang biasa selesai sebelumnya, tanpa kedipan. */
@@ -102,7 +102,12 @@ function CrmScreen() {
   async function move(card: CrmCard) {
     if (!card.next || !advance.isCurrent()) return;
     // Sebelum dicatat, supaya peringatan lama yang belum pasti di kartu ini tidak ikut terhapus.
-    if (isOffline()) return toast(`${card.businessName} belum dipindahkan. ${OFFLINE_REASON}`);
+    if (isOffline())
+      return toast(
+        store.isUncertain(card.id)
+          ? `${card.businessName}: ${LAST_NOT_SENT}`
+          : `${card.businessName} belum dipindahkan. ${OFFLINE_REASON}`,
+      );
     const token = store.start(card);
     if (!token) return;
     try {
@@ -122,6 +127,7 @@ function CrmScreen() {
         if (told) toast(problemAfterLeaving(told.error));
         // Alasannya langsung tampil. Tombolnya baru aktif lagi sesudah papan terbaru dibaca.
         if (!isNotSent(error)) await refreshBoard();
+        else if (store.isUncertain(card.id)) toast(`${card.businessName}: ${LAST_NOT_SENT}`);
       }
     } finally {
       store.finish(token);
