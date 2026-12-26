@@ -19,6 +19,7 @@ export const landingPreview: LandingPreview = {
   ],
   register: { label: "Gabung member", href: "#kontak" },
   hero: {
+    primary: { label: "Ajukan konsultasi", href: "#kontak" },
     secondary: { label: "Lihat konsultan", href: "#konsultan" },
     stats: [
       { value: "6", label: "usaha didampingi" },
@@ -211,4 +212,8 @@ export const landingPreview: LandingPreview = {
       { term: "Konsultan", value: "Bergabung lewat undangan Tim Pusat" },
     ],
   },
+  footer: [
+    { label: "Masuk member", href: "/app/masuk" },
+    { label: "Masuk konsultan", href: "/app/masuk" },
+  ],
 };

@@ -1,21 +1,16 @@
 import { ButtonLink } from "@/components/atoms/Button";
-import { loginHref } from "../../content";
+import { landingContent } from "../../content";
 import type { ContactDetail, LandingLink } from "../../landing.types";
 import { ContactDetails } from "./ContactDetails";
 
-const defaults = {
-  lead: "Pendaftaran member dan pengajuan konsultasi lewat website sedang disiapkan. Konsultan bergabung lewat undangan Tim Pusat.",
-  action: { label: "Masuk ke dashboard", href: loginHref },
-};
-
 /**
  * Prototipe `#lp-kontak`: pita biru dua kolom (satu kolom di 820 px ke bawah); kiri ajakan dan
- * tombol, kanan daftar kontak. Tanpa data kontak yang disetujui, kiri berisi keterangan jujur
- * dan tombol masuk, dan kolom kanan kosong.
+ * tombol, kanan daftar kontak. Selama layanannya belum dibuka, hanya berisi keterangan jujur, tanpa
+ * tombol dan tanpa daftar kontak.
  */
 export function ContactSection({
-  lead = defaults.lead,
-  action = defaults.action,
+  lead = landingContent.contact,
+  action,
   details,
 }: {
   lead?: string | undefined;
@@ -34,14 +29,16 @@ export function ContactSection({
             Siap menata bisnis Anda?
           </h2>
           <p className="my-[1em] text-[18px] leading-normal text-on-brand/75">{lead}</p>
-          <ButtonLink
-            href={action.href}
-            size="lg"
-            variant="secondary"
-            className="focus-visible:outline-on-brand"
-          >
-            {action.label}
-          </ButtonLink>
+          {action && (
+            <ButtonLink
+              href={action.href}
+              size="lg"
+              variant="secondary"
+              className="focus-visible:outline-on-brand"
+            >
+              {action.label}
+            </ButtonLink>
+          )}
         </div>
         {details && <ContactDetails details={details} />}
       </div>

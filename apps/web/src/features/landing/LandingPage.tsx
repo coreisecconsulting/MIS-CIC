@@ -5,6 +5,7 @@ import { LandingFooter } from "./components/LandingFooter";
 import { LandingHeader } from "./components/LandingHeader";
 import { PreviewNotice } from "./components/PreviewNotice";
 import { ProfileSection } from "./components/ProfileSection";
+import { landingContent } from "./content";
 import type { LandingPreview } from "./landing.types";
 
 /** Hanya dimuat di mode pratinjau, supaya halaman biasa tetap ringan. */
@@ -31,8 +32,8 @@ export function LandingPage({ preview }: { preview?: LandingPreview | undefined 
       {preview && <PreviewNotice text={preview.notice} />}
       <LandingHeader sections={preview?.sections} register={preview?.register} />
       <main>
-        <HeroSection secondary={preview?.hero.secondary} stats={preview?.hero.stats} />
-        <ProfileSection />
+        <HeroSection {...preview?.hero} />
+        <ProfileSection note={preview ? undefined : landingContent.stepsNote} />
         {preview && (
           <Suspense fallback={null}>
             <ImpactSection {...preview.impact} />
@@ -45,7 +46,7 @@ export function LandingPage({ preview }: { preview?: LandingPreview | undefined 
           details={preview?.contact.details}
         />
       </main>
-      <LandingFooter />
+      <LandingFooter links={preview?.footer} />
     </div>
   );
 }

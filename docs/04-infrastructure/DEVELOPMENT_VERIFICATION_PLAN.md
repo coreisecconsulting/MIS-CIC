@@ -144,7 +144,7 @@ Pemasangan: run CI [51785727118](https://github.com/coreisecconsulting/MIS-CIC/a
 | 1.4, sebagian | Tidak ada akun contoh; login Google aktif | `/auth/options` menjawab `"google":true,"localUsers":[]`. Tampilan di laptop dan HP belum dinilai |
 | 1.5 | `http://` pindah ke `https://` (301); sertifikat sah | Permintaan langsung |
 | 1.6 | Alamat `workers.dev` tidak menampilkan aplikasi | 404 |
-| 1.7 | Alamat utama tidak menampilkan aplikasi development | Alamat itu tidak punya catatan DNS |
+| 1.7 | Alamat utama tidak menampilkan aplikasi development | Alamat itu tidak punya catatan DNS. Pada 26 Desember 2026 ia sempat dijawab Worker development bila diminta langsung ke jaringan Cloudflare; lihat A10 di [PRODUCTION_READINESS](PRODUCTION_READINESS.md) |
 | - | Kedua secret Google terisi, dan pengalihan ke Google memakai alamat development | `/auth/google/start` mengarah ke Google dengan alamat kembali `dev.coreisecconsulting.my.id` |
 
 **Menurut pemilik proyek** (tidak dilihat Claude):
@@ -157,7 +157,16 @@ Pemasangan: run CI [51785727118](https://github.com/coreisecconsulting/MIS-CIC/a
 **Belum teruji:**
 
 - 1.3, 1.8, dan 1.9 (isi database lewat Console), dan tampilan pada 1.4.
-- Seluruh Bagian 2 (hak akses dan akun yang ditolak).
-- Seluruh Bagian 3, **termasuk 3.9 (TD-14) dan 3.10 (TD-15)**. Perbaikannya sudah ditulis, tetapi belum terpasang di development.
-- Bagian 4 (impor, ekspor, Excel), Bagian 5 (CPU dan kuota), serta 6.2 dan 6.3.
-- Secret Google bertahan sesudah pemasangan kedua. Belum ada pemasangan kedua. Pastikan jenisnya **Secret**, bukan **Text**, sebelum itu.
+- Bagian 2, 3, 4, dan 5 di versi `fdd98fe`. Hasil di versi `047d2fa` ada di bawah.
+- 6.2 dan 6.3.
+
+**Pemasangan kedua**, 26 Desember 2026: run 51861599568 percobaan ke-2, commit `047d2fa`, 8 uji otomatis lulus, tanpa migration baru. Secret Google bertahan, dan login sesudahnya berhasil menurut pemilik proyek.
+
+**Menurut laporan UAT Codex di versi `047d2fa`**, 26 Desember 2026, dengan data fiktif. Tidak diulang oleh Claude. UAT dihentikan sementara oleh pemilik proyek:
+
+| Hasil | Yang diuji |
+|---|---|
+| Lulus | 2.1 sampai 2.5; 3.9 (TD-14) 5 dari 5; rincian yang ditutup saat papan dibaca ulang; perubahan izin; dua perpindahan bersamaan; impor 210 baris dan pengulangannya; ekspor dengan filter; mengubah, mengarsipkan, dan memulihkan konsultan |
+| **Gagal** | 3.10 (TD-15) 5 dari 5, hanya penjelasannya; tombol tetap terkunci dan tidak ada perpindahan ganda. Diuji ulang sesudah perbaikannya terpasang |
+| Sebagian | Isolasi dua akun di browser yang sama: penolakan di server lulus, pemeriksaan di layar belum. CPU impor: p95 7 ms dari 63 permintaan, di bawah 10 ms tetapi di atas sasaran 6 ms |
+| Belum diuji | 2.6, Excel Indonesia, kuota harian seluruh akun, dan rollback |

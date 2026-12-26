@@ -57,11 +57,7 @@ describe("landing page publik", () => {
       ["Profil", "#profil"],
       ["Kontak", "#kontak"],
       ["Masuk", "/app/masuk"],
-      ["Ajukan konsultasi", "#kontak"],
       ["Kenali layanan kami", "#profil"],
-      ["Masuk ke dashboard", "/app/masuk"],
-      ["Masuk member", "/app/masuk"],
-      ["Masuk konsultan", "/app/masuk"],
     ]);
     for (const [, href] of targets) {
       if (href?.startsWith("#")) expect(body.querySelector(href)).not.toBeNull();
@@ -75,7 +71,16 @@ describe("landing page publik", () => {
     page();
     expect(document.querySelector("form, input, textarea")).toBeNull();
     expect(screen.queryByRole("link", { name: /gabung member/i })).toBeNull();
-    expect(screen.getByText(/sedang disiapkan/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /konsultasi/i })).toBeNull();
+    expect(
+      screen.getByText(
+        "Layanan digital CORe ISEC sedang dipersiapkan. Pendaftaran member dan pengajuan konsultasi lewat website ini belum dibuka.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Pendaftaran member dan pengajuan konsultasi lewat website belum dibuka."),
+    ).toBeTruthy();
+    expect(screen.getByRole("contentinfo").textContent).toMatch(/^© \d{4} CORe ISEC Consulting$/);
     // Angka dampak, profil konsultan, dan kontak menunggu Phase 9 serta persetujuan pemilik proyek.
     expect(screen.queryByText(/WhatsApp|@|\+62/)).toBeNull();
     expect(screen.queryByRole("heading", { name: /Dampak|Konsultan di seluruh/ })).toBeNull();

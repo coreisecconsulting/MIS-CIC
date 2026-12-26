@@ -192,7 +192,7 @@ Bagian ini adalah pemetaan teknis, **bukan nasihat hukum**. Pasal 4, 20, 21, 22,
 
 Ditetapkan di `_headers` untuk file statis dan di middleware untuk API: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, dan `Permissions-Policy`. File `_headers` tidak berlaku untuk response dari Worker, jadi keduanya harus diatur.
 
-**Mesin pencari.** Development mengirim `X-Robots-Tag: noindex` di semua jawaban: file statis lewat aturan `_headers` yang terikat pada alamat development dan pratinjaunya, API lewat middleware saat `APP_ENV` bernilai `development`. Production tidak terpengaruh. `robots.txt` tidak memblokir apa pun, karena halaman yang diblokir tidak pernah dibaca tanda noindex-nya. **Ini bukan pembatas akses:** siapa pun yang tahu alamatnya tetap bisa membuka halaman publik, dan data tetap dilindungi login dan izin.
+**Mesin pencari.** Development, dan production **selama rilis terbatas**, mengirim `X-Robots-Tag: noindex` di semua jawaban: file statis lewat aturan `_headers` yang terikat pada alamatnya, API lewat middleware di semua lingkungan. Pengaturannya `indexed` di `scripts/deploy-config.mjs`; test menolak `_headers` yang berbeda. `robots.txt` tidak memblokir apa pun, karena halaman yang diblokir tidak pernah dibaca tanda noindex-nya. **Ini bukan pembatas akses:** siapa pun yang tahu alamatnya tetap bisa membuka halaman publik, dan data tetap dilindungi login dan izin.
 
 ## 13. Gerbang keamanan
 

@@ -18,20 +18,23 @@ const hidden = rules.filter(({ headers }) =>
   headers.some((header) => /^x-robots-tag/i.test(header)),
 );
 
+/** Ditutup sementara, selama rilis terbatas. Pengaturannya `indexed` di scripts/deploy-config.mjs. */
+const PRODUCTION = "coreisecconsulting.my.id";
 /** Alamat development. Alamat Worker tetap ditutup walau yang dipakai domain sendiri. */
 const DOMAIN = "dev.coreisecconsulting.my.id";
 const HOST = "core-isec-dashboard-dev.coreisec-consulting.workers.dev";
 
 describe("mesin pencari", () => {
-  it("seluruh alamat development dan pratinjaunya bertanda noindex", () => {
+  it("alamat production, development, dan pratinjaunya bertanda noindex", () => {
     expect(hidden).toEqual([
+      { pattern: `https://${PRODUCTION}/*`, headers: ["X-Robots-Tag: noindex"] },
       { pattern: `https://${DOMAIN}/*`, headers: ["X-Robots-Tag: noindex"] },
       { pattern: `https://${HOST}/*`, headers: ["X-Robots-Tag: noindex"] },
       { pattern: `https://:version-${HOST}/*`, headers: ["X-Robots-Tag: noindex"] },
     ]);
   });
 
-  it("aturan untuk semua alamat tidak menyentuh pengindeksan, jadi production tidak terpengaruh", () => {
+  it("pengindeksan hanya diatur per alamat, jadi production bisa dibuka lagi tersendiri", () => {
     const everywhere = rules.filter(({ pattern }) => pattern.startsWith("/"));
     expect(everywhere.length).toBeGreaterThan(0);
     expect(everywhere.flatMap(({ headers }) => headers).join()).not.toMatch(/robots/i);
