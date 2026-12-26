@@ -165,7 +165,7 @@ Sumber: [secret Workers](https://developers.cloudflare.com/workers/configuration
 | 8.1 | `pnpm smoke https://coreisecconsulting.my.id production`, lalu sekali lagi 10 menit kemudian | 8 lulus; smoke test juga memastikan semua alamat bertanda `noindex` | 🟨 |
 | 8.2 | `/api/v1/health` | `production`, versi sama dengan 7 karakter pertama commit, database `ok` | 🟨 |
 | 8.3 | Console: `SELECT (SELECT COUNT(*) FROM provinces) AS provinsi, (SELECT COUNT(*) FROM cities) AS kota` | 38 dan 514 | 🟦 |
-| 8.4 | Console: `SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'` | 19 | 🟦 |
+| 8.4 | Console: `SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'` | 23 sejak migration `0010`; 19 di `7d0b29c` | 🟦 |
 | 8.5 | Buka alamat `http://` | Pindah ke `https://` | 🟨 |
 | 8.6 | Halaman masuk | Hanya **Masuk dengan Google**, tanpa "Akun contoh" | 🟩 |
 | 8.7 | Masuk sebagai Super Admin | Menu Pengguna dan Riwayat Aktivitas ada | 🟩 |

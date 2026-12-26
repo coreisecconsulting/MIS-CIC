@@ -8,9 +8,10 @@ import {
 import type { Actor } from "../../../kernel/actor";
 import { NotFoundError } from "../../../kernel/app-error";
 import { assertReadsList } from "../domain/fields";
+import { markerOf, seesFollowUps } from "../domain/follow-ups";
 import { nextStage } from "../domain/stage-moves";
 import type { StageKey } from "../domain/stages";
-import { startOfWeek } from "../domain/week";
+import { dateInWib, startOfWeek } from "../domain/week";
 import type { BoardCard, BoardColumns, CrmBoardReader } from "./ports";
 
 type Dependencies = { board: CrmBoardReader; now: () => number };
@@ -24,12 +25,22 @@ function columnsOf(
   { columns, stages, kept }: BoardColumns,
   limitOf: (key: string) => number,
   actor: Actor,
+  today: string,
 ): CrmColumn[] {
   const labels = new Map(stages.map(({ key, label }) => [key, label]));
   const stageOf = (key: StageKey) => ({ key, label: labels.get(key) ?? key });
-  const cardOf = ({ createdAt: _, stage, ...card }: PlacedCard) => {
+  const withFollowUps = seesFollowUps(actor);
+  const cardOf = (placed: PlacedCard) => {
+    const { createdAt: _, stage, activeDueOn = null, hasFollowUp, ...card } = placed;
     const next = nextStage(stage, actor);
-    return { ...card, stage: stageOf(stage), next: next && stageOf(next) };
+    return {
+      ...card,
+      stage: stageOf(stage),
+      next: next && stageOf(next),
+      ...(withFollowUps && {
+        followUp: markerOf({ activeDueOn, hasAny: hasFollowUp === 1 }, today),
+      }),
+    };
   };
   return columns.map(({ key, label }) => {
     const inColumn = stages.filter(({ columnKey }) => columnKey === key);
@@ -63,17 +74,21 @@ export function createGetCrmBoard({ board, now }: Dependencies) {
     const limits = Object.fromEntries(
       Object.entries(more).map(([key, limit]) => [key, Math.max(size, limit)]),
     );
-    const data = await board.load(startOfWeek(now()), { size, more: limits, keep });
+    const today = dateInWib(now());
+    const withFollowUps = seesFollowUps(actor);
+    const view = { size, more: limits, keep, withFollowUps, today };
+    const data = await board.load(startOfWeek(now()), view);
     const limitOf = (key: string) => limits[key] ?? size;
-    return { figures: data.figures, columns: columnsOf(data, limitOf, actor) };
+    return { figures: data.figures, columns: columnsOf(data, limitOf, actor, today) };
   };
 }
 
 /** Satu kolom dari atas dengan batas baru, tanpa membaca kolom lain dan angka utama. */
-export function createGetCrmColumn({ board }: Pick<Dependencies, "board">) {
+export function createGetCrmColumn({ board, now }: Dependencies) {
   return async (actor: Actor, key: string, { limit, keep }: CrmColumnQuery): Promise<CrmColumn> => {
     assertReadsList(actor);
-    const [column] = columnsOf(await board.loadColumn(key, { limit, keep }), () => limit, actor);
+    const data = await board.loadColumn(key, { limit, keep, withFollowUps: seesFollowUps(actor) });
+    const [column] = columnsOf(data, () => limit, actor, dateInWib(now()));
     if (!column) throw new NotFoundError("Kolom ini tidak ditemukan.");
     return column;
   };

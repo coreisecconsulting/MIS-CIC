@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { followUpMarkerSchema } from "./client-followups";
 import { clientStageKeySchema } from "./client-stages";
 
 /** Kartu biasa paling banyak per kolom. Jumlah sebenarnya ada di `total`. */
@@ -19,6 +20,8 @@ export const crmCardSchema = z.strictObject({
   version: z.number(),
   /** Tujuan tombol Maju bagi pengguna ini, atau null bila tidak ada yang boleh. */
   next: z.object({ key: clientStageKeySchema, label: z.string() }).nullable(),
+  /** Tidak ada bagi yang tidak boleh melihat catatan klien. */
+  followUp: followUpMarkerSchema.optional(),
 });
 export type CrmCard = z.infer<typeof crmCardSchema>;
 
@@ -46,6 +49,8 @@ export const crmBoardSchema = z.strictObject({
     newThisWeek: z.number(),
     /** Konversi Lead ke Akad (PHASE_4_PLAN 2E): `reached` dari `total` klien yang tidak terarsip. */
     agreement: z.object({ reached: z.number(), total: z.number() }),
+    /** Klien di papan. Tidak ada bagi yang tidak boleh melihat catatan klien. */
+    followUps: z.strictObject({ never: z.number(), overdue: z.number() }).optional(),
   }),
 });
 export type CrmBoard = z.infer<typeof crmBoardSchema>;

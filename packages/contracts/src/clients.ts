@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { followUpMarkerSchema } from "./client-followups";
 import { listQuerySchema, pageSchema } from "./list";
 import { optionSetSchema } from "./master-data";
 import { phoneE164Schema } from "./phone";
@@ -225,6 +226,11 @@ export const clientSummarySchema = z.strictObject({
   sector: z.string().nullable(),
   city: z.string().nullable(),
   pic: z.string().nullable(),
+  /**
+   * Tidak ada bagi yang tidak boleh melihat catatan klien; null bila kliennya selesai, tidak lanjut,
+   * atau terarsip.
+   */
+  followUp: followUpMarkerSchema.nullable().optional(),
   stage: z.object({ key: z.string(), label: z.string() }),
   status: clientStatusSchema,
   qualification: qualificationSchema,

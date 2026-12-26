@@ -1,18 +1,23 @@
 import {
   type ClientDetail,
   type ClientFilterOptions,
+  type ClientFollowUps,
   type ClientFormOptions,
   type ClientPage,
   type ClientSearch,
   type ClientStages,
   type ClientVersion,
+  type CompleteFollowUp,
   type CreateClientRequest,
   type CreateClientResult,
   clientSearchSchema,
   clientVersionSchema,
+  completeFollowUpSchema,
   createClientRequestSchema,
   type MoveClientStage,
   moveClientStageSchema,
+  type ScheduleFollowUp,
+  scheduleFollowUpSchema,
   type UpdateClient,
   type UpdateClientResult,
   updateClientSchema,
@@ -24,11 +29,20 @@ import type { HttpEnv } from "../../../platform/http/http-env";
 import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
 
+type Saved = { id: string };
 export type ClientServices = {
   createClient: (actor: Actor, input: CreateClientRequest) => Promise<CreateClientResult>;
   updateClient: (actor: Actor, id: string, input: UpdateClient) => Promise<UpdateClientResult>;
   getStages: (actor: Actor, id: string) => Promise<ClientStages>;
   moveStage: (actor: Actor, id: string, input: MoveClientStage) => Promise<ClientVersion>;
+  getFollowUps: (actor: Actor, id: string) => Promise<ClientFollowUps>;
+  scheduleFollowUp: (actor: Actor, id: string, input: ScheduleFollowUp) => Promise<Saved>;
+  completeFollowUp: (
+    actor: Actor,
+    id: string,
+    followUpId: string,
+    input: CompleteFollowUp,
+  ) => Promise<Saved>;
   archiveClient: (actor: Actor, id: string, version: number) => Promise<ClientVersion>;
   restoreClient: (actor: Actor, id: string, version: number) => Promise<ClientVersion>;
   getClient: (actor: Actor, id: string) => Promise<ClientDetail>;
@@ -42,6 +56,8 @@ export function createClientRoutes(services: (env: Env) => ClientServices): Hono
   const canRead = requires("clients.read");
   const canManage = requires("clients.manage");
   const canArchive = requires("clients.archive");
+  const canReadNotes = requires("clients.notes.read");
+  const canWriteNotes = requires("clients.notes.manage");
   const versioned = validate("json", clientVersionSchema);
 
   return (
@@ -82,6 +98,34 @@ export function createClientRoutes(services: (env: Env) => ClientServices): Hono
           const { moveStage } = services(c.env);
           const data = await moveStage(c.get("actor"), c.req.param("id"), c.req.valid("json"));
           return c.json({ data });
+        },
+      )
+      // Isi follow up adalah catatan klien. Izin CRM-nya diperiksa use case.
+      .get("/:id/followups", canReadNotes, async (c) =>
+        c.json({ data: await services(c.env).getFollowUps(c.get("actor"), c.req.param("id")) }),
+      )
+      .post(
+        "/:id/followups",
+        canWriteNotes,
+        sameActor,
+        validate("json", scheduleFollowUpSchema),
+        async (c) => {
+          const { scheduleFollowUp } = services(c.env);
+          const input = c.req.valid("json");
+          const data = await scheduleFollowUp(c.get("actor"), c.req.param("id"), input);
+          return c.json({ data }, 201);
+        },
+      )
+      .post(
+        "/:id/followups/:followUpId/complete",
+        canWriteNotes,
+        sameActor,
+        validate("json", completeFollowUpSchema),
+        async (c) => {
+          const { id, followUpId } = c.req.param();
+          const { completeFollowUp } = services(c.env);
+          const input = c.req.valid("json");
+          return c.json({ data: await completeFollowUp(c.get("actor"), id, followUpId, input) });
         },
       )
       .post("/:id/archive", canArchive, sameActor, versioned, async (c) => {

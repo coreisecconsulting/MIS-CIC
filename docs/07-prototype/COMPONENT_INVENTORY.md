@@ -77,7 +77,7 @@ Setiap komponen di bawah, kecuali yang tertulis lain, punya **test wajib**: tamp
 | `SettingsList`, `LabelForm` | crm-settings | 4, dibuat di P4-07 | `Panel`, `OrderButtons`, `Dialog` |
 | `CrmCardContent` | clients | 4, dibuat di P4-08 | `KanbanBoard`, `StatCard`, `Panel` |
 | `CrmColumnFooter` | clients | 4, dibuat di P4-08A | `KanbanBoard`, `Button` |
-| `FollowUpForm` | clients | 4 | `Dialog`, `KanbanBoard` |
+| `FollowUpsSection`, `FollowUpForm`, `FollowUpBadge` | clients | 4, dibuat di P4-09 | `SelectField`, `TextAreaField`, `StatusBadge`; dipakai rincian klien, kartu papan, dan daftar |
 | `DelegationPanel` | client-access | 6 | `CheckboxGroup`, `ConfirmDialog` |
 | `ProjectCard`, `ProjectRoom`, `TaskBoard`, `MemberList` | projects | 6 | `Tabs`, `KanbanBoard`, `PeoplePicker` |
 | `TodoList` | to-do | 6 | `Panel` |

@@ -320,9 +320,13 @@ CREATE TABLE client_followups (
   done_at INTEGER, -- Waktu dilakukan; NULL berarti masih terbuka
   summary TEXT, -- Ringkasan hasil
   next_action TEXT, -- Tindak lanjut berikutnya
+  no_next_reason TEXT, -- Alasan tanpa jadwal berikutnya
+  stopped_at INTEGER, -- Dihentikan karena kliennya berhenti
   created_by TEXT REFERENCES users(id), -- Pembuat
   created_at INTEGER NOT NULL -- Waktu dibuat
 );
+CREATE UNIQUE INDEX ux_followups_active ON client_followups(client_id) WHERE done_at IS NULL AND stopped_at IS NULL;
+CREATE INDEX ix_followups_due ON client_followups(due_on) WHERE done_at IS NULL AND stopped_at IS NULL;
 CREATE INDEX ix_followups_client ON client_followups(client_id, due_on);
 CREATE INDEX ix_followups_open ON client_followups(pic_user_id, due_on) WHERE done_at IS NULL;
 

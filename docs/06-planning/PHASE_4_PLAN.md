@@ -279,8 +279,9 @@ semua klien tidak terarsip
 | `0007_clients.sql` | crm_stages dan isinya, intake_sources, clients, client_stage_history, client_followups, izin klien | P4-03 |
 | `0008_client_notes_permissions.sql` | izin `clients.notes.read` dan `clients.notes.manage` | sesudah P4-03 |
 | `0009_client_integrity.sql` | trigger tambahan untuk klien, riwayat, dan daftar tahap | sesudah P4-03 |
-| `0010_members.sql` | members, consent_records, peran dan izin member | P4-11, P4-12 |
-| `0011_consultation_requests.sql` | programs, consultation_requests, `clients.member_id` | P4-14 |
+| `0010_client_followup_rules.sql` | alasan tanpa jadwal, waktu dihentikan, satu follow up aktif per klien, dan empat trigger | P4-09 |
+| `0011_members.sql` | members, consent_records, peran dan izin member | P4-11, P4-12 |
+| `0012_consultation_requests.sql` | programs, consultation_requests, `clients.member_id` | P4-14 |
 
 Berbeda dari rancangan tabel: ditambah `clients.created_by`, dan tanpa `owner_email`. `drive_folder_id`, `custom_fields_json`, `logo_file_id`, dan shift pilihan ditunda sampai fasenya. Kelompok pilihan baru hanya menambah nilai `set_key`.
 
@@ -447,21 +448,30 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 - **Backend:** `GET` dan `POST /clients/{id}/followups`; menyelesaikan satu follow up sekaligus membuat yang berikutnya dalam satu batch.
 - **Frontend:** `FollowUpForm` di rincian; penanda "Belum di-follow up", "Terlambat", dan "Berikutnya" di papan dan daftar; dua angka utama yang tersisa dari P4-08, yaitu "Belum di-follow up" dan "Follow up terlambat".
 - **Tidak termasuk:** pengingat di Beranda (P4-15), To-do (Phase 6), email, follow up rutin otomatis (Phase 11), serta mengubah atau menghapus follow up yang sudah ada.
-- **Keputusan yang ditunggu:** Q-43, Q-44, dan Q-45 di [OPEN_QUESTIONS](../00-discovery/OPEN_QUESTIONS.md). Butir bertanda † mengikuti usulannya.
+- **Status:** dikerjakan di `feature/p4-09-client-follow-up`; statusnya di [Sprint EOR-01](SPRINT_EOR_01.md). Keputusan bisnisnya Q-43 sampai Q-45 di [OPEN_QUESTIONS](../00-discovery/OPEN_QUESTIONS.md).
 - **Acceptance criteria:**
   1. Follow up baru memuat tanggal jatuh tempo dan PIC. PIC bawaannya PIC klien, atau pembuatnya bila klien belum punya; harus akun Tim Pusat yang aktif, dan diperiksa lagi di dalam batch.
   2. Menyelesaikan mewajibkan kanal, menerima ringkasan dan tindak lanjut, dan menyimpan jadwal berikutnya dalam **satu** batch. Gagal sebagian tidak meninggalkan apa pun.
-  3. Dua penyelesaian bersamaan: satu berhasil, satu 409, dan hanya satu jadwal berikutnya. Satu klien paling banyak punya satu follow up terbuka.†
-  4. Selama klien ada di papan, menyelesaikan mewajibkan jadwal berikutnya.†
+  3. Satu klien paling banyak punya satu follow up aktif. Dua penyelesaian bersamaan: satu berhasil, satu 409, dan hanya satu jadwal berikutnya.
+  4. Tanpa jadwal berikutnya, alasannya wajib. Klien yang pernah di-follow up tetapi tidak punya yang aktif ditandai "Tanpa jadwal", dan tidak dihitung sebagai "Belum di-follow up".
   5. "Terlambat" berarti jatuh tempo sebelum hari ini menurut tanggal WIB; diuji sesaat sebelum dan sesudah pukul 00.00 WIB. "Belum di-follow up" berarti klien di papan yang belum punya follow up sama sekali.
-  6. Klien terarsip, Selesai, atau Tidak lanjut tidak ditandai, tidak dihitung, dan tidak bisa diberi follow up baru. Riwayatnya tetap ada.†
+  6. Saat klien Selesai, Tidak lanjut, atau diarsipkan, follow up aktifnya dihentikan. Selama itu klien tidak ditandai, tidak dihitung, dan tidak bisa diberi follow up baru. Dibuka atau dipulihkan tidak menghidupkan jadwal lama; layar hanya mengusulkannya.
   7. Membuat dan menyelesaikan membutuhkan `clients.crm.manage` dan `clients.notes.manage`; membaca membutuhkan `clients.notes.read`. Manajemen hanya melihat. Tanpa izin baca, isi, penanda, dan angkanya **tidak ada** di jawaban papan, daftar, atau rincian. Konsultan dan cakupan selain `all` ditolak 403.
   8. Penanda berlaku juga untuk kartu yang dipertahankan dan **Muat lagi**, dibaca dalam batch yang sudah ada, tanpa query per kartu. Baris D1 sebelum dan sesudahnya diukur di lokal.
   9. Audit mencatat dibuat dan diselesaikan, tanpa isinya. Formulirnya mengingatkan untuk tidak menulis omzet, modal, kinerja, atau hasil assessment.
   10. Penulisan lewat `useGuardedWrite`: hasil tanpa jawaban disebut belum pasti, dan tidak dikirim ulang otomatis. TD-14, TD-15, dan TD-18 tidak berubah.
-  11. Tanpa migration, dependency, atau polling. Bentuk endpoint ditulis di [API_STANDARDS](../05-development/API_STANDARDS.md). Rapi di 375 px dan desktop.
+  11. Migration `0010` hanya menambah, disetujui 26 Desember 2026. Tanpa dependency atau polling. Bentuk endpoint di [API_STANDARDS](../05-development/API_STANDARDS.md) bagian 14. Rapi di 375 px dan desktop.
 - **Risiko:** tinggi (integritas data dan data pribadi). **Test:** unit untuk tanggal WIB, penanda, dan izin; integration untuk setiap endpoint, batch, penyelesaian bersamaan, dan kolom per peran. UAT: F1 sampai F6 di [Batch UAT M1](BATCH_UAT_M1.md#p4-09-follow-up).
-- **Tergantung:** P4-08A dan TD-18, keduanya sudah Integrated. **HOLD** sampai pemilik proyek mencabutnya. **Branch:** `feature/client-followups`.
+- **Pemakaian D1**, diukur di D1 lokal dengan 3.000 klien sintetis di satu tahap dan 11.500 follow up, semuanya satu batch. Kolom kanan untuk yang boleh melihat follow up:
+
+  | Pembacaan | Tanpa follow up (QA) | Dengan follow up |
+  |---|---|---|
+  | Papan | 3.201 | 9.009 |
+  | Muat lagi, satu kolom | 3.063 | 3.076 |
+  | Daftar klien | 3.165 | 3.197 |
+
+  Selisih di papan hampir seluruhnya dari menghitung "Belum di-follow up", sekitar dua baris per klien di papan.
+- **Tergantung:** P4-08A dan TD-18, keduanya sudah Integrated. **Branch:** `feature/p4-09-client-follow-up`.
 
 ### P4-10 Impor dan ekspor klien · L · **ditunda, tidak menahan tugas lain**
 
@@ -474,7 +484,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-11 Pintu masuk member · L · **risiko tertinggi**
 
 - **Tujuan:** member dan Tim Pusat masuk lewat pintu berbeda dan tidak pernah tertukar.
-- **Database:** peran member di `0010`.
+- **Database:** peran member di `0011`.
 - **Backend:** pintu dipilih saat mulai login dan diikat ke tantangan OAuth; masa sesi member sendiri (Q-11); akun member ditolak di semua route internal, dan sebaliknya.
 - **Frontend:** dua tab di halaman masuk; kerangka `/portal`. Akun contoh member untuk uji lokal.
 - **Selesai bila:** akun yang salah pintu ditolak dengan arahan ke pintu yang benar; mengganti pintu di tengah login ditolak; satu test memeriksa seluruh route internal terhadap sesi member.
@@ -499,7 +509,7 @@ Berlaku untuk semua tugas: test berhasil, input salah, tanpa login, peran salah,
 ### P4-14 Pengajuan konsultasi · L
 
 - **Tujuan:** pengajuan member langsung menjadi klien di CRM.
-- **Database:** migration `0011`.
+- **Database:** migration `0012`.
 - **Backend:** `GET` dan `POST /portal/requests`. Pengajuan pertama membuat satu klien di tahap awal dari data member; berikutnya memakai klien yang sama.
 - **Frontend:** beranda dan pengajuan di portal dengan langkah saat ini, serta tanda pengajuan di rincian klien.
 - **Keamanan:** pemilik diambil dari sesi; data member lain dijawab 404; portal tidak menampilkan catatan, kelayakan, atau follow up.

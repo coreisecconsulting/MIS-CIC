@@ -1,5 +1,5 @@
 import { CRM_COLUMN_SIZES, type CrmBoard, type CrmCard } from "@cic/contracts";
-import { ChartNoAxesColumn, UserPlus } from "lucide-react";
+import { CalendarClock, ChartNoAxesColumn, PhoneOff, UserPlus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
@@ -201,6 +201,22 @@ function CrmScreen() {
               icon={ChartNoAxesColumn}
               loading={board.isPending}
             />
+            {figures?.followUps && (
+              <>
+                <StatCard
+                  label="Belum di-follow up"
+                  value={figures.followUps.never}
+                  icon={PhoneOff}
+                  tone={figures.followUps.never > 0 ? "attention" : "neutral"}
+                />
+                <StatCard
+                  label="Follow up terlambat"
+                  value={figures.followUps.overdue}
+                  icon={CalendarClock}
+                  tone={figures.followUps.overdue > 0 ? "attention" : "neutral"}
+                />
+              </>
+            )}
           </div>
           <div className="mb-3 flex justify-end">
             <FilterSelect
