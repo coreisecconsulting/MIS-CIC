@@ -57,13 +57,14 @@ Dijalankan sesudah [STAGING_RUNBOOK](STAGING_RUNBOOK.md). Yang diperiksa hanya h
 
 **Papan CRM** (perbaikan [TD-14 dan TD-15](../06-planning/TECHNICAL_DEBT.md)). Pakai klien fiktif baru di setiap langkah, dengan peran Operasional. Untuk memperlambat jaringan: Chrome, tekan F12, tab **Network**, lalu pilih profil lambat di daftar **No throttling**. Riwayat tahap ada di rincian klien.
 
-**Langkah 3.9 dan 3.10 hanya sah pada deployment yang memuat perbaikannya.** Cocokkan versi di `/api/v1/health` dengan commit penggabungan `fix/crm-detail-refresh` atau yang lebih baru. Versi `fdd98fe` belum memuatnya, jadi hasil di versi itu tidak menutup TD-14 atau TD-15.
+**Langkah 3.9 dan 3.10 hanya sah pada deployment yang memuat perbaikannya.** Cocokkan versi di `/api/v1/health` dengan commit penggabungan `fix/crm-detail-refresh` atau yang lebih baru. Versi `fdd98fe` belum memuatnya, jadi hasil di versi itu tidak menutup TD-14 atau TD-15. Untuk **3.10**, versinya harus memuat penggabungan `fix/crm-pending-note`; versi `047d2fa` gagal di langkah itu.
 
 | # | Langkah | Lulus bila |
 |---|---|---|
 | 3.8 | Tekan **Maju** di satu kartu dengan jaringan biasa | Kartu pindah satu tahap; riwayatnya bertambah tepat satu |
 | 3.9 | **TD-14.** Jaringan lambat: tekan **Maju**, langsung buka Beranda, dan saat itu juga pilih **Offline**. Sambungkan lagi, lalu buka CRM. Ulangi 5 kali | Setiap kali hasilnya belum pasti: tepat satu pemberitahuan "Belum pasti tersimpan", dan peringatannya ada di kartu saat CRM dibuka. Tahap di papan sama dengan riwayatnya, dan riwayat bertambah paling banyak satu per percobaan |
-| 3.10 | **TD-15.** Jaringan lambat: tekan **Maju**, buka Beranda, lalu kembali ke CRM sebelum ada pemberitahuan. Coba tekan Maju di kartu itu dan di kartu lain, lalu buka dan tutup rincian satu klien. Ulangi 5 kali | Selama menunggu: ada penjelasan di atas papan, dan semua tombol Maju nonaktif. Sesudah jawabannya datang: tombol aktif lagi, tahapnya sama dengan riwayat, dan riwayat bertambah tepat satu |
+| 3.10 | **TD-15.** Jaringan lambat: tekan **Maju**, buka Beranda, lalu kembali ke CRM sebelum ada pemberitahuan. Coba tekan Maju di kartu itu dan di kartu lain, lalu buka dan tutup rincian satu klien. Ulangi 5 kali **untuk setiap cara**: (a) tunggu "Selamat datang" tampil, baru kembali; (b) kembali secepatnya, sebelum Beranda tampil | Selama menunggu, paling lambat sekitar 1 detik sesudah menekan Maju: ada penjelasan di atas papan, dan semua tombol Maju nonaktif. Sesudah jawabannya datang: tombol aktif lagi, tahapnya sama dengan riwayat, dan riwayat bertambah tepat satu |
+| 3.11 | **Rincian ditutup saat papan dibaca ulang.** Butuh alat yang bisa menahan jawaban: tekan **Maju**, buka rincian satu klien, buat jawaban **Maju** gagal, tahan pembacaan papan berikutnya, lalu tutup rinciannya | Tombol Maju tetap nonaktif sampai papan terbaru tampil. Langkah 3.10 tidak membuktikan ini |
 
 Penguji diberi tahu: sesudah menekan Maju dan meninggalkan papan, periksa riwayat klien sebelum menekan Maju lagi.
 
