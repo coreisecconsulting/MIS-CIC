@@ -11,7 +11,7 @@
 | API | Vitest dan plugin Cloudflare | Route sampai D1, sesi, CSRF, bentuk error | Setiap PR |
 | Migration | Vitest | Semua migration dari nol, dan dari versi sebelumnya dengan data contoh | PR yang mengubah `database/` |
 | Komponen | Testing Library | Form, tabel, empat keadaan halaman | Setiap PR |
-| End-to-end | Playwright | Alur inti di 375 px dan desktop | PR ke `main`, dan harian di development |
+| End-to-end | Batch UAT; Playwright di CI **belum ada** (2B.5B ditunda) | Alur inti di 375 px dan desktop | Per milestone |
 | Performa | k6, `rows_read`, CPU | Endpoint utama | Phase R dan sebelum rilis besar |
 | Keamanan | Test otorisasi, `pnpm audit`, pemeriksaan OWASP manual | - | Setiap PR dan Phase R |
 | Smoke | Skrip kecil | Health, login, query baca | Setelah deploy |
@@ -50,13 +50,24 @@ D1 lokal memproses query secara berurutan, sehingga test bersamaan membuktikan c
 - Google dan Zoom memakai adapter palsu yang bisa diperintah gagal. `fetch` keluar diblokir di semua test.
 - Waktu dan ID disuntikkan, sehingga test tidak bergantung pada jam.
 
-## 4. CI
+## 4. Pemeriksaan lokal dan CI
 
-| Tahap | Isi | Target waktu |
+CI adalah penjaga utama dan menjalankan semuanya di setiap Pull Request, tanpa melewati bagian yang dianggap tidak terpengaruh.
+
+| Job | Isi | Waktu, 26 Desember 2026 |
 |---|---|---|
-| Cepat, paralel | Biome, type check, dependency-cruiser, unit test | 2 menit |
-| Integrasi, paralel | Repository, API, komponen, build | 4 menit |
-| Hanya bila relevan | Migration | 1 menit |
-| PR ke `main` | Playwright | 6 menit |
+| Aturan branch dan migration | Tujuan, nama branch, migration lama | beberapa detik |
+| Lint, tipe, batas modul | Biome, tipe, dependency-cruiser, test skrip, `pnpm audit` | sekitar 30 detik |
+| Build dan test | Build, lalu seluruh test API dan web | sekitar 1,5 menit |
 
-Target di atas adalah sasaran, belum diukur. Bagian yang tidak terpengaruh perubahan dilewati dengan filter path. Test yang kadang gagal harus diperbaiki, bukan dilewati.
+Di komputer sendiri cukup test yang terkait. Tingkat pemeriksaannya mengikuti [GIT_WORKFLOW bagian 7](GIT_WORKFLOW.md#7-pemeriksaan-menurut-risiko).
+
+| Yang berubah | Test yang dijalankan |
+|---|---|
+| Domain atau use case | `pnpm --filter @cic/api exec vitest run --project unit <nama>` |
+| Repository, route, atau migration | `pnpm --filter @cic/api exec vitest run --project integration <nama>` |
+| Route atau izin | Ditambah `access` |
+| Halaman atau komponen | `pnpm --filter @cic/web exec vitest run <folder fitur>` |
+| Kontrak bersama | Test pemakainya di API dan web |
+
+Test yang kadang gagal harus diperbaiki, bukan dilewati.

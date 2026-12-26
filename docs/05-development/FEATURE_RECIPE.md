@@ -104,7 +104,7 @@ features/users/
 2. Buat folder family, misalnya `components/molecules/StatCard/`, berisi `StatCard.tsx`, `StatCard.test.tsx`, dan `index.ts` dengan named export.
 3. Bangun dari komponen dasar yang ada (`Button`, `Input`, `Select`), jangan membuat ulang. Gaya isian bersama ada di `styles/control.ts`.
 4. Bagian yang hanya dipakai di dalam family tidak diekspor dari `index.ts`.
-5. Jalankan `pnpm check`. Impor yang melanggar arah level atau melewati `index.ts` ditolak `pnpm boundaries`.
+5. Jalankan `pnpm boundaries`. Impor yang melanggar arah level atau melewati `index.ts` ditolak.
 
 ## 5. Test minimal
 
@@ -115,7 +115,8 @@ features/users/
 
 ## 6. Selesai bila
 
-- [ ] `pnpm check` lulus.
+- [ ] Pemeriksaan menurut [kelas risikonya](GIT_WORKFLOW.md#7-pemeriksaan-menurut-risiko) lulus, dan CI hijau.
+- [ ] Skenarionya masuk daftar Batch UAT milestone-nya.
 - [ ] Sudah dicoba di `pnpm dev` dengan akun yang berhak dan yang tidak berhak.
 - [ ] Rapi di lebar 375 px.
 - [ ] Dokumen yang terpengaruh diperbarui: endpoint di [API_STANDARDS](API_STANDARDS.md) dan catatan di [PROGRESS](../06-planning/PROGRESS.md).

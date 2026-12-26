@@ -21,7 +21,7 @@ Buka <http://localhost:5173/app>, lalu pilih salah satu akun contoh. API berjala
 
 | Perintah | Fungsi |
 |---|---|
-| `pnpm check` | Semua pemeriksaan: lint, tipe, batas modul, build, test |
+| `pnpm check` | Semua pemeriksaan, sama seperti CI. [Kapan dibutuhkan](docs/05-development/GIT_WORKFLOW.md#7-pemeriksaan-menurut-risiko) |
 | `pnpm format` | Merapikan kode |
 | `pnpm test:unit` | Test cepat tanpa runtime Cloudflare |
 | `pnpm db:migrate:local` | Menerapkan migration ke database lokal |

@@ -12,5 +12,5 @@ description: Mengambil perubahan terbaru dari development ke branch fitur yang s
    - Bila konfliknya di login, hak akses, atau migration, batalkan dengan `git merge --abort` dan minta pengguna menghubungi pemilik proyek.
    - Untuk `pnpm-lock.yaml`, jalankan `pnpm install`. Jangan menyuntingnya.
    - Dua migration dengan nomor yang sama: ganti nomor milik branch ini dengan nomor berikutnya.
-5. Jalankan `pnpm install` dan `pnpm check`.
+5. Jalankan `pnpm install`, `pnpm typecheck`, dan test yang terkait dengan branch ini serta bagian yang konflik. Seluruh test dijalankan CI.
 6. Sampaikan apa yang berubah dan apakah semua pemeriksaan lulus.

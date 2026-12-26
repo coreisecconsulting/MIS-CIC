@@ -1,6 +1,6 @@
 # Kesiapan Production
 
-**Diperbarui:** 26 Desember 2026 · **Keputusan: NO-GO untuk semua jenis rilis production**
+**Diperbarui:** 26 Desember 2026, sesudah rilis terbatas · **Keputusan: tingkat B GO, hanya untuk `7d0b29c` sampai 25 Januari 2027; tingkat C NO-GO**
 
 Menjawab satu pertanyaan: apa yang boleh dilakukan sekarang. Cara memasangnya ada di [PRODUCTION_RUNBOOK](PRODUCTION_RUNBOOK.md).
 
@@ -8,13 +8,17 @@ Menjawab satu pertanyaan: apa yang boleh dilakukan sekarang. Cara memasangnya ad
 
 | Tingkat | Artinya | Keadaan |
 |---|---|---|
-| **A. Infrastruktur siap** | Kode, workflow, dan akun siap dipakai merilis. Belum ada yang dipasang | **Belum lengkap**: sisi repository siap, sisi akun sebagian baru menurut pemilik |
-| **B. Rilis terbatas tanpa data nyata** | Aplikasi tampil di alamat production, hanya untuk Super Admin. Tidak ada data konsultan, klien, atau member sungguhan | **NO-GO** |
+| **A. Infrastruktur siap** | Kode, workflow, dan akun siap dipakai merilis. Belum ada yang dipasang | **Terpenuhi** untuk rilis `7d0b29c`; TD-16 diterima sementara |
+| **B. Rilis terbatas tanpa data nyata** | Aplikasi tampil di alamat production, hanya untuk Super Admin. Tidak ada data konsultan, klien, atau member sungguhan | **GO**, terverifikasi 26 Desember 2026 |
 | **C. Operasional dengan data nyata** | Dipakai bekerja sehari-hari | **NO-GO** |
 
 Setiap tingkat mensyaratkan tingkat sebelumnya. Lulus tingkat A tidak mengizinkan rilis apa pun.
 
-**Kebijakan yang berlaku:** rilis production pertama menunggu [Phase R](../06-planning/IMPLEMENTATION_ROADMAP.md), dan Phase R mensyaratkan Phase 1 sampai 9 selesai. Proyek masih di Phase 4. Tingkat B hanya mungkin bila pemilik proyek menulis pengecualian yang menyebut commit, batasnya, dan tanggal berlakunya. **Pengecualian itu belum ada, dan dokumen ini bukan pengecualian.** Pengecualian untuk B tidak pernah berlaku untuk C.
+**Kebijakan yang berlaku:** rilis production pertama menunggu [Phase R](../06-planning/IMPLEMENTATION_ROADMAP.md), dan Phase R mensyaratkan Phase 1 sampai 9 selesai. Proyek masih di Phase 4. Tingkat B berjalan dengan [pengecualian tertulis](LIMITED_PRODUCTION_EXCEPTION.md) yang menyebut commit, batasnya, dan tanggal berlakunya. Pengecualian untuk B tidak pernah berlaku untuk C.
+
+**Early Operational Release** adalah tingkat C dengan lingkup lebih kecil. Hanya syarat "Phase 1 sampai 9 selesai" (C1) yang diubah; syarat dan keadaannya di [EARLY_OPERATIONAL_RELEASE bagian 3](../06-planning/EARLY_OPERATIONAL_RELEASE.md#3-acceptance-criteria).
+
+**Tabel tingkat A dan B di bawah adalah keadaan sebelum rilis**, disimpan sebagai catatan. Hasil akhirnya di [PRODUCTION_RUNBOOK bagian 11](PRODUCTION_RUNBOOK.md#11-catatan-rilis).
 
 **Tanda:** ✅ terbukti (diperiksa langsung) · 👤 menurut pemilik, belum dilihat Claude · ⬜ belum
 
@@ -66,9 +70,6 @@ Semua syarat [Phase R](../06-planning/IMPLEMENTATION_ROADMAP.md) dan [MVP_SCOPE]
 | C9 | Alamat email pengirim (Q-25) | ⬜ |
 | C10 | Panduan pengguna dan pelatihan singkat | ⬜ |
 
-## 5. Urutan yang disarankan
+## 5. Berikutnya
 
-1. 🟨 Tinjauan independen oleh Codex untuk PR A, B, dan C ([catatan peninjau](../03-security/REVIEW_HANDOVER_SOFT_LAUNCH.md)).
-2. 🟩 Gabungkan yang masih terbuka, lalu setujui satu pemasangan development.
-3. 🟩 Selesaikan rencana pemeriksaan di versi itu, termasuk TD-15 (B3, B4).
-4. 🟩 Setujui teks halaman depan (B6), lalu isi pengecualian (B2) atau tunggu Phase R.
+Mengikuti critical path di [EARLY_OPERATIONAL_RELEASE](../06-planning/EARLY_OPERATIONAL_RELEASE.md#6-critical-path).
