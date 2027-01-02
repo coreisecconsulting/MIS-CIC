@@ -53,6 +53,14 @@ export const actionLabels: Record<AuditAction, string> = {
   "crm-stage.updated": "Pengaturan tahap klien diubah",
   "crm-column.updated": "Kolom papan CRM diubah",
   "crm-column.reordered": "Urutan kolom papan CRM diubah",
+  "consultant-schedule.updated": "Jadwal mingguan konsultan diubah",
+  "date-exception.created": "Cuti atau buka khusus dicatat",
+  "date-exception.revoked": "Cuti atau buka khusus dicabut",
+  "shift.created": "Shift ditambahkan",
+  "shift.updated": "Shift diubah",
+  "scheduling-settings.updated": "Setelan penjadwalan diubah",
+  "closed-date.created": "Tanggal tutup ditambahkan",
+  "closed-date.removed": "Tanggal tutup dihapus",
 };
 
 const targetLabels: Record<string, string> = {
@@ -72,6 +80,11 @@ const targetLabels: Record<string, string> = {
   "client-import": "Impor klien",
   "member-import": "Impor Member",
   "user-import": "Impor pengguna",
+  "consultant-schedule": "Jadwal konsultan",
+  "date-exception": "Cuti atau buka khusus",
+  shift: "Shift",
+  "scheduling-settings": "Setelan penjadwalan",
+  "closed-date": "Tanggal tutup",
 };
 
 export const actionLabel = (action: string) =>

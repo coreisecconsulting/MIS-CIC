@@ -2,6 +2,9 @@ import type { Permission, Scope } from "@cic/contracts";
 import {
   Activity,
   Building2,
+  CalendarClock,
+  CalendarCog,
+  CalendarOff,
   FolderKanban,
   History,
   House,
@@ -85,6 +88,22 @@ export const navigation: NavigationItem[] = [
     scope: "assigned",
   },
   {
+    to: "/app/jadwal-saya",
+    group: "Operasional",
+    label: "Jadwal Saya",
+    icon: CalendarClock,
+    permission: "scheduling.respond",
+    scope: "own",
+  },
+  {
+    to: "/app/tanggal-tutup",
+    group: "Operasional",
+    label: "Tanggal Tutup",
+    icon: CalendarOff,
+    permission: "scheduling.read",
+    scope: "all",
+  },
+  {
     to: "/app/member",
     group: "Operasional",
     label: "Member",
@@ -105,6 +124,14 @@ export const navigation: NavigationItem[] = [
     label: "Kategori",
     icon: ListChecks,
     permission: "master-data.manage",
+  },
+  {
+    to: "/app/setelan-penjadwalan",
+    group: "Administrasi",
+    label: "Penjadwalan",
+    icon: CalendarCog,
+    permission: "master-data.manage",
+    scope: "all",
   },
   {
     to: "/app/tahap-klien",

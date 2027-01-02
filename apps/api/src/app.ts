@@ -15,12 +15,14 @@ import {
   masterDataServices,
   memberProfileServices,
   memberServices,
+  myAvailabilityServices,
   ownProfileServices,
   projectServices,
   publicConsultantServices,
   regionServices,
   registrationServices,
   resolveActor,
+  schedulingSetupServices,
   systemServices,
 } from "./composition-root";
 import type { Actor, SessionActor } from "./kernel/actor";
@@ -49,6 +51,8 @@ import { createMasterDataRoutes } from "./modules/master-data/presentation/maste
 import { createRegionRoutes } from "./modules/master-data/presentation/regions.routes";
 import { createProjectRoutes } from "./modules/projects/presentation/projects.routes";
 import { createDashboardRoutes } from "./modules/reporting/presentation/dashboard.routes";
+import { createMyAvailabilityRoutes } from "./modules/scheduling/presentation/my-availability.routes";
+import { createSchedulingSetupRoutes } from "./modules/scheduling/presentation/scheduling-setup.routes";
 import { createSystemRoutes } from "./modules/system/presentation/system.routes";
 import { accessLog } from "./platform/http/access-log";
 import { authenticate } from "./platform/http/authenticate";
@@ -112,6 +116,8 @@ export function createApp(options: Options = {}): Hono<HttpEnv> {
   app.route("/api/v1/consultants", createConsultantRoutes(consultantServices));
   app.route("/api/v1/consultants/import", createConsultantImportRoutes(consultantImportServices));
   app.route("/api/v1/me/consultant-profile", createOwnProfileRoutes(ownProfileServices));
+  app.route("/api/v1/me/availability", createMyAvailabilityRoutes(myAvailabilityServices));
+  app.route("/api/v1/scheduling", createSchedulingSetupRoutes(schedulingSetupServices));
 
   return app;
 }

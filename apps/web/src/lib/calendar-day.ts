@@ -14,3 +14,7 @@ export const formatWeekday = (date: string) => weekday.format(new Date(`${date}T
 /** Hari sesudah tanggal kalender ini. */
 export const dayAfter = (date: string) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+const wib = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" });
+/** Tanggal WIB hari ini, YYYY-MM-DD. Hanya untuk isian; server memeriksanya lagi. */
+export const todayInWib = () => wib.format(new Date());
