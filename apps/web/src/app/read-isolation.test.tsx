@@ -12,7 +12,6 @@ import { denied, meData, openApp, type Replies } from "../../test/render-app";
  */
 const ALL = [
   "clients.read",
-  "consultation-requests.read",
   "clients.notes.read",
   "consultants.read",
   "users.manage",
@@ -62,23 +61,6 @@ const SERVER: Record<string, (text: string) => Response> = {
     }),
   "/clients/filter-options": () => ok({ stages: [], sectors: [], sources: [], pics: [] }),
   "/clients/search": () => paged([], { stageCounts: [] }),
-  "/consultation-requests/search": (text) =>
-    paged([
-      {
-        id: "p1",
-        programName: "Konsultasi Awal",
-        status: "submitted",
-        createdAt: "2026-12-26T01:00:00.000Z",
-        client: {
-          id: "k1",
-          code: "CIC-C-0001",
-          businessName: text,
-          stageLabel: "Lead masuk",
-          status: "prospect",
-          isArchived: false,
-        },
-      },
-    ]),
   "/consultants": (text) =>
     paged([
       {
@@ -150,7 +132,6 @@ const SCREENS: [name: string, path: string, endpoint: string, reopens: boolean][
   ["papan CRM", "/app/crm", "/crm/board", true],
   ["rincian klien", "/app/klien/k1", "/clients/k1", false],
   ["follow up klien", "/app/klien/k1", "/clients/k1/followups", false],
-  ["daftar pengajuan", "/app/pengajuan", "/consultation-requests/search", true],
   ["daftar konsultan", "/app/konsultan", "/consultants", true],
   ["daftar pengguna", "/app/pengguna", "/admin/users", true],
   ["riwayat aktivitas", "/app/riwayat-aktivitas", "/admin/audit-logs", true],
@@ -212,7 +193,7 @@ function setup(path: string, endpoint: string, shown: Person, session: Person) {
     "GET /api/v1/regions/provinces": () => ok([]),
   };
   for (const [route, reply] of Object.entries(SERVER)) {
-    const method = route.endsWith("/search") ? "POST" : "GET";
+    const method = route === "/clients/search" ? "POST" : "GET";
     replies[`${method} /api/v1${route}`] = () => {
       if (route === endpoint && server.next) [server.session, server.next] = [server.next, null];
       if (sent().at(-1)?.sender !== server.session.id)

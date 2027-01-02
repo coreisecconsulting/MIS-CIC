@@ -1,4 +1,4 @@
-import type { ClientDetail, FollowUpChannel, RequestProgramKey } from "@cic/contracts";
+import type { ClientDetail, FollowUpChannel } from "@cic/contracts";
 import type { StatusTone } from "@/components/atoms/Badge";
 
 type Groups = ClientDetail["groups"];
@@ -25,11 +25,4 @@ export const qualificationLabels: Record<Qualification, string> = {
   needs_data: "Perlu data",
   qualified: "Layak",
   not_qualified: "Belum layak",
-};
-
-/** Untuk saringan. Nama di baris tabel datang dari database. */
-export const programLabels: Record<RequestProgramKey, string> = {
-  initial_consultation: "Konsultasi Awal",
-  ibc: "Initial Business Check",
-  pre_assessment: "Pre-Assessment",
 };

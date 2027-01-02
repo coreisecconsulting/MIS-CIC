@@ -2,11 +2,7 @@
 // Tidak tersambung ke mana pun dan tidak menulis berkas. Yang ditampilkan hanya jumlah dan nama tabel,
 // tidak pernah isi data. Petunjuknya di docs/04-infrastructure/PRODUCTION_RUNBOOK.md bagian 13.
 //
-//   node scripts/rehearse-backup.mjs <backup.sql> <SHA-256> --kandidat <commit 7 huruf>
-//   node scripts/rehearse-backup.mjs <backup.sql> <SHA-256> --upgrade
-//
-// --kandidat: rilis tanpa migration baru. Migration dikunci ke isi kandidat itu, apa pun isi folder ini.
-// --upgrade: rilis yang membawa migration baru. Dijalankan dari checkout commit yang akan dirilis.
+//   node scripts/rehearse-backup.mjs <backup.sql> <SHA-256>
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -18,58 +14,6 @@ export const MIGRATIONS = readdirSync(FOLDER)
   .filter((name) => name.endsWith(".sql"))
   .sort()
   .map((name) => ({ name, sql: readFileSync(new URL(name, FOLDER), "utf8") }));
-
-/**
- * Migration yang sudah terpasang di production pada setiap kandidat tanpa migration baru: nama dan
- * SHA-256 isinya, dibaca dari commit itu. Checkout lain boleh memuat migration yang lebih baru;
- * yang tidak ada di daftar ini tidak pernah dipakai.
- */
-export const CANDIDATES = {
-  baf49f9: {
-    commit: "baf49f90c7e8aab67facc3d36b4f6aa4889d8abc",
-    migrations: [
-      ["0001_foundation.sql", "03519b703bf15873fac56b278994a5185b201fd58d794d6ecb277eb16b88e4c2"],
-      ["0002_identity.sql", "58b12aa6b62b27aab38575323d8402fff5bd2233f2b12815669c6acaf2a059fb"],
-      [
-        "0003_master_options.sql",
-        "d8f76fd1c96adc8dd974a6bcbda67a0670645056f75a026990c917e66d64336d",
-      ],
-      ["0004_regions.sql", "5294e9feb070160ca18b4991a568814ce4310500e43d651f2e2bb418ba1f03d5"],
-      [
-        "0005_audit_log_access.sql",
-        "600a83c2327ae1cd9f6b1c0ded59c21d0a9551d965af8d2dbaedfeb28e67bca7",
-      ],
-      ["0006_consultants.sql", "0c5e5a5cf704b327da3a94148505039e695932e7397164b9682ddf541bd84697"],
-      ["0007_clients.sql", "35f8e43787ce91cf5baaa0c4cfef887a42905de5bc3ab7112182a3175cf24123"],
-      [
-        "0008_client_notes_permissions.sql",
-        "fd6473ca3937e1533e5b42d59b7ea299c4a3dead8028d20f36ce05a12d7e9fdd",
-      ],
-      [
-        "0009_client_integrity.sql",
-        "f4309b89931281460e0e13358569a9c01d04e51b68aa1dca8ae5bb10c38e25bb",
-      ],
-      [
-        "0010_client_followup_rules.sql",
-        "f0d11a74f91d74dda0ef7aaa4a41c507e091d4cb168f9b302b2320ed241e11e2",
-      ],
-      ["0011_members.sql", "ba838232a6c9e8700746e5287ae1b4551d67da53f81d8b93785a0bb07e51e913"],
-      ["0012_projects.sql", "2c461a6a9da1b7be7aa2fcc196611bb1f53747feabc98972bcbd9a6b59a7e77d"],
-      [
-        "0013_delegation_endings.sql",
-        "2ff8060184bf23c32321f80e17551bfe5eea2fa1abc8001b7938e8084dcac741",
-      ],
-      [
-        "0014_minimal_member_profile.sql",
-        "21491ba2c58c2ca47f30f6b91481fd25f96acda2d42c5272713c2f67b6f64c56",
-      ],
-      [
-        "0015_consultation_requests.sql",
-        "4532e30aa34a96d66a76ca4903be971ab1fb0515154933537f83e50489013df3",
-      ],
-    ],
-  },
-};
 
 /** Rilis pertama berhenti di 0009; lebih awal dari itu bukan backup production. */
 const OLDEST = 9;
@@ -86,17 +30,6 @@ const attempt = (step, work) => {
     throw new Stop(`${step} (kode SQLite ${error.errcode ?? "tidak ada"})`);
   }
 };
-
-/** Berkas milik kandidat saja. Satu yang hilang atau berbeda isinya menghentikan latihan. */
-export function candidateMigrations(key, available = MIGRATIONS) {
-  if (!Object.hasOwn(CANDIDATES, key)) throw new Stop("Kandidat tidak dikenal");
-  return CANDIDATES[key].migrations.map(([name, print]) => {
-    const found = available.find((migration) => migration.name === name);
-    if (!found || createHash("sha256").update(found.sql).digest("hex") !== print)
-      throw new Stop(`Migration ${name} tidak sama dengan isi kandidat ${key}`);
-    return found;
-  });
-}
 
 export function openDatabase() {
   const db = new DatabaseSync(":memory:", { allowExtension: false });
@@ -224,77 +157,11 @@ function lostRows(before, after) {
 const SUPER_ADMINS = `SELECT COUNT(*) FROM user_roles ur JOIN users u ON u.id = ur.user_id
   WHERE ur.role_id = 'role-super-admin' AND u.status = 'active' AND u.realm = 'internal'`;
 
-/** Teks persetujuan yang berlaku di production. Dicocokkan test dengan `memberConsentTexts`. */
-export const PRODUCTION_CONSENTS = ["pilot-1"];
-/** Migration yang membawa peran, persetujuan, dan sakelar pendaftaran Member. */
-const MEMBERS_FROM = 11;
-
-const CONSENT = `SELECT 1 FROM consent_records c WHERE c.user_id = u.id
-  AND c.purpose = 'service_processing' AND c.withdrawn_at IS NULL`;
-/**
- * Akun Member yang tidak mungkin dihasilkan alur resmi: mendaftar sendiri, ditambah atau diimpor
- * pengelola, dinonaktifkan, persetujuannya ditarik, atau datanya dihapus. Satu kueri menghitung satu
- * pelanggaran. Aturannya sama dengan modul identity di apps/api.
- */
-const MEMBER_RULES = {
-  "akun Member tanpa profil atau tanpa peran Member": `SELECT COUNT(*) FROM users u
-    WHERE u.realm = 'member' AND (NOT EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id)
-      OR NOT EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role_id = 'role-member'))`,
-  "profil Member milik akun internal": `SELECT COUNT(*) FROM members m
-    JOIN users u ON u.id = m.user_id WHERE u.realm <> 'member'`,
-  "Member aktif tanpa tautan Google": `SELECT COUNT(*) FROM users u
-    WHERE u.realm = 'member' AND u.status = 'active' AND u.google_sub IS NULL`,
-  "Member aktif tanpa persetujuan yang berlaku": `SELECT COUNT(*) FROM users u
-    WHERE u.realm = 'member' AND u.status = 'active' AND NOT EXISTS (${CONSENT})`,
-  "persetujuan dengan teks yang tidak berlaku di production": `SELECT COUNT(*) FROM consent_records
-    WHERE purpose = 'service_processing'
-      AND policy_version NOT IN (${PRODUCTION_CONSENTS.map((version) => `'${version}'`).join(", ")})`,
-  // Yang belum menyetujui dan yang sudah dihapus tidak punya tautan Google, dan alasannya tercatat.
-  "Member nonaktif tanpa tautan Google dan tanpa alasan yang dikenal": `SELECT COUNT(*) FROM users u
-    WHERE u.realm = 'member' AND u.status = 'disabled' AND u.google_sub IS NULL
-      AND COALESCE(u.disabled_reason, '') NOT IN ('persetujuan-member-belum-ada', 'erased')`,
-  "Member menunggu persetujuan, padahal persetujuannya berlaku": `SELECT COUNT(*) FROM users u
-    WHERE u.realm = 'member' AND u.status = 'disabled'
-      AND u.disabled_reason IN ('persetujuan-member-belum-ada', 'erased') AND EXISTS (${CONSENT})`,
-};
-
-/** Yang lulus hanya satu keadaan: tepat satu baris, id 1, tertutup, dengan isi yang sah. */
-function registrationProblem(db) {
-  const found = rows(
-    db,
-    "SELECT id, is_open, consent_version, version FROM member_registration LIMIT 2",
-  );
-  const [setting] = found;
-  if (found.length !== 1 || setting.id !== 1)
-    return "pengaturan pendaftaran Member bukan tepat satu baris dengan id 1";
-  if (setting.is_open === 1) return "pendaftaran Member terbuka";
-  const isValid =
-    setting.is_open === 0 &&
-    Number.isInteger(setting.version) &&
-    setting.version >= 1 &&
-    (setting.consent_version === null || PRODUCTION_CONSENTS.includes(setting.consent_version));
-  return isValid ? null : "pengaturan pendaftaran Member tidak valid";
-}
-
-/** Sebelum 0011 tidak ada jalan resmi membuat Member, jadi satu pun sudah pelanggaran. */
-function memberProblems(db, applied) {
-  if (applied < MEMBERS_FROM)
-    return count(db, "SELECT COUNT(*) FROM users WHERE realm <> 'internal'") === 0
-      ? []
-      : ["sudah ada akun Member sebelum fiturnya terpasang"];
-  const found = Object.entries(MEMBER_RULES)
-    .map(([rule, sql]) => [rule, count(db, sql)])
-    .filter(([, amount]) => amount > 0)
-    .map(([rule, amount]) => `${amount} ${rule}`);
-  const registration = registrationProblem(db);
-  return registration ? [...found, registration] : found;
-}
-
 /**
  * Menerapkan migration yang tersisa pada `db`, dan mengumpulkan semua ketidakcocokannya. Satu saja
- * berarti pemasangan production tidak boleh dimulai. `isCutover`: tidak boleh ada yang tersisa.
+ * berarti pemasangan production tidak boleh dimulai.
  */
-export function rehearse(db, migrations = MIGRATIONS, { isCutover = false } = {}) {
+export function rehearse(db, migrations = MIGRATIONS) {
   const problems = [];
   const expect = (isTrue, problem) => isTrue || problems.push(problem);
   const applied = attempt("Daftar migration tidak terbaca", () =>
@@ -302,10 +169,6 @@ export function rehearse(db, migrations = MIGRATIONS, { isCutover = false } = {}
   ).map(({ name }) => name);
   if (applied.length < OLDEST || applied.some((name, index) => name !== migrations[index]?.name))
     throw new Stop(`Daftar migration tidak dikenal: ${applied.length} tercatat`);
-  if (isCutover && applied.length !== migrations.length)
-    throw new Stop(
-      `Kandidat menuntut tepat ${migrations.length} migration sampai ${migrations.at(-1).name}: ${applied.length} tercatat`,
-    );
 
   const reference = openDatabase();
   applyMigrations(reference, migrations.slice(0, applied.length));
@@ -326,7 +189,10 @@ export function rehearse(db, migrations = MIGRATIONS, { isCutover = false } = {}
   }
   const superAdmins = count(db, SUPER_ADMINS);
   expect(superAdmins > 0, "Sebelum: tidak ada Super Admin aktif");
-  for (const problem of memberProblems(db, applied.length)) problems.push(`Sebelum: ${problem}`);
+  expect(
+    count(db, "SELECT COUNT(*) FROM users WHERE realm <> 'internal'") === 0,
+    "Sebelum: sudah ada akun Member",
+  );
 
   const before = snapshot(db);
   const pending = migrations.slice(applied.length);
@@ -342,9 +208,10 @@ export function rehearse(db, migrations = MIGRATIONS, { isCutover = false } = {}
     return { tabel: table, sebelum: old.length, sesudah: now.length, hilang: lost };
   });
   expect(count(db, SUPER_ADMINS) === superAdmins, "Sesudah: jumlah Super Admin aktif berubah");
-  for (const problem of memberProblems(db, migrations.length)) problems.push(`Sesudah: ${problem}`);
-  const members = (status) =>
-    count(db, `SELECT COUNT(*) FROM users WHERE realm = 'member' AND status = '${status}'`);
+  expect(
+    count(db, "SELECT COUNT(*) FROM member_registration WHERE is_open <> 0") === 0,
+    "Sesudah: pendaftaran Member terbuka",
+  );
   const triggers = count(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'");
   reference.close();
   return {
@@ -354,7 +221,6 @@ export function rehearse(db, migrations = MIGRATIONS, { isCutover = false } = {}
     total: migrations.length,
     superAdmins,
     triggers,
-    members: { active: members("active"), disabled: members("disabled") },
   };
 }
 
@@ -389,37 +255,23 @@ function isEncrypted(file) {
   return attributes.trim() === "True";
 }
 
-/** Jenis latihan wajib disebut, supaya upgrade tidak pernah berjalan karena pilihannya terlupa. */
-function parseMode(options) {
-  if (options.length === 1 && options[0] === "--upgrade") return { migrations: MIGRATIONS };
-  if (options.length === 2 && options[0] === "--kandidat")
-    return { migrations: candidateMigrations(options[1]), isCutover: true };
-  throw new Stop("Sebutkan tepat satu: --kandidat <commit 7 huruf>, atau --upgrade");
-}
-
-function main([file, checksum, ...options]) {
+function main([file, checksum, option]) {
   if (!file || !/^[0-9a-f]{64}$/i.test(checksum ?? ""))
-    throw new Stop("Pemakaian: node scripts/rehearse-backup.mjs <backup.sql> <SHA-256> <jenis>");
-  const isSynthetic = options.at(-1) === "--data-sintetis";
-  const { migrations, isCutover } = parseMode(isSynthetic ? options.slice(0, -1) : options);
+    throw new Stop("Pemakaian: node scripts/rehearse-backup.mjs <backup.sql> <SHA-256>");
   // Hanya untuk mencoba langkahnya dengan data buatan; backup production wajib terenkripsi.
-  if (!isSynthetic && !isEncrypted(file))
+  if (option !== "--data-sintetis" && !isEncrypted(file))
     throw new Stop("Berkas tidak terenkripsi oleh Windows (EFS)");
   const content = attempt("Berkas tidak terbaca", () => readFileSync(file));
   if (createHash("sha256").update(content).digest("hex") !== checksum.toLowerCase())
     throw new Stop("SHA-256 berkas berbeda dari yang dicatat");
-  const result = rehearse(loadBackup(content.toString("utf8")), migrations, { isCutover });
+  const result = rehearse(loadBackup(content.toString("utf8")));
   for (const problem of result.problems) console.log(`TIDAK COCOK ${problem}`);
   if (result.problems.length > 0) throw new Stop(`${result.problems.length} ketidakcocokan`);
   console.table(result.tables);
   console.log(
-    `Migration ${result.applied} menjadi ${result.total}; trigger ${result.triggers}; Super Admin aktif ${result.superAdmins}; Member aktif ${result.members.active}, nonaktif ${result.members.disabled}.`,
+    `Migration ${result.applied} menjadi ${result.total}; trigger ${result.triggers}; Super Admin aktif ${result.superAdmins}.`,
   );
-  console.log(
-    isCutover
-      ? `LULUS: backup bisa dimuat, dan tepat ${result.total} migration kandidat ${options[1]} terpasang.`
-      : "LULUS: backup bisa dimuat, dan migration tidak mengubah data lama.",
-  );
+  console.log("LULUS: backup bisa dimuat, dan migration tidak mengubah data lama.");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

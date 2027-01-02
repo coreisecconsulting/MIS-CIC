@@ -30,5 +30,4 @@ export * from "./public-consultants";
 export * from "./realm";
 export * from "./regions";
 export * from "./request-limits";
-export * from "./scheduling-availability";
 export * from "./users";

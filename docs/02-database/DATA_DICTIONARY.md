@@ -17,7 +17,7 @@ Dokumen ini dibuat dari [DRAFT_SQL_SCHEMA](DRAFT_SQL_SCHEMA.md), jadi keduanya s
 | Programs & Workflow Configuration | [programs](#programs), [program_versions](#program_versions), [workflow_stages](#workflow_stages), [workflow_transitions](#workflow_transitions), [qa_checklist_items](#qa_checklist_items) |
 | Assignments, Assessments & QA | [assignments](#assignments), [assignment_members](#assignment_members), [assignment_stage_history](#assignment_stage_history), [assessment_submissions](#assessment_submissions), [submission_files](#submission_files), [qa_reviews](#qa_reviews), [qa_review_items](#qa_review_items) |
 | Project Workspace | [projects](#projects), [project_members](#project_members), [task_templates](#task_templates), [project_tasks](#project_tasks), [task_comments](#task_comments), [task_files](#task_files) |
-| Scheduling, Meetings & Minutes | [consultation_shifts](#consultation_shifts), [consultant_schedules](#consultant_schedules), [consultant_weekly_shifts](#consultant_weekly_shifts), [consultant_date_exceptions](#consultant_date_exceptions), [scheduling_closed_dates](#scheduling_closed_dates), [scheduling_settings](#scheduling_settings), [meetings](#meetings), [meeting_participants](#meeting_participants), [booking_slots](#booking_slots), [meeting_minutes](#meeting_minutes), [meeting_minute_items](#meeting_minute_items), [meeting_minute_files](#meeting_minute_files) |
+| Scheduling, Meetings & Minutes | [consultation_shifts](#consultation_shifts), [consultant_availability](#consultant_availability), [meetings](#meetings), [meeting_participants](#meeting_participants), [booking_slots](#booking_slots), [meeting_minutes](#meeting_minutes), [meeting_minute_items](#meeting_minute_items), [meeting_minute_files](#meeting_minute_files) |
 | Project Finance | [project_contracts](#project_contracts), [payment_installments](#payment_installments), [project_expenses](#project_expenses), [compensation_plans](#compensation_plans), [compensation_allocations](#compensation_allocations), [payouts](#payouts) |
 | Files, Documents & Forms | [files](#files), [documents](#documents), [document_versions](#document_versions), [document_downloads](#document_downloads), [drive_permissions](#drive_permissions), [forms](#forms), [form_versions](#form_versions), [form_responses](#form_responses) |
 | Notifications & Personal Productivity | [notifications](#notifications), [announcements](#announcements), [announcement_provinces](#announcement_provinces), [personal_todos](#personal_todos) |
@@ -779,83 +779,29 @@ Lampiran tugas.
 
 ### consultation_shifts
 
-Definisi shift konsultasi (WIB). Migration `0017`.
-
-| Kolom | Tipe | Null | Default | Kunci | Keterangan |
-|---|---|---|---|---|---|
-| id | TEXT | tidak | - | PK | ID |
-| name | TEXT | tidak | - | - | Misalnya Shift 1 |
-| start_minute | INTEGER | tidak | - | - | Menit sejak 00.00 WIB, kelipatan 30 |
-| end_minute | INTEGER | tidak | - | - | Menit selesai, kelipatan 30 |
-| weekday_mask | INTEGER | tidak | `127` | - | Hari berlakunya: bit 0 = Senin sampai bit 6 = Minggu |
-| is_active | INTEGER | tidak | `1` | - | Shift lama dinonaktifkan, bukan diubah |
-| sort_order | INTEGER | tidak | - | - | Urutan |
-| updated_at | INTEGER | tidak | `0` | - | Terakhir diubah |
-| version | INTEGER | tidak | `1` | - | Optimistic locking |
-
-Trigger `consultation_shifts_hours_fixed` menolak perubahan ID dan jam.
-
-### consultant_schedules
-
-Versi jadwal mingguan seorang konsultan. Tanpa baris berarti belum pernah diisi.
-
-| Kolom | Tipe | Null | Default | Kunci | Keterangan |
-|---|---|---|---|---|---|
-| consultant_id | TEXT | tidak | - | PK, FK consultants | Konsultan |
-| updated_by | TEXT | tidak | - | FK users | Pengubah terakhir |
-| updated_at | INTEGER | tidak | - | - | Terakhir diubah |
-| version | INTEGER | tidak | `1` | - | Optimistic locking |
-
-### consultant_weekly_shifts
-
-Shift yang dibuka setiap minggu. Menggantikan rancangan `consultant_availability` per tanggal.
-
-| Kolom | Tipe | Null | Default | Kunci | Keterangan |
-|---|---|---|---|---|---|
-| consultant_id | TEXT | tidak | - | PK, FK consultant_schedules | Konsultan |
-| weekday | INTEGER | tidak | - | PK | 1 = Senin sampai 7 = Minggu (WIB) |
-| shift_id | TEXT | tidak | - | PK, FK consultation_shifts | Shift |
-
-### consultant_date_exceptions
-
-Cuti (`unavailable`) atau buka khusus (`available`) pada rentang tanggal. Sengaja tanpa kolom alasan.
+Definisi shift konsultasi (WIB).
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
 | id | TEXT | tidak | - | PK | UUIDv7 |
-| consultant_id | TEXT | tidak | - | FK consultants | Konsultan |
-| kind | TEXT | tidak | - | - | `unavailable` mengalahkan `available` |
-| starts_on | TEXT | tidak | - | - | Tanggal awal (WIB) |
-| ends_on | TEXT | tidak | - | - | Tanggal akhir, termasuk |
-| shift_id | TEXT | ya | - | FK consultation_shifts | NULL = sepanjang hari |
-| created_by | TEXT | tidak | - | FK users | Pembuat |
-| created_at | INTEGER | tidak | - | - | Dibuat |
-| revoked_at | INTEGER | ya | - | - | Dicabut |
+| name | TEXT | tidak | - | - | Misalnya Shift 1 |
+| start_minute | INTEGER | tidak | - | - | Menit sejak 00.00 WIB |
+| end_minute | INTEGER | tidak | - | - | Menit selesai |
+| weekday | INTEGER | ya | - | - | Khusus hari tertentu (5 = Jumat); NULL untuk semua hari |
+| is_active | INTEGER | tidak | `1` | - | Shift lama dinonaktifkan, bukan diubah |
+| sort_order | INTEGER | tidak | - | - | Urutan |
 
-index ix_date_exceptions_consultant (consultant_id, ends_on) bila `revoked_at IS NULL`.
+### consultant_availability
 
-### scheduling_closed_dates
-
-Tanggal tutup lembaga. Mengalahkan jadwal dan buka khusus.
+Shift yang dibuka konsultan pada tanggal tertentu.
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
-| closed_on | TEXT | tidak | - | PK | Tanggal (WIB) |
-| label | TEXT | tidak | - | - | Keterangan |
-| created_by | TEXT | tidak | - | FK users | Pembuat |
-| created_at | INTEGER | tidak | - | - | Dibuat |
+| consultant_id | TEXT | tidak | - | PK, FK consultants | Konsultan |
+| available_on | TEXT | tidak | - | PK | Tanggal (WIB) |
+| shift_id | TEXT | tidak | - | PK, FK consultation_shifts | Shift |
 
-### scheduling_settings
-
-Satu baris setelan penjadwalan.
-
-| Kolom | Tipe | Null | Default | Kunci | Keterangan |
-|---|---|---|---|---|---|
-| id | INTEGER | tidak | - | PK | Selalu 1 |
-| offer_hold_hours | INTEGER | tidak | `48` | - | Lama tawaran berlaku, 1–168 jam |
-| updated_by | TEXT | ya | - | FK users | Pengubah terakhir |
-| updated_at | INTEGER | tidak | `0` | - | Terakhir diubah |
-| version | INTEGER | tidak | `1` | - | Optimistic locking |
+index ix_availability_day (available_on, shift_id).
 
 ### meetings
 

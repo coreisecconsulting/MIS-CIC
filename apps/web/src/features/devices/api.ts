@@ -7,7 +7,6 @@ import {
   useGuardedWrite,
   usePrivateRead,
 } from "@/session/private-data";
-import { useMe } from "@/session/session";
 
 const DEVICES = ["devices"];
 
@@ -15,7 +14,6 @@ export function useDevices(page: number) {
   const client = useQueryClient();
   const authorization = useAuthorizationKey();
   const read = usePrivateRead();
-  const signIn = useMe().data?.realm === "member" ? "/portal/masuk" : "/app/masuk";
   const sessions = useQuery({
     ...PRIVATE_DATA,
     queryKey: [...DEVICES, authorization, page],
@@ -29,15 +27,5 @@ export function useDevices(page: number) {
     send: (id: string, headers) => apiDelete(`/me/sessions/${id}`, headers),
     onSettled: () => void client.invalidateQueries({ queryKey: DEVICES }),
   });
-  const revokeAll = useGuardedWrite({
-    send: (_: undefined, headers) => apiDelete("/me/sessions", headers),
-    onSuccess: async () => {
-      // Sama seperti Keluar: data akun ini tidak boleh tertinggal di layar atau di memori.
-      client.clear();
-      window.location.assign(signIn);
-    },
-    // Jawaban yang hilang belum tentu berarti gagal; daftarnya menunjukkan keadaan sebenarnya.
-    onSettled: () => void client.invalidateQueries({ queryKey: DEVICES }),
-  });
-  return { sessions, revoke, revokeAll };
+  return { sessions, revoke };
 }

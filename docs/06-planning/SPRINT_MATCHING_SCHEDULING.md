@@ -99,8 +99,6 @@ CREATE TABLE consultation_shifts (
   weekday_mask INTEGER NOT NULL DEFAULT 127 CHECK (weekday_mask BETWEEN 1 AND 127),
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   sort_order INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL DEFAULT 0,
-  version INTEGER NOT NULL DEFAULT 1,
   CHECK (end_minute > start_minute)
 );
 INSERT INTO consultation_shifts (id, name, start_minute, end_minute, sort_order) VALUES

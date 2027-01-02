@@ -107,18 +107,6 @@ Memakai `currentConsultationForm`, `requestSectionTitles`, `visibleQuestions`, d
 - [ ] Jawaban hanya disimpan di memori halaman, tidak di penyimpanan browser. Penyimpanan otomatis belum dibuat.
 - [ ] Bagian Persetujuan menjelaskan bahwa pernyataan nomor 37 bukan persetujuan pemrosesan data pribadi.
 
-### 2D. Daftar pengajuan Tim Pusat
-
-Dipecah supaya bagian yang tidak menunggu keputusan bisa dipakai lebih dulu.
-
-**2D-1, hanya baca.** Izin `consultation-requests.read`, sementara hanya untuk Super Admin dan Operasional (migration `0016`). Sprint Matching & Scheduling memakai `0017` dan `0018` (PR #249).
-
-- [ ] Pemegang izinnya melihat semua pengajuan, termasuk yang kedua dari member yang sama dan milik klien yang sudah berakhir atau terarsip.
-- [ ] Saringan status dan layanan, pencarian usaha atau kode klien, urutan, dan halaman.
-- [ ] Jawaban formulir tidak dibaca dari database. Semua peran tanpa izin khusus ditolak, walau memegang semua izin klien.
-
-**2D-2, menunggu Q-63:** membaca kebutuhan, siapa yang melihat bagian keuangan dan akad, serta mengubah status dan aturan perpindahannya.
-
 ## 5. Ditunda
 
 Optimasi CI, `CODEOWNERS`, pemisahan ruleset, dan auto-merge. Selama itu semua Pull Request digabung manual oleh pemilik proyek. `DEPLOY_STAGING` tetap `false`.

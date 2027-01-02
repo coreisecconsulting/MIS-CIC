@@ -38,7 +38,6 @@ import {
   createListClientFilterOptions,
   createSearchClients,
 } from "./modules/clients/application/list-clients";
-import { createSearchConsultationRequests } from "./modules/clients/application/list-consultation-requests";
 import {
   createGetClient,
   createListClientFormOptions,
@@ -52,17 +51,13 @@ import { D1ClientReader } from "./modules/clients/infrastructure/d1-client-reade
 import { D1ClientStages } from "./modules/clients/infrastructure/d1-client-stages";
 import { D1ClientSummary } from "./modules/clients/infrastructure/d1-client-summary";
 import { D1ClientWriter } from "./modules/clients/infrastructure/d1-client-writer";
-import { D1ConsultationRequestList } from "./modules/clients/infrastructure/d1-consultation-request-list";
 import { D1ConsultationRequests } from "./modules/clients/infrastructure/d1-consultation-requests";
 import { D1CrmBoard } from "./modules/clients/infrastructure/d1-crm-board";
 import { D1CrmSettings } from "./modules/clients/infrastructure/d1-crm-settings";
 import { requestEntryId } from "./modules/clients/infrastructure/request-entry-id";
 import type { ClientImportServices } from "./modules/clients/presentation/client-import.routes";
 import type { ClientServices } from "./modules/clients/presentation/clients.routes";
-import type {
-  ConsultationRequestListServices,
-  ConsultationRequestServices,
-} from "./modules/clients/presentation/consultation-requests.routes";
+import type { ConsultationRequestServices } from "./modules/clients/presentation/consultation-requests.routes";
 import type { CrmServices } from "./modules/clients/presentation/crm.routes";
 import { createSummarizeConsultants } from "./modules/consultants/application/consultant-summary";
 import {
@@ -241,11 +236,6 @@ export function consultationRequestServices(env: Env): ConsultationRequestServic
     }),
   };
 }
-
-/** Hanya membaca, jadi tidak ikut gerbang pengajuan di atas. */
-export const consultationRequestListServices = (env: Env): ConsultationRequestListServices => ({
-  search: createSearchConsultationRequests({ list: new D1ConsultationRequestList(env.DB) }),
-});
 
 export function accountImportServices(env: Env): AccountImportServices {
   const shared = { newId: uuidV7, now };

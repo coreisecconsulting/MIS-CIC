@@ -11,7 +11,6 @@ import { routes } from "@/app/routes";
 await Promise.all([
   import("@/features/clients/ClientsPage"),
   import("@/features/clients/CrmPage"),
-  import("@/features/clients/RequestsPage"),
   import("@/features/crm-settings/CrmSettingsPage"),
   import("@/features/consultants/ConsultantsPage"),
   import("@/features/consultants/own-profile/OwnProfilePage"),

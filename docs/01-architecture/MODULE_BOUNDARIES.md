@@ -17,7 +17,7 @@
 | clients | Klien, CRM, follow up, pengajuan | clients, crm_stages, client_stage_history, client_followups, intake_sources, consultation_requests | Penuh |
 | projects | Ruang Proyek, anggota, tugas | projects, project_members, project_tasks, task_comments, task_files, task_templates | Penuh |
 | assignments | Penugasan, submit, QA, hasil untuk klien | assignments, assignment_members, assignment_stage_history, assessment_submissions, submission_files, qa_reviews, qa_review_items, client_results | Penuh |
-| scheduling | Shift, ketersediaan, rapat, notulensi | consultation_shifts, consultant_schedules, consultant_weekly_shifts, consultant_date_exceptions, scheduling_closed_dates, scheduling_settings, meetings, meeting_participants, booking_slots, meeting_minutes, meeting_minute_items, meeting_minute_files | Penuh |
+| scheduling | Shift, ketersediaan, rapat, notulensi | consultation_shifts, consultant_availability, meetings, meeting_participants, booking_slots, meeting_minutes, meeting_minute_items, meeting_minute_files | Penuh |
 | finance | Kontrak, termin, biaya, pembagian, pembayaran | project_contracts, payment_installments, project_expenses, compensation_plans, compensation_allocations, payouts | Penuh |
 | portal | Tampilan gabungan untuk member | tidak ada | Ringan, hanya baca |
 | landing | Halaman publik dan pengaturannya | tidak ada; memakai app_settings | Ringan |

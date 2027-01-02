@@ -152,10 +152,3 @@ Usulan di bawah belum menjadi keputusan bisnis. Dasarnya ada di [audit requireme
 | Q-78 | Konsultan yang akunnya nonaktif: diaktifkan dulu, atau petugas boleh mengisi jadwalnya? | **Provisional:** akun harus aktif sebelum menerima penawaran; petugas tidak mengisi jadwalnya | Pemakaian nyata rekomendasi |
 | Q-79 | Berapa lama tawaran jadwal berlaku, hari apa saja layanan buka, dan apakah Jumat shift 3 ditutup? | **Provisional:** bawaan 48 jam; hari dan shift bisa diatur Super Admin. Sementara semua hari terbuka | – |
 | Q-80 | Apakah Groq dipakai untuk menjelaskan rekomendasi, siapa pemilik akunnya, dan adakah anggarannya? | **Provisional:** ditunda sampai T1–T8 selesai dan stabil; sementara mati | T9 |
-| Q-81 | Apa saja tahap setiap layanan, dan mana yang berarti akad, selesai, dan gagal? | Belum ada. Sementara hanya pipeline Umum (11 tahap sekarang) dan Follow-up. [Dampak feedback 2 Januari](../06-planning/FEEDBACK_IMPACT_2027_01_02.md) | Isi pipeline per layanan |
-| Q-82 | Apa daftar resmi layanan: 3 di formulir pengajuan, 8 di landing, atau gabungannya? Mana yang bisa diajukan member? | Sementara keduanya tetap seperti sekarang | Layanan di landing dari master |
-| Q-83 | Sesudah Klien dan Member disatukan, apa yang dilihat Marketing dan QA? | Setiap kolom tetap dijaga izin asalnya: Marketing tanpa kontak member, QA tanpa daftar member | Akses dua peran itu |
-| Q-84 | Bolehkah satu member punya beberapa kasus layanan aktif? | Satu per layanan; beberapa layanan boleh bersamaan | – |
-| Q-85 | Leaderboard mengukur apa, untuk siapa, dan siapa yang melihatnya? | Belum ada | Sprint G |
-| Q-86 | Integrasi luar mana yang didahulukan, dan akun siapa yang dipakai? Terkait Q-09 dan Q-10 | Belum ada | Sprint I |
-| Q-87 | Siapa PIC member baru, dan berapa lama batas follow-up pertamanya? | Masuk tanpa PIC, tampil di antrean "Belum ada PIC" | – |

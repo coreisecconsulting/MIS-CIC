@@ -33,6 +33,14 @@ Setiap rilis dan perubahan WAF tetap butuh izin tertulis tersendiri.
 
 **Q-25 (email pengirim) belum berlaku**, selama tidak ada fitur yang mengirim email.
 
+### Pendaftaran Member selama rilis, 2 Januari 2027
+
+Keputusan pemilik proyek: pendaftaran Member di production **tetap terbuka**, termasuk selama backup dan pemasangan. Ini menggantikan syarat lama bahwa pendaftaran ditutup dulu.
+
+- **Aturan WAF tidak ikut berubah.** Pengiriman formulir dari luar alamat yang dikecualikan tetap diblokir. Melepasnya butuh izin tertulis sendiri dan perubahan `scripts/production-policy.mjs`.
+- **Backup tetap menuntut production tidak dipakai.** Login atau pendaftaran selama ekspor menggagalkannya.
+- **Rollback Worker tidak menghapus Member baru.** Memulihkan database dari backup menghilangkan Member yang mendaftar sesudahnya beserta persetujuannya, dan pendaftaran langsung terbuka lagi.
+
 ## 2. Dua gerbang
 
 | Gerbang | Target | Terbuka bila |

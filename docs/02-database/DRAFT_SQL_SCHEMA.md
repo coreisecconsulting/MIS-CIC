@@ -621,7 +621,26 @@ CREATE TABLE task_files (
 ## 8. Scheduling, Meetings & Minutes
 
 ```sql
--- consultation_shifts dan jadwal konsultan: sudah menjadi database/migrations/0017_consultant_schedules.sql.
+-- consultation_shifts: Definisi shift konsultasi (WIB).
+CREATE TABLE consultation_shifts (
+  id TEXT PRIMARY KEY, -- UUIDv7
+  name TEXT NOT NULL, -- Misalnya Shift 1
+  start_minute INTEGER NOT NULL CHECK (start_minute BETWEEN 0 AND 1439), -- Menit sejak 00.00 WIB
+  end_minute INTEGER NOT NULL CHECK (end_minute BETWEEN 1 AND 1440), -- Menit selesai
+  weekday INTEGER CHECK (weekday BETWEEN 1 AND 7), -- Khusus hari tertentu (5 = Jumat); NULL untuk semua hari
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)), -- Shift lama dinonaktifkan, bukan diubah
+  sort_order INTEGER NOT NULL, -- Urutan
+  CHECK (end_minute > start_minute)
+);
+
+-- consultant_availability: Shift yang dibuka konsultan pada tanggal tertentu.
+CREATE TABLE consultant_availability (
+  consultant_id TEXT NOT NULL REFERENCES consultants(id) ON DELETE CASCADE, -- Konsultan
+  available_on TEXT NOT NULL, -- Tanggal (WIB)
+  shift_id TEXT NOT NULL REFERENCES consultation_shifts(id), -- Shift
+  PRIMARY KEY (consultant_id, available_on, shift_id)
+);
+CREATE INDEX ix_availability_day ON consultant_availability(available_on, shift_id);
 
 -- meetings: Sesi konsultasi dan rapat proyek dalam satu tabel.
 CREATE TABLE meetings (

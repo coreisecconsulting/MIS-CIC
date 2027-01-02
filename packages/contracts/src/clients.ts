@@ -6,7 +6,7 @@ import { phoneE164Schema } from "./phone";
 import { HIDDEN, HIDDEN_IN_PARAGRAPH, HIDDEN_MESSAGE } from "./text";
 
 const qualificationSchema = z.enum(["qualified", "not_qualified", "needs_data"]);
-export const clientStatusSchema = z.enum(["prospect", "client", "active", "completed", "lost"]);
+const clientStatusSchema = z.enum(["prospect", "client", "active", "completed", "lost"]);
 const optionId = z.string().min(1).max(100).nullable();
 const count = z.number().int("Isi bilangan bulat.").min(0).max(100_000).nullable();
 const optionalText = (max: number, hidden: RegExp) =>

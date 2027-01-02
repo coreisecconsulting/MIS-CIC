@@ -5,7 +5,6 @@ export const actionLabels: Record<AuditAction, string> = {
   "session.started": "Masuk",
   "session.denied": "Login ditolak",
   "session.revoked": "Sesi perangkat diakhiri",
-  "session.all-revoked": "Keluar dari semua perangkat",
   "user.created": "Pengguna ditambahkan",
   "user.updated": "Pengguna diubah",
   "master-option.created": "Pilihan ditambahkan",

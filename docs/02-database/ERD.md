@@ -688,11 +688,8 @@ erDiagram
 
 ```mermaid
 erDiagram
-  consultants ||--o| consultant_schedules : consultant_id
-  consultant_schedules ||--o{ consultant_weekly_shifts : consultant_id
-  consultation_shifts ||--o{ consultant_weekly_shifts : shift_id
-  consultants ||--o{ consultant_date_exceptions : consultant_id
-  consultation_shifts |o--o{ consultant_date_exceptions : shift_id
+  consultation_shifts ||--o{ consultant_availability : shift_id
+  consultants ||--o{ consultant_availability : consultant_id
   meetings |o--o{ meetings : rescheduled_from_id
   users |o--o{ meetings : chair_user_id
   consultation_shifts |o--o{ meetings : shift_id
@@ -713,46 +710,14 @@ erDiagram
     TEXT name
     INTEGER start_minute
     INTEGER end_minute
-    INTEGER weekday_mask
+    INTEGER weekday
     INTEGER is_active
     INTEGER sort_order
-    INTEGER updated_at
-    INTEGER version
   }
-  consultant_schedules {
+  consultant_availability {
     TEXT consultant_id PK, FK
-    TEXT updated_by FK
-    INTEGER updated_at
-    INTEGER version
-  }
-  consultant_weekly_shifts {
-    TEXT consultant_id PK, FK
-    INTEGER weekday PK
+    TEXT available_on PK
     TEXT shift_id PK, FK
-  }
-  consultant_date_exceptions {
-    TEXT id PK
-    TEXT consultant_id FK
-    TEXT kind
-    TEXT starts_on
-    TEXT ends_on
-    TEXT shift_id FK
-    TEXT created_by FK
-    INTEGER created_at
-    INTEGER revoked_at
-  }
-  scheduling_closed_dates {
-    TEXT closed_on PK
-    TEXT label
-    TEXT created_by FK
-    INTEGER created_at
-  }
-  scheduling_settings {
-    INTEGER id PK
-    INTEGER offer_hold_hours
-    TEXT updated_by FK
-    INTEGER updated_at
-    INTEGER version
   }
   meetings {
     TEXT id PK

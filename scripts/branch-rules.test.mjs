@@ -8,6 +8,7 @@ import {
   ownerAreas,
   pullRequestProblems,
   pushProblems,
+  RECOVERY_262,
 } from "./branch-rules.mjs";
 
 const FEATURE = "feature/data-konsultan";
@@ -296,3 +297,50 @@ test("area yang perlu perhatian pemilik", () => {
   assert.deepEqual(areas("apps/web/package.json"), ["dependency"]);
   assert.deepEqual(areas("apps/api/src/platform/http/validate.ts"), ["fondasi API"]);
 });
+
+/** PR pemulihan #262 yang sah. Setiap test di bawah mengubah satu hal. */
+const [M16, M17] = RECOVERY_262.deleted;
+const removed = (...paths) => paths.map((path) => ({ status: "D", path }));
+const recovery = {
+  base: "main",
+  baseSha: RECOVERY_262.baseSha,
+  head: RECOVERY_262.head,
+  changes: [...removed(M16, M17), { status: "M", path: "scripts/check-pr.mjs" }],
+  differing: RECOVERY_262.differing,
+};
+
+test("pemulihan #262 boleh menghapus tepat 0016 dan 0017", () => {
+  assert.deepEqual(pullRequestProblems(recovery), []);
+});
+
+const M15 = "database/migrations/0015_consultation_requests.sql";
+const M18 = "database/migrations/0018_service_master.sql";
+const unrelated = {
+  "branch lain": { head: "fix/hapus-migration" },
+  "branch development": { head: "development" },
+  "tujuan development": { base: "development" },
+  "main sudah bergerak, termasuk sesudah PR ini digabung": { baseSha: "a".repeat(40) },
+  "ujung main tidak terbaca": { baseSha: undefined },
+  "menghapus 0015 juga": { changes: removed(M15, M16, M17) },
+  "menghapus 0018 juga": { changes: removed(M16, M17, M18) },
+  "hanya menghapus 0016": { changes: removed(M16) },
+  "hanya menghapus 0017": { changes: removed(M17) },
+  "menghapus migration lain saja": { changes: removed(M15) },
+  "mengubah isi 0016": { changes: [{ status: "M", path: M16 }, ...removed(M17)] },
+  "mengubah 0015 juga": { changes: [{ status: "M", path: M15 }, ...removed(M16, M17)] },
+  "berkas aplikasi berbeda dari baf49f9": {
+    differing: [...RECOVERY_262.differing, "apps/api/src/app.ts"],
+  },
+  "migration baru di luar baf49f9": { differing: [M18] },
+  "perbandingan dengan baf49f9 tidak ada": { differing: undefined },
+};
+for (const [name, change] of Object.entries(unrelated))
+  test(`pengecualian #262 tidak berlaku: ${name}`, () => {
+    const pull = { ...recovery, ...change };
+    const touched = pull.changes.filter(
+      ({ status, path }) => path.startsWith("database/migrations/") && status !== "A",
+    );
+    const refused = pullRequestProblems(pull).filter((text) => text.includes("sudah pernah"));
+    assert.ok(touched.length > 0);
+    assert.equal(refused.length, touched.length);
+  });

@@ -9,7 +9,6 @@ export const auditActionSchema = z.enum([
   "session.started",
   "session.denied",
   "session.revoked",
-  "session.all-revoked",
   "user.created",
   "user.updated",
   "user.import-checked",

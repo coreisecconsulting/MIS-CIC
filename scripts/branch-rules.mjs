@@ -37,9 +37,53 @@ export function pushProblems(lines, isAncestor) {
   return problems;
 }
 
+/**
+ * Sekali pakai: mengembalikan main ke baf49f9 sesudah #262 terbawa tanpa sengaja. Kuncinya ujung main
+ * saat itu, jadi pengecualian ini mati begitu PR pemulihannya digabung. Dihapus sebelum promosi
+ * berikutnya; caranya di docs/04-infrastructure/DEPLOYMENT_STRATEGY.md bagian 2.
+ */
+export const RECOVERY_262 = {
+  head: "fix/rilis-pendaftaran-terbuka",
+  baseSha: "bc4c235311cc58bb4773ba37d1caf803ea39e381",
+  source: "baf49f90c7e8aab67facc3d36b4f6aa4889d8abc",
+  deleted: [
+    "database/migrations/0016_consultation_request_list_access.sql",
+    "database/migrations/0017_consultant_schedules.sql",
+  ],
+  /** Satu-satunya berkas yang boleh berbeda dari `source`. */
+  differing: [
+    "apps/api/test/production-policy.integration.test.ts",
+    "docs/04-infrastructure/DEPLOYMENT_STRATEGY.md",
+    "docs/04-infrastructure/PRODUCTION_RUNBOOK.md",
+    "docs/06-planning/EARLY_OPERATIONAL_RELEASE.md",
+    "scripts/branch-rules.mjs",
+    "scripts/branch-rules.test.mjs",
+    "scripts/check-pr.mjs",
+    "scripts/production-policy.mjs",
+    "scripts/version-change.test.mjs",
+  ],
+};
+
+/** `differing`: berkas yang berbeda antara `source` dan hasil PR. Tanpa itu, jawabannya tidak. */
+function isRecovery262({ base, baseSha, head, changes, differing }) {
+  const migrations = changes.filter(
+    ({ status, path }) => path.startsWith("database/migrations/") && status !== "A",
+  );
+  return (
+    base === "main" &&
+    baseSha === RECOVERY_262.baseSha &&
+    head === RECOVERY_262.head &&
+    migrations.every(({ status }) => status === "D") &&
+    migrations.map(({ path }) => path).join() === RECOVERY_262.deleted.join() &&
+    Array.isArray(differing) &&
+    differing.every((path) => RECOVERY_262.differing.includes(path))
+  );
+}
+
 /** `changes` berisi `{ status, path }` dari `git diff --name-status`. */
-export function pullRequestProblems({ base, head, changes }) {
+export function pullRequestProblems({ base, baseSha, head, changes, differing }) {
   const problems = [];
+  const isRecovery = isRecovery262({ base, baseSha, head, changes, differing });
   if (base === "main" && head !== "development" && !head.startsWith("fix/")) {
     problems.push("Pull Request ke main hanya dari development, atau fix/* untuk keadaan darurat.");
   }
@@ -48,7 +92,7 @@ export function pullRequestProblems({ base, head, changes }) {
   }
   if (!isProtected(base)) problems.push("Pull Request harus ditujukan ke development.");
   for (const { status, path } of changes) {
-    if (path.startsWith("database/migrations/") && status !== "A") {
+    if (path.startsWith("database/migrations/") && status !== "A" && !isRecovery) {
       problems.push(`${path} sudah pernah diterapkan. Buat file migration baru.`);
     }
   }

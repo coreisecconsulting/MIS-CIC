@@ -48,17 +48,11 @@ Tanpa akun uji Member, U5 sampai U15 tidak bisa dijalankan di development.
 | U16 | Operasional membuat proyek untuk klien Layak, lalu menyaring konsultan menurut keahlian dan wilayah tugas | Daftarnya mengikuti kedua saringan; yang tidak bersedia tidak tampil | Belum |
 | U17 | Konsultan membuka `/app/crm` dan `/app/klien` | Tidak ada data klien | Belum |
 
-| U18 | Member 1 mengirim pengajuan kedua dengan layanan lain; Operasional membuka **Pengajuan** | Keduanya tampil, terbaru lebih dulu, dengan layanan, waktu WIB, dan status Terkirim. Tidak ada jawaban formulir | Belum |
-| U19 | Di sana, saring status dan layanan, cari nama usaha, lalu tekan nama usahanya | Daftarnya mengikuti saringan; rincian klien terbuka | Belum |
-| U20 | Manajemen, Marketing, QA, dan Konsultan mencari menu Pengajuan, lalu membuka `/app/pengajuan` | Menunya tidak ada, dan halamannya "Tidak punya akses" | Belum |
-
-U18 sampai U20 membutuhkan versi yang memuat tugas 2D-1 dan migration `0016`, bukan `9e88d5e`.
-
 U6 sampai U10 dan U12 sampai U14 sudah lulus **di komputer lokal** pada `9e88d5e` dengan akun contoh. Penyimpanan profil di U5 juga lulus, tetapi tanda berhasilnya tidak diperiksa. Itu bukan hasil development.
 
 ## 5. Yang belum ada
 
-- Tim Pusat membaca isi pengajuan dan mengubah statusnya (2D-2, Q-63).
+- Tim Pusat membaca isi pengajuan dan mengubah statusnya (2D, Q-63). Pengajuan kedua dari member yang sama juga belum terlihat oleh Tim Pusat.
 - Simpan draf. Isian yang belum dikirim hilang bila halamannya ditinggalkan sesudah dikonfirmasi.
 - Pendaftaran member, peran Lead Consultant, penjadwalan, unggah dokumen, dan hasil assessment.
 - Direktori konsultan sungguhan. Yang tampil di landing hanya data demo, dan tidak ada di production.

@@ -41,12 +41,6 @@ const remove = (Cookie: string, id: string, site = "same-origin", as = "ana") =>
   );
 const me = (Cookie: string) =>
   app.request("http://localhost/api/v1/me", { headers: { Cookie } }, env);
-const removeAll = (Cookie: string, as = "ana", site = "same-origin") =>
-  app.request(
-    url,
-    { method: "DELETE", headers: { Cookie, "Sec-Fetch-Site": site, [EXPECTED_ACTOR_HEADER]: as } },
-    env,
-  );
 const audit = () =>
   env.DB.prepare(
     "SELECT actor_user_id, entity_id, metadata_json FROM audit_logs WHERE action='session.revoked' LIMIT 10",
@@ -56,54 +50,6 @@ beforeEach(async () => {
   await clearIdentity();
   await addUser({ id: "ana" });
   await addUser({ id: "budi" });
-});
-describe("keluar dari semua perangkat", () => {
-  const recorded = async () =>
-    (
-      await env.DB.prepare(
-        "SELECT actor_user_id, entity_id, metadata_json FROM audit_logs WHERE action='session.all-revoked' LIMIT 10",
-      ).all()
-    ).results;
-
-  it("mengakhiri semua sesi sendiri, mencatat sekali, dan tidak menyentuh akun lain", async () => {
-    const own = await login();
-    const phone = await login();
-    const foreign = await login("budi");
-    const response = await removeAll(own);
-    expect(response.status).toBe(204);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("set-cookie")).toMatch(/^__Host-cic_session=;.*Max-Age=0/);
-    expect((await me(own)).status).toBe(401);
-    expect((await me(phone)).status).toBe(401);
-    expect((await me(foreign)).status).toBe(200);
-    expect((await removeAll(own)).status).toBe(401);
-    expect(await recorded()).toEqual([
-      { actor_user_id: "ana", entity_id: "ana", metadata_json: null },
-    ]);
-    expect((await me(await login())).status).toBe(200);
-  });
-  it("ditolak tanpa sesi, dari situs lain, atau atas nama akun lain", async () => {
-    const own = await login();
-    const foreign = await login("budi");
-    expect((await removeAll("")).status).toBe(401);
-    expect((await removeAll(own, "ana", "cross-site")).status).toBe(403);
-    expect((await removeAll(own, "budi")).status).toBe(409);
-    expect((await me(own)).status).toBe(200);
-    expect((await me(foreign)).status).toBe(200);
-    expect(await recorded()).toEqual([]);
-  });
-  it("tidak mengakhiri sesi bila catatannya gagal disimpan", async () => {
-    const own = await login();
-    await env.DB.exec(
-      "CREATE TRIGGER tolak_catatan BEFORE INSERT ON audit_logs WHEN NEW.action = 'session.all-revoked' BEGIN SELECT RAISE(ABORT, 'uji'); END",
-    );
-    try {
-      expect((await removeAll(own)).status).toBe(500);
-    } finally {
-      await env.DB.exec("DROP TRIGGER tolak_catatan");
-    }
-    expect((await me(own)).status).toBe(200);
-  });
 });
 describe("perangkat milik pengguna tanpa peran", () => {
   it("menandai sesi sendiri dan membatasi DTO serta daftar", async () => {

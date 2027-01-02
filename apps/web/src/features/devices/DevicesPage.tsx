@@ -23,8 +23,7 @@ const label = ({ browser, os }: SignedInDevice) =>
 export default function DevicesPage() {
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<SignedInDevice | null>(null);
-  const [endingAll, setEndingAll] = useState(false);
-  const { sessions, revoke, revokeAll } = useDevices(page);
+  const { sessions, revoke } = useDevices(page);
   const toast = useToast();
 
   async function confirm() {
@@ -37,17 +36,6 @@ export default function DevicesPage() {
       if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
     }
     setTarget(null);
-  }
-
-  async function confirmAll() {
-    if (revokeAll.isPending) return;
-    try {
-      await revokeAll.mutateAsync(undefined);
-    } catch (error) {
-      // Galat lain tampil di atas tabel lewat `revokeAll.error`.
-      if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
-    }
-    setEndingAll(false);
   }
 
   const columns: Column<SignedInDevice>[] = [
@@ -67,7 +55,6 @@ export default function DevicesPage() {
             disabled={revoke.isPending || sessions.isFetching}
             onClick={() => {
               revoke.reset();
-              revokeAll.reset();
               setTarget(row);
             }}
           >
@@ -82,19 +69,6 @@ export default function DevicesPage() {
       <PageHeader
         title="Perangkat masuk"
         description="Setiap baris menunjukkan satu sesi aktif. Nama browser dan sistem operasi berasal dari laporan browser dan tidak memverifikasi identitas perangkat."
-        actions={
-          <Button
-            variant="secondary"
-            disabled={revoke.isPending || revokeAll.isPending}
-            onClick={() => {
-              revoke.reset();
-              revokeAll.reset();
-              setEndingAll(true);
-            }}
-          >
-            Keluar dari semua perangkat
-          </Button>
-        }
       />
       <p className="mb-4 text-sm text-ink-soft">
         Aktivitas dicatat saat masuk, lalu paling cepat 15 menit setelah catatan sebelumnya. Untuk
@@ -108,7 +82,6 @@ export default function DevicesPage() {
         ) : (
           <ErrorNotice error={revoke.error} />
         ))}
-      {revokeAll.error && <ErrorNotice error={revokeAll.error} />}
       <DataTable
         caption="Sesi aktif saya"
         query={sessions}
@@ -126,18 +99,6 @@ export default function DevicesPage() {
             if (!revoke.isPending) setTarget(null);
           }}
           onConfirm={confirm}
-        />
-      )}
-      {endingAll && (
-        <ConfirmDialog
-          title="Keluar dari semua perangkat?"
-          message="Semua sesi Anda diakhiri, termasuk yang sedang Anda pakai. Anda perlu masuk kembali di setiap perangkat."
-          confirmLabel="Keluar dari semua"
-          busy={revokeAll.isPending}
-          onClose={() => {
-            if (!revokeAll.isPending) setEndingAll(false);
-          }}
-          onConfirm={confirmAll}
         />
       )}
     </>

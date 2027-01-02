@@ -171,13 +171,11 @@ it("ID kosong ditolak database, di layanan maupun pengajuan", async () => {
   ).rejects.toThrow(/NOT NULL constraint failed: consultation_requests.id/);
 });
 
-it("izin pengajuan: Member atas miliknya, dan daftarnya hanya Super Admin dan Operasional", async () => {
+it("izin pengajuan hanya untuk Member, dengan cakupan miliknya", async () => {
   const { results } = await sql(
-    "SELECT role_id, permission_key, scope FROM role_permissions WHERE permission_key LIKE '%requests%' ORDER BY permission_key, role_id",
+    "SELECT role_id, permission_key, scope FROM role_permissions WHERE permission_key LIKE '%requests%'",
   ).all();
   expect(results).toEqual([
-    { role_id: "role-operations", permission_key: "consultation-requests.read", scope: "all" },
-    { role_id: "role-super-admin", permission_key: "consultation-requests.read", scope: "all" },
     { role_id: "role-member", permission_key: "portal.requests", scope: "own" },
   ]);
 });

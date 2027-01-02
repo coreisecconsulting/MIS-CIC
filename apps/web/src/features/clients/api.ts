@@ -13,7 +13,6 @@ import {
   clientPageSchema,
   clientStagesResponseSchema,
   clientVersionResponseSchema,
-  consultationRequestPageSchema,
   createClientResponseSchema,
   crmBoardResponseSchema,
   crmColumnResponseSchema,
@@ -41,7 +40,6 @@ const LIST = [...CLIENTS, "list"];
 const DETAIL = [...CLIENTS, "detail"];
 const STAGES = [...CLIENTS, "stages"];
 const BOARD = [...CLIENTS, "board"];
-const REQUESTS = [...CLIENTS, "consultation-requests"];
 const FOLLOW_UPS = [...CLIENTS, "follow-ups"];
 const FILTER_OPTIONS = [...CLIENTS, "filter-options"];
 
@@ -59,26 +57,6 @@ export function useClients(search: Record<string, string>) {
     // Halaman sebelumnya tetap tampil selagi memuat, kecuali milik akun atau izin lain.
     placeholderData: (previous, last) =>
       last?.queryKey[LIST.length] === authorization ? previous : undefined,
-    enabled: authorization !== null,
-  });
-}
-
-/** Pengajuan dari portal, tanpa jawabannya. */
-export function useConsultationRequests(search: Record<string, string>) {
-  const authorization = useAuthorizationKey();
-  const read = usePrivateRead();
-  return useQuery({
-    ...PRIVATE_DATA,
-    queryKey: [...REQUESTS, authorization, search],
-    queryFn: ({ queryKey, signal }) =>
-      read(queryKey, (headers) =>
-        apiSearch("/consultation-requests/search", search, consultationRequestPageSchema, {
-          headers,
-          signal,
-        }),
-      ),
-    placeholderData: (previous, last) =>
-      last?.queryKey[REQUESTS.length] === authorization ? previous : undefined,
     enabled: authorization !== null,
   });
 }

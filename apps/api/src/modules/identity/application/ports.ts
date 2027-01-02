@@ -94,7 +94,6 @@ export interface SessionRepository {
   find(idHash: string): Promise<StoredSession | null>;
   touch(idHash: string, at: number): Promise<void>;
   revoke(idHash: string, at: number): Promise<void>;
-  /** Mengakhiri semua sesi pengguna, termasuk yang dipakai meminta, beserta catatannya. */
   revokeAll(userId: string, at: number): Promise<void>;
   listLocalUsers(realm: Realm): Promise<LoginOptions["localUsers"]>;
 }

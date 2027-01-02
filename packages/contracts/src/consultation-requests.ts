@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { clientStatusSchema } from "./clients";
-import { listQuerySchema, pageSchema } from "./list";
 import { phoneE164Schema } from "./phone";
 import { cityCodeSchema } from "./regions";
 import { HIDDEN_IN_PARAGRAPH, HIDDEN_MESSAGE, looksBlank } from "./text";
@@ -230,33 +228,3 @@ export const ownRequestsResponseSchema = z.object({ data: ownRequestsSchema });
 export const requestSavedResponseSchema = z.object({
   data: z.strictObject({ status: z.enum(["created", "existing"]), id: z.string() }),
 });
-
-/** Daftar pengajuan untuk Tim Pusat. Dikirim di badan permintaan, seperti `clientSearchSchema`. */
-export const consultationRequestSearchSchema = listQuerySchema.extend({
-  status: requestStatusSchema.or(z.literal("")).default(""),
-  program: requestProgramKeySchema.or(z.literal("")).default(""),
-  sort: z.enum(["createdAt:desc", "createdAt:asc"]).default("createdAt:desc"),
-});
-export type ConsultationRequestSearch = z.infer<typeof consultationRequestSearchSchema>;
-
-/**
- * Satu pengajuan di daftar Tim Pusat. Jawaban formulir tidak ada di sini, dan `strictObject` menolak
- * yang tersesat: siapa yang boleh membacanya menunggu Q-63.
- */
-export const consultationRequestSummarySchema = z.strictObject({
-  id: z.string(),
-  programName: z.string(),
-  status: requestStatusSchema,
-  createdAt: z.iso.datetime(),
-  client: z.strictObject({
-    id: z.string(),
-    code: z.string(),
-    businessName: z.string(),
-    stageLabel: z.string(),
-    status: clientStatusSchema,
-    isArchived: z.boolean(),
-  }),
-});
-export type ConsultationRequestSummary = z.infer<typeof consultationRequestSummarySchema>;
-export const consultationRequestPageSchema = pageSchema(consultationRequestSummarySchema);
-export type ConsultationRequestPage = z.infer<typeof consultationRequestPageSchema>;

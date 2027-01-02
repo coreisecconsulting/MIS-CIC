@@ -22,8 +22,7 @@ Keadaan sekarang saja, paling banyak sekitar 5 KB. Diperbarui saat milestone dit
 | LP-02A Direktori konsultan di landing, **data demo** | #195, #198 | Deployed hanya di development, tinjauan #198 GO |
 | LP-05 Direktori konsultan terbit otomatis dari database (Q-04) | #240 | Deployed di development, tinjauan independen GO. Gerbang tertutup di development dan production |
 | LP-06 Spesialisasi, Bidang Industri, pembatas laju, dan simpanan direktori | #241 | **Selesai, Integrated** di `af16554`, tinjauan keamanan independen GO. Deployed di development; TD-36 **ditutup** 1 Januari 2027, semua ujinya PASS di Cloudflare. Pembukaan production menunggu [syaratnya](../01-architecture/CONSULTANT_MODULE_DESIGN.md#syarat-membuka-direktori-di-production) |
-| 2D-1 Daftar pengajuan Tim Pusat, hanya baca dan tanpa jawaban formulir, migration `0016` | #250 | Menunggu tinjauan ulang. Sementara hanya Super Admin dan Operasional |
-| 2D-2 Membaca jawaban dan mengubah status pengajuan | – | Menunggu Q-63 |
+| 2D Daftar pengajuan Tim Pusat | – | Menunggu Q-63 |
 | 3A Peran Lead Consultant | – | Menunggu Q-60 |
 | 1B Sakelar pendaftaran | – | Belum dimulai; pembukaannya menunggu Q-36 |
 

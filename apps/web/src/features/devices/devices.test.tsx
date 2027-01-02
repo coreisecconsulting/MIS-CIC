@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { denied, meData, openApp, type Replies, signedIn } from "../../../test/render-app";
+import { describe, expect, it, vi } from "vitest";
+import { denied, openApp, type Replies, signedIn } from "../../../test/render-app";
 
 const current = {
   id: `1.${"a".repeat(43)}`,
@@ -90,69 +90,5 @@ describe("Perangkat masuk", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await screen.findByText("Gagal mengakhiri sesi.")).toBeTruthy();
     expect(await button()).toBeTruthy();
-  });
-});
-
-describe("Keluar dari semua perangkat", () => {
-  const removeAll = "DELETE /api/v1/me/sessions";
-  const ask = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole("button", { name: "Keluar dari semua perangkat" }));
-    return within(screen.getByRole("dialog"));
-  };
-  const watchLeaving = () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
-    return assign;
-  };
-  afterEach(() => vi.unstubAllGlobals());
-
-  it.each([
-    ["Tim Pusat dan Konsultan", "/app/perangkat", "internal", "/app/masuk"],
-    ["Member", "/portal/perangkat", "member", "/portal/masuk"],
-  ] as const)("%s kembali ke pintu masuknya sesudah konfirmasi", async (_, path, realm, signIn) => {
-    const user = userEvent.setup();
-    const assign = watchLeaving();
-    let ended = false;
-    const end = vi.fn(() => {
-      ended = true;
-      return new Response(null, { status: 204 });
-    });
-    // Sesudah berhasil, server menolak cookie lama di semua alamat.
-    const whileSignedIn = (reply: () => Response) => () =>
-      ended ? denied(401, "UNAUTHENTICATED", "Silakan masuk terlebih dahulu.") : reply();
-    openApp(path, {
-      "GET /api/v1/me": whileSignedIn(() =>
-        Response.json({ data: meData("u1", "Alya", [], [], realm) }),
-      ),
-      "GET /auth/options": () => Response.json({ data: { google: false, localUsers: [] } }),
-      [list]: whileSignedIn(() => page([current, other])),
-      [removeAll]: end,
-    });
-    await user.click((await ask(user)).getByRole("button", { name: "Batal" }));
-    expect(end).not.toHaveBeenCalled();
-    await user.click((await ask(user)).getByRole("button", { name: "Keluar dari semua" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(signIn));
-    expect(end).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.queryByText("Firefox / Windows")).toBeNull());
-  });
-
-  it("menjelaskan kegagalan, tetap di halaman, dan bisa diulang", async () => {
-    const user = userEvent.setup();
-    const assign = watchLeaving();
-    let failed = true;
-    open({
-      [list]: () => page([current, other]),
-      [removeAll]: () =>
-        failed
-          ? denied(500, "INTERNAL", "Gagal mengakhiri semua sesi.")
-          : new Response(null, { status: 204 }),
-    });
-    await user.click((await ask(user)).getByRole("button", { name: "Keluar dari semua" }));
-    expect(await screen.findByText("Gagal mengakhiri semua sesi.")).toBeTruthy();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(assign).not.toHaveBeenCalled();
-    failed = false;
-    await user.click((await ask(user)).getByRole("button", { name: "Keluar dari semua" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
   });
 });

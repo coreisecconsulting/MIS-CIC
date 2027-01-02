@@ -1,14 +1,11 @@
 import {
-  type ConsultationRequestPage,
-  type ConsultationRequestSearch,
   type CreateConsultationRequest,
-  consultationRequestSearchSchema,
   createConsultationRequestSchema,
   type OwnRequests,
 } from "@cic/contracts";
 import { Hono } from "hono";
 import type { Actor } from "../../../kernel/actor";
-import { requires, requiresAny } from "../../../platform/http/authenticate";
+import { requiresAny } from "../../../platform/http/authenticate";
 import type { HttpEnv } from "../../../platform/http/http-env";
 import { sameActor } from "../../../platform/http/same-actor";
 import { validate } from "../../../platform/http/validate";
@@ -40,22 +37,4 @@ export function createConsultationRequestRoutes(
         return c.json({ data }, data.status === "created" ? 201 : 200);
       },
     );
-}
-
-export type ConsultationRequestListServices = {
-  search: (actor: Actor, search: ConsultationRequestSearch) => Promise<ConsultationRequestPage>;
-};
-
-/** Daftar untuk Tim Pusat. Cakupan izinnya dan hak atas daftar klien diperiksa use case. */
-export function createConsultationRequestListRoutes(
-  services: (env: Env) => ConsultationRequestListServices,
-): Hono<HttpEnv> {
-  // Membaca lewat POST, supaya kata pencarian tidak ada di alamat.
-  return new Hono<HttpEnv>().post(
-    "/search",
-    requires("consultation-requests.read"),
-    sameActor,
-    validate("json", consultationRequestSearchSchema),
-    async (c) => c.json(await services(c.env).search(c.get("actor"), c.req.valid("json"))),
-  );
 }

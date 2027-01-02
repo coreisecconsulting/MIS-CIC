@@ -186,14 +186,14 @@ Berlaku sejak WAF dipersempit ([keputusan 31 Desember 2026](../06-planning/EARLY
 | Login | Halaman masuk Tim Pusat dan Member tergambar dengan tombol Google, tanpa akun contoh; tujuannya Google dengan alamat kembali production |
 | Data privat | Satu alamat dari setiap modul menjawab 401 tanpa login, dan jawabannya tidak boleh tersimpan |
 | Impor dan ekspor | Setiap alamatnya menjawab 401 tanpa login. Buka atau tutupnya bagi yang berhak **tidak terlihat dari luar**; itu dijaga test di commit yang sama (`bulk-gates`, `consultant-bulk-data`) |
-| Pendaftaran | **Tertutup selama rilis**, dan pengirimannya dihentikan WAF (tindakan **Block**, bukan Challenge) sebelum sampai ke aplikasi |
+| Pendaftaran | **Tetap terbuka** ([keputusan 2 Januari 2027](../06-planning/EARLY_OPERATIONAL_RELEASE.md#pendaftaran-member-selama-rilis-2-januari-2027)): sakelar, teks persetujuan, dan Turnstile-nya sah. Pengirimannya tetap dihentikan WAF (tindakan **Block**, bukan Challenge) sebelum sampai ke aplikasi |
 | Direktori konsultan | Kosong. Gerbangnya sendiri dijaga `scripts/deploy-config.mjs`, karena direktori terbuka tanpa isi terlihat sama dari luar |
 | Pengajuan konsultasi | Menjawab 401 tanpa login. Tertutupnya bagi Member dijaga `portal-requests.integration.test.ts` |
 
 **Sebelum menjalankan rilis:**
 
 - 🟦 Aturan WAF sudah dipersempit. Bila masih menutup login, langkah ini gagal walau pemasangannya berhasil, dan pesannya menyebut "403 dari Cloudflare".
-- 🟩 Pendaftaran ditutup dari **Member → Pengaturan pendaftaran**.
+- 🟩 Pendaftaran Member terbuka. Bila terpaksa ditutup karena kejadian, langkah ini gagal walau pemasangannya berhasil; kebijakannya diubah dulu lewat Pull Request.
 
 Pemeriksaannya tidak masuk, tidak memakai token, dan tidak menulis data. Isi jawaban tidak pernah ditulis ke log.
 
@@ -280,14 +280,11 @@ Berlaku untuk pemasangan pertama yang memuat `0011`–`0014`. Bagian ini **bukan
    $B = "D:\CIC-Secure-Backup\production\<nama berkas>.sql"
    (Get-Item $B).Attributes          # harus memuat Encrypted
    $H = (Get-FileHash $B -Algorithm SHA256).Hash; $H
-   node --no-warnings scripts/rehearse-backup.mjs $B $H --upgrade
+   node --no-warnings scripts/rehearse-backup.mjs $B $H
    ```
-
-   `--upgrade` untuk rilis yang membawa migration baru. Untuk rilis **tanpa** migration baru, pakai `--kandidat <7 huruf commit>`: daftar dan isi migration dikunci ke kandidat itu, dan jumlahnya harus tepat sama. Kandidat baru didaftarkan di `CANDIDATES` lewat Pull Request.
 
    Catat SHA-256 itu di pengelola kata sandi, dan pakai nilai yang tercatat pada pemeriksaan berikutnya.
 4. **LULUS** berarti backup bisa dimuat, skemanya sama dengan migration kita, dan tidak ada baris lama yang hilang atau berubah. **BERHENTI** atau **TIDAK COCOK** berarti rilis tidak dilanjutkan.
-   Akun Member yang dibuat alur resmi diterima dan hanya dihitung. Yang menghentikan latihan: pengaturan pendaftaran hilang, tidak valid, atau masih terbuka, Member aktif tanpa persetujuan yang berlaku atau tanpa tautan Google, persetujuan dengan teks yang tidak berlaku di production, dan akun yang tidak lengkap.
 5. Kirim hanya baris terakhirnya. Jangan membuka, menyalin, atau mengunggah berkasnya.
 
 **Yang tidak dibuktikan:** pemulihan di Cloudflare, dan salinan di luar komputer ini. Berkas terenkripsi Windows hanya bisa dibuka akun Windows yang sama; bila komputernya rusak, backup ini ikut hilang.

@@ -172,23 +172,10 @@ export class D1SessionRepository implements SessionRepository {
   }
 
   async revokeAll(userId: string, at: number): Promise<void> {
-    await new D1UnitOfWork(this.db)
-      .add(
-        this.#orm
-          .update(sessions)
-          .set({ revokedAt: at })
-          .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt))),
-      )
-      .add(
-        auditLog(this.db, {
-          actor: { userId },
-          action: "session.all-revoked",
-          entityType: "user",
-          entityId: userId,
-          at,
-        }),
-      )
-      .commit();
+    await this.#orm
+      .update(sessions)
+      .set({ revokedAt: at })
+      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
   }
 
   async listActive(
