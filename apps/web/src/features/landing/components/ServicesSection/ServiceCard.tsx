@@ -8,8 +8,8 @@ const accents: Record<ServiceAccent, { bar: string; wash: string }> = {
   ink: { bar: "bg-brand", wash: "from-canvas" },
 };
 
-/** Satu layanan: pita warna, ikon, dan namanya. Mendatar di HP, bertumpuk mulai layar tablet. */
-export function ServiceCard({ title, icon, accent }: LandingService) {
+/** Satu layanan: pita warna, ikon, nama, dan keterangannya bila ada. Mendatar di HP, bertumpuk mulai layar tablet. */
+export function ServiceCard({ title, summary, icon, accent }: LandingService) {
   const look = accents[accent];
   return (
     <li
@@ -23,9 +23,10 @@ export function ServiceCard({ title, icon, accent }: LandingService) {
       <span className="relative">
         <IconTile icon={icon} tone={accent} size="lg" />
       </span>
-      <h3 className="relative min-w-0 text-lg leading-snug font-bold text-balance wide:text-base">
-        {title}
-      </h3>
+      <div className="relative min-w-0">
+        <h3 className="text-lg leading-snug font-bold text-balance wide:text-base">{title}</h3>
+        {summary && <p className="mt-1.5 text-sm text-ink-soft wrap-anywhere">{summary}</p>}
+      </div>
     </li>
   );
 }

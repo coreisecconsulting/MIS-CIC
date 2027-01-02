@@ -14,7 +14,7 @@
 | consultants | Profil dan ketersediaan umum konsultan | consultants, consultant_options, consultant_service_areas | Penuh |
 | programs | Program, versi alur, checklist | programs, program_versions, workflow_stages, workflow_transitions, qa_checklist_items | Penuh |
 | client-access | Delegasi klien | client_delegations, client_delegation_groups | Penuh |
-| clients | Klien, CRM, follow up, pengajuan | clients, crm_stages, client_stage_history, client_followups, intake_sources, consultation_requests | Penuh |
+| clients | Klien, CRM, follow up, pengajuan | clients, crm_stages, client_stage_history, client_followups, intake_sources, consultation_requests, pipelines, pipeline_stages, service_cases, service_case_history | Penuh |
 | projects | Ruang Proyek, anggota, tugas | projects, project_members, project_tasks, task_comments, task_files, task_templates | Penuh |
 | assignments | Penugasan, submit, QA, hasil untuk klien | assignments, assignment_members, assignment_stage_history, assessment_submissions, submission_files, qa_reviews, qa_review_items, client_results | Penuh |
 | scheduling | Shift, ketersediaan, rapat, notulensi | consultation_shifts, consultant_schedules, consultant_weekly_shifts, consultant_date_exceptions, scheduling_closed_dates, scheduling_settings, meetings, meeting_participants, booking_slots, meeting_minutes, meeting_minute_items, meeting_minute_files | Penuh |

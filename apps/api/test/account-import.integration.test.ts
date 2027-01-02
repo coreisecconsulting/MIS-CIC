@@ -71,7 +71,9 @@ const audits = (action: string) =>
 
 beforeEach(async () => {
   await env.DB.batch(
-    ["members", "consent_records"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
+    ["service_case_history", "service_cases", "members", "consent_records"].map((table) =>
+      env.DB.prepare(`DELETE FROM ${table}`),
+    ),
   );
   await clearIdentity();
   await addUser({ id: admin.userId });

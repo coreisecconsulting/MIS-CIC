@@ -133,6 +133,8 @@ async function pendingMember(email = profile.email) {
 
 beforeEach(async () => {
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM service_case_history"),
+    env.DB.prepare("DELETE FROM service_cases"),
     env.DB.prepare("DELETE FROM members"),
     env.DB.prepare("DELETE FROM consent_records"),
     env.DB.prepare("DELETE FROM member_onboarding"),

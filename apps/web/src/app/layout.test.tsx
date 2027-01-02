@@ -40,13 +40,13 @@ describe("kerangka aplikasi", () => {
   });
 
   it("menampilkan menu sesuai izin, berurutan, tanpa tombol Lainnya bila empat menu atau kurang", async () => {
-    openApp("/app", everything);
+    openApp("/app", signedIn("users.manage", "audit-logs.read"));
     const nav = await screen.findByRole("navigation", { name: "Menu utama" });
     expect(
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Beranda", "Pengguna", "Kategori", "Status"]);
+    ).toEqual(["Beranda", "Pengguna", "Riwayat Aktivitas", "Status"]);
     expect(within(nav).queryByRole("button", { name: "Lainnya" })).toBeNull();
   });
 

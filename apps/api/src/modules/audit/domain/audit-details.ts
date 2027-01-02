@@ -175,6 +175,15 @@ function shortText(value: unknown): string | undefined {
 }
 
 /** Hanya nama kolom yang dikenal; nilainya tidak pernah dicatat. */
+const PROGRAM_FIELDS: Record<string, string> = {
+  name: "Nama",
+  summary: "Keterangan",
+  icon: "Ikon",
+  isPublic: "Tampil di halaman depan",
+  isRequestable: "Bisa diajukan member",
+  isActive: "Status",
+};
+
 function fieldNames(names: Record<string, string>, fields: unknown): string | undefined {
   const shown = Array.isArray(fields) ? fields.flatMap((field) => known(names, field) ?? []) : [];
   return shown.length > 0 ? shown.join(", ") : undefined;
@@ -307,6 +316,22 @@ export function auditDetails(
       add("Urutan", known(EXPORT_SORTS, metadata.sort));
       if (typeof metadata.singlePage === "boolean")
         add("Pengiriman", metadata.singlePage ? "Satu halaman" : "Beberapa halaman");
+      break;
+    case "service-case.opened":
+      add("Pipeline", shortText(metadata.pipeline));
+      break;
+    case "service-case.stage-changed":
+      add("Dari", shortText(metadata.from));
+      add("Ke", shortText(metadata.to));
+      break;
+    case "program.created":
+      add("Nama", shortText(metadata.name));
+      break;
+    case "program.updated":
+      add("Nama", shortText(metadata.name));
+      add("Diubah", fieldNames(PROGRAM_FIELDS, metadata.fields));
+      if (typeof metadata.isActive === "boolean")
+        add("Status", metadata.isActive ? "Aktif" : "Nonaktif");
       break;
     case "master-option.import-checked":
       if (typeof metadata.rows === "number") add("Baris diperiksa", String(metadata.rows));

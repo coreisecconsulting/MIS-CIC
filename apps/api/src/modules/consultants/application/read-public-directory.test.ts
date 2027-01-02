@@ -4,7 +4,7 @@ import { createReadPublicDirectory, DIRECTORY_CHANGES } from "./read-public-dire
 
 /** Tidak mengubah nama, domisili, pilihan, atau arsip konsultan yang tercatat. */
 const UNRELATED =
-  /^(session|client|consultation-request|member|project|crm-stage|crm-column)\.|\.import-checked$|^consultant\.export/;
+  /^(session|client|consultation-request|member|program|project|service-case|crm-stage|crm-column)\.|\.import-checked$|^consultant\.export/;
 /** Ditulis bersama kejadian lain yang sudah dipantau, atau belum bisa terlihat di direktori. */
 const COVERED = [
   "consultant.imported",

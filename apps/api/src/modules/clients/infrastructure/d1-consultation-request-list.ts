@@ -2,6 +2,8 @@ import {
   type ConsultationRequestPage,
   type ConsultationRequestSearch,
   type ConsultationRequestSummary,
+  PROGRAM_LIMIT,
+  type RequestProgram,
   requestStatusSchema,
 } from "@cic/contracts";
 import type { ConsultationRequestListReader } from "../application/request-ports";
@@ -87,6 +89,14 @@ const toSummary = (row: Row): ConsultationRequestSummary => ({
 /** Hanya membaca. `consultation_request_answers` tidak pernah disentuh di sini. */
 export class D1ConsultationRequestList implements ConsultationRequestListReader {
   constructor(private readonly db: D1Database) {}
+
+  async listPrograms(): Promise<RequestProgram[]> {
+    const { results } = await this.db
+      .prepare("SELECT key, name FROM programs ORDER BY sort_order, id LIMIT ?")
+      .bind(PROGRAM_LIMIT)
+      .all<RequestProgram>();
+    return results;
+  }
 
   async search(search: ConsultationRequestSearch): Promise<ConsultationRequestPage> {
     const { rows, total } = requestListStatements(search);

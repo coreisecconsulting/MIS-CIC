@@ -66,7 +66,7 @@ Hasilnya: **yang tampil hari ini tidak berubah**. Landing tetap 8 dan formulir t
 
 | Tabel | Isi pokok |
 |---|---|
-| `pipelines` | `kind`: `general`, `follow_up`, atau `service`. `program_id` wajib hanya untuk `service`, satu pipeline aktif per layanan |
+| `pipelines` | `kind`: `general`, `follow_up`, atau `service`. `program_id` wajib hanya untuk `service`, satu pipeline per layanan |
 | `pipeline_stages` | Nama, urutan, dan `kind`: `open`, `agreement`, `running`, `completed`, `lost`. Aturan memakai `kind`, bukan nama |
 | `service_cases` | Pipeline, tahap, PIC, `closed_at`, `version`, dan **tepat satu** pemilik: `client_id` atau `member_id` |
 | `service_case_history` | Perpindahan tahap; hanya ditambah |
@@ -87,6 +87,12 @@ Hasilnya: **yang tampil hari ini tidak berubah**. Landing tetap 8 dan formulir t
 Trigger dipilih daripada tulisan ganda di aplikasi, karena data klien ditulis dari tiga tempat dan data member dari tiga tempat. Selain itu, **Worker lama tetap menjaga isinya** bila rilis harus dimundurkan. Nama tahap Umum ikut berubah saat tahap CRM diganti nama.
 
 Tahap Follow-up sementara: Member baru, Sedang dihubungi, Masuk layanan (`completed`), Tidak lanjut (`lost`). Namanya bisa diubah; menunggu Q-81 dan Q-87.
+
+Pemilik di Follow-up selalu member, dan di pipeline lain selalu klien. Member yang mengikuti layanan pasti sudah punya data klien, karena pengajuan pertamanya membuatnya.
+
+### API
+
+A2 belum punya layar. API-nya membaca pipeline, mencari kasus satu klien atau member, membuka kasus layanan, dan memindahkan tahapnya. Izinnya izin CRM yang sudah ada; kasus Follow-up memakai `members.read`.
 
 ### Selesai bila
 

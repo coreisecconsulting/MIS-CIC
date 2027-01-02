@@ -1,4 +1,4 @@
--- Pemeriksaan production sebelum dan sesudah migration 0011-0017. Hanya membaca, dan hanya jumlah.
+-- Pemeriksaan production sebelum dan sesudah migration 0011-0019. Hanya membaca, dan hanya jumlah.
 -- Production sudah di 0014 sejak 29 Desember 2026: sesuaikan bagian "sebelum" (S1 dan S2) saat
 -- menyiapkan rilis berikutnya.
 -- Dijalankan pemilik akun di D1 > core-isec-prod > Console, satu per satu.
@@ -46,7 +46,7 @@ SELECT (SELECT COUNT(*) FROM users) AS pengguna,
   (SELECT COUNT(*) FROM sessions) AS sesi,
   (SELECT COUNT(*) FROM audit_logs) AS audit;
 
--- T1 sesudah | harus: 17 | 0017_consultant_schedules.sql | 55 | 0 | 0 | 0 | 0
+-- T1 sesudah | harus: 19 | 0019_service_cases.sql | 82 | 0 | 0 | 0 | 0
 -- Urutannya: migration, yang terakhir, trigger, pendaftaran terbuka, member, proyek, delegasi.
 SELECT (SELECT COUNT(*) FROM d1_migrations) AS migrasi,
   (SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 1) AS terakhir,

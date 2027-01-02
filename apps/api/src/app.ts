@@ -16,11 +16,14 @@ import {
   memberProfileServices,
   memberServices,
   ownProfileServices,
+  programServices,
   projectServices,
   publicConsultantServices,
+  publicServiceServices,
   regionServices,
   registrationServices,
   resolveActor,
+  serviceCaseServices,
   systemServices,
 } from "./composition-root";
 import type { Actor, SessionActor } from "./kernel/actor";
@@ -32,6 +35,7 @@ import {
   createConsultationRequestRoutes,
 } from "./modules/clients/presentation/consultation-requests.routes";
 import { createCrmRoutes } from "./modules/clients/presentation/crm.routes";
+import { createServiceCaseRoutes } from "./modules/clients/presentation/service-cases.routes";
 import { createConsultantRoutes } from "./modules/consultants/presentation/consultants.routes";
 import { createConsultantImportRoutes } from "./modules/consultants/presentation/import.routes";
 import { createOwnProfileRoutes } from "./modules/consultants/presentation/own-profile.routes";
@@ -47,6 +51,10 @@ import {
 import { createMemberRoutes } from "./modules/identity/presentation/members.routes";
 import { createMasterDataRoutes } from "./modules/master-data/presentation/master-data.routes";
 import { createRegionRoutes } from "./modules/master-data/presentation/regions.routes";
+import {
+  createProgramRoutes,
+  createPublicServiceRoutes,
+} from "./modules/programs/presentation/programs.routes";
 import { createProjectRoutes } from "./modules/projects/presentation/projects.routes";
 import { createDashboardRoutes } from "./modules/reporting/presentation/dashboard.routes";
 import { createSystemRoutes } from "./modules/system/presentation/system.routes";
@@ -78,6 +86,7 @@ export function createApp(options: Options = {}): Hono<HttpEnv> {
   app.route("/auth", createAuthRoutes(options.authServices ?? authServices, registration));
   app.route("/api/v1/public", createRegistrationRoutes(registration));
   app.route("/api/v1/public", createPublicConsultantRoutes(publicConsultantServices));
+  app.route("/api/v1/public", createPublicServiceRoutes(publicServiceServices));
 
   // Butuh login: semua route di bawah ini.
   const testResolver = options.resolveActor;
@@ -98,6 +107,7 @@ export function createApp(options: Options = {}): Hono<HttpEnv> {
   app.route("/api/v1/portal", createConsultationRequestRoutes(consultationRequestServices));
   app.route("/api/v1/members", createMemberRoutes(memberServices, registration));
   app.route("/api/v1/admin", createMasterDataRoutes(masterDataServices));
+  app.route("/api/v1/programs", createProgramRoutes(programServices));
   app.route("/api/v1/admin", createAuditRoutes(auditServices));
   app.route("/api/v1/regions", createRegionRoutes(regionServices));
   app.route("/api/v1/clients", createClientRoutes(clientServices));
@@ -106,6 +116,7 @@ export function createApp(options: Options = {}): Hono<HttpEnv> {
     "/api/v1/consultation-requests",
     createConsultationRequestListRoutes(consultationRequestListServices),
   );
+  app.route("/api/v1/service-cases", createServiceCaseRoutes(serviceCaseServices));
   app.route("/api/v1/crm", createCrmRoutes(crmServices));
   app.route("/api/v1/projects", createProjectRoutes(projectServices));
   app.route("/api/v1/dashboard", createDashboardRoutes(dashboardServices));

@@ -1,10 +1,5 @@
 import { env } from "cloudflare:workers";
-import {
-  clientOptionLists,
-  requestProgramKeySchema,
-  requestSectionSchema,
-  requestStatusSchema,
-} from "@cic/contracts";
+import { clientOptionLists, requestSectionSchema, requestStatusSchema } from "@cic/contracts";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -59,11 +54,15 @@ beforeEach(async () => {
 });
 
 describe("layanan", () => {
-  it("tepat tiga yang bisa diajukan, sama dengan kontrak (Q-37)", async () => {
+  it("bawaannya tepat tiga yang bisa diajukan (Q-37)", async () => {
     const { results } = await sql(
       "SELECT key, name FROM programs WHERE is_requestable = 1 AND is_active = 1 ORDER BY sort_order",
     ).all<{ key: string; name: string }>();
-    expect(results.map(({ key }) => key)).toEqual(requestProgramKeySchema.options);
+    expect(results.map(({ key }) => key)).toEqual([
+      "initial_consultation",
+      "ibc",
+      "pre_assessment",
+    ]);
     expect(results.map(({ name }) => name)).toEqual([
       "Konsultasi Awal",
       "Initial Business Check",

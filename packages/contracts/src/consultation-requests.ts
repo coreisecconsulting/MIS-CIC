@@ -2,6 +2,7 @@ import { z } from "zod";
 import { clientStatusSchema } from "./clients";
 import { listQuerySchema, pageSchema } from "./list";
 import { phoneE164Schema } from "./phone";
+import { programKeySchema } from "./programs";
 import { cityCodeSchema } from "./regions";
 import { HIDDEN_IN_PARAGRAPH, HIDDEN_MESSAGE, looksBlank } from "./text";
 
@@ -18,9 +19,6 @@ export const requestSectionSchema = z.enum([
   "consent",
 ]);
 export type RequestSection = z.infer<typeof requestSectionSchema>;
-
-export const requestProgramKeySchema = z.enum(["initial_consultation", "ibc", "pre_assessment"]);
-export type RequestProgramKey = z.infer<typeof requestProgramKeySchema>;
 
 export const requestStatusSchema = z.enum([
   "submitted",
@@ -98,7 +96,7 @@ export type RequestAnswers = z.infer<typeof answersSchema>;
 export const createConsultationRequestSchema = z.strictObject({
   /** Dibuat sekali saat formulir dibuka. Kiriman ulang dengan ID yang sama tidak membuat yang baru. */
   requestId: z.uuid().toLowerCase(),
-  programKey: requestProgramKeySchema,
+  programKey: programKeySchema,
   formVersion: z.string().min(1).max(50),
   answers: answersSchema,
 });
@@ -210,7 +208,7 @@ export type PortalStep = z.infer<typeof portalStepSchema>;
 
 /** Pengajuan milik member yang masuk. Tanpa kelayakan, catatan, PIC, atau kode klien. */
 export const ownRequestsSchema = z.strictObject({
-  programs: z.array(z.strictObject({ key: requestProgramKeySchema, name: z.string() })),
+  programs: z.array(z.strictObject({ key: programKeySchema, name: z.string() })),
   /** Null bila formulirnya belum tersedia, jadi pengajuan baru belum bisa dikirim. */
   formVersion: z.string().nullable(),
   /** Null sebelum pengajuan pertama, dan bila tahapnya tidak ditampilkan kepada member. */
@@ -234,7 +232,7 @@ export const requestSavedResponseSchema = z.object({
 /** Daftar pengajuan untuk Tim Pusat. Dikirim di badan permintaan, seperti `clientSearchSchema`. */
 export const consultationRequestSearchSchema = listQuerySchema.extend({
   status: requestStatusSchema.or(z.literal("")).default(""),
-  program: requestProgramKeySchema.or(z.literal("")).default(""),
+  program: programKeySchema.or(z.literal("")).default(""),
   sort: z.enum(["createdAt:desc", "createdAt:asc"]).default("createdAt:desc"),
 });
 export type ConsultationRequestSearch = z.infer<typeof consultationRequestSearchSchema>;

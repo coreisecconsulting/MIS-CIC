@@ -172,7 +172,7 @@ describe("saringan, urutan, dan halaman", () => {
 
   it.each([
     { status: "baru" },
-    { program: "pendampingan" },
+    { program: "Bukan Kunci" },
     { sort: "ownerName:asc" },
     { pageSize: 500 },
     { memberId: "anggota-1" },

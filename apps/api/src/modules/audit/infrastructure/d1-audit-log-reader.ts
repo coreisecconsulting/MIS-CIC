@@ -63,6 +63,7 @@ export class D1AuditLogReader implements AuditLogReader {
              CASE a.entity_type
                WHEN 'user' THEN target_user.full_name
                WHEN 'master-option' THEN target_option.label
+               WHEN 'program' THEN target_program.name
              END AS target_name,
              a.metadata_json
            FROM audit_logs a
@@ -71,6 +72,8 @@ export class D1AuditLogReader implements AuditLogReader {
              ON a.entity_type = 'user' AND target_user.id = a.entity_id
            LEFT JOIN master_options target_option
              ON a.entity_type = 'master-option' AND target_option.id = a.entity_id
+           LEFT JOIN programs target_program
+             ON a.entity_type = 'program' AND target_program.id = a.entity_id
            ${where.length > 0 ? `WHERE ${where.join(" AND ")}` : ""}
            ORDER BY a.occurred_at ${order}, a.id ${order}
            LIMIT ?`,

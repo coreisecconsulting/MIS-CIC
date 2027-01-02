@@ -5,6 +5,7 @@ import {
   consultationRequestSearchSchema,
   createConsultationRequestSchema,
   type OwnRequests,
+  type RequestProgram,
 } from "@cic/contracts";
 import { Hono } from "hono";
 import type { Actor } from "../../../kernel/actor";
@@ -44,18 +45,26 @@ export function createConsultationRequestRoutes(
 
 export type ConsultationRequestListServices = {
   search: (actor: Actor, search: ConsultationRequestSearch) => Promise<ConsultationRequestPage>;
+  listPrograms: (actor: Actor) => Promise<RequestProgram[]>;
 };
 
 /** Daftar untuk Tim Pusat. Cakupan izinnya dan hak atas daftar klien diperiksa use case. */
 export function createConsultationRequestListRoutes(
   services: (env: Env) => ConsultationRequestListServices,
 ): Hono<HttpEnv> {
-  // Membaca lewat POST, supaya kata pencarian tidak ada di alamat.
-  return new Hono<HttpEnv>().post(
-    "/search",
-    requires("consultation-requests.read"),
-    sameActor,
-    validate("json", consultationRequestSearchSchema),
-    async (c) => c.json(await services(c.env).search(c.get("actor"), c.req.valid("json"))),
+  const canRead = requires("consultation-requests.read");
+  return (
+    new Hono<HttpEnv>()
+      .get("/programs", canRead, sameActor, async (c) =>
+        c.json({ data: await services(c.env).listPrograms(c.get("actor")) }),
+      )
+      // Membaca lewat POST, supaya kata pencarian tidak ada di alamat.
+      .post(
+        "/search",
+        canRead,
+        sameActor,
+        validate("json", consultationRequestSearchSchema),
+        async (c) => c.json(await services(c.env).search(c.get("actor"), c.req.valid("json"))),
+      )
   );
 }

@@ -62,6 +62,8 @@ export const consultationRequests = sqliteTable("consultation_requests", {
     enum: ["submitted", "in_review", "scheduled", "closed", "cancelled"],
   }).notNull(),
   idempotencyKey: text("idempotency_key").notNull(),
+  /** Kasus layanan asalnya; kosong sampai pipeline layanannya dipakai (A5). */
+  caseId: text("case_id"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
   version: integer("version").notNull(),

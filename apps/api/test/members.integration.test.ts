@@ -112,6 +112,8 @@ beforeEach(async () => {
   await env.DB.batch(
     [
       "DELETE FROM consent_records",
+      "DELETE FROM service_case_history",
+      "DELETE FROM service_cases",
       "DELETE FROM members",
       "DELETE FROM audit_logs",
       "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE realm = 'member')",

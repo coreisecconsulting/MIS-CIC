@@ -1,8 +1,8 @@
 import {
   type OwnRequests,
+  PROGRAM_LIMIT,
   portalStepSchema,
-  type RequestProgramKey,
-  requestProgramKeySchema,
+  programKeySchema,
   requestStatusSchema,
 } from "@cic/contracts";
 import { ConflictError } from "../../../kernel/app-error";
@@ -21,7 +21,6 @@ import type {
 import { FIRST_STAGE, stageId } from "../domain/stages";
 import { CLIENT_SEQUENCE } from "./client-columns";
 
-const PROGRAM_LIMIT = 20;
 const REQUEST_LIMIT = 50;
 const MEMBER_SOURCE = "source-member";
 const COPIED = ["businessName", "ownerName", "ownerPhoneE164", "cityCode"] as const;
@@ -36,7 +35,7 @@ export class D1ConsultationRequests implements ConsultationRequests {
   async load(query: {
     memberId: string;
     idempotencyKey: string;
-    programKey: RequestProgramKey;
+    programKey: string;
     cityCode: string | null;
   }): Promise<RequestContext> {
     const row = await this.db
@@ -189,10 +188,10 @@ export class D1ConsultationRequests implements ConsultationRequests {
         .bind(userId, REQUEST_LIMIT),
     ]);
     return {
-      programs: (programs?.results ?? []).flatMap((row) => {
-        const key = requestProgramKeySchema.safeParse(row.key);
-        return key.success ? [{ key: key.data, name: String(row.name) }] : [];
-      }),
+      programs: (programs?.results ?? []).map((row) => ({
+        key: programKeySchema.parse(row.key),
+        name: String(row.name),
+      })),
       step: portalStepSchema.nullable().parse(step?.results[0]?.step ?? null),
       requests: (requests?.results ?? []).map((row) => ({
         id: String(row.id),

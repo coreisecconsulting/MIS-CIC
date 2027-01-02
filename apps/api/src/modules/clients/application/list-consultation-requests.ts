@@ -1,8 +1,18 @@
-import type { ConsultationRequestPage, ConsultationRequestSearch } from "@cic/contracts";
+import type {
+  ConsultationRequestPage,
+  ConsultationRequestSearch,
+  RequestProgram,
+} from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
 import { ForbiddenError } from "../../../kernel/app-error";
 import { assertReadsList } from "../domain/fields";
 import type { ConsultationRequestListReader } from "./request-ports";
+
+function assertReadsRequests(actor: Actor) {
+  if (actor.permissions.get("consultation-requests.read") !== "all")
+    throw new ForbiddenError("Anda tidak punya izin melihat daftar pengajuan.");
+  assertReadsList(actor);
+}
 
 /**
  * Daftar pengajuan untuk Tim Pusat, tanpa jawabannya. Izinnya sendiri dan tidak pernah diturunkan
@@ -14,9 +24,15 @@ export function createSearchConsultationRequests(deps: { list: ConsultationReque
     actor: Actor,
     search: ConsultationRequestSearch,
   ): Promise<ConsultationRequestPage> => {
-    if (actor.permissions.get("consultation-requests.read") !== "all")
-      throw new ForbiddenError("Anda tidak punya izin melihat daftar pengajuan.");
-    assertReadsList(actor);
+    assertReadsRequests(actor);
     return deps.list.search(search);
+  };
+}
+
+/** Nama layanan untuk saringannya, dari Master Layanan. Haknya sama dengan daftarnya. */
+export function createListRequestPrograms(deps: { list: ConsultationRequestListReader }) {
+  return async (actor: Actor): Promise<RequestProgram[]> => {
+    assertReadsRequests(actor);
+    return deps.list.listPrograms();
   };
 }

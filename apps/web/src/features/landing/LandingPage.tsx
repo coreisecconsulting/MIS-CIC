@@ -5,7 +5,7 @@ import { HeroSection } from "./components/HeroSection";
 import { LandingFooter } from "./components/LandingFooter";
 import { LandingHeader } from "./components/LandingHeader";
 import { PreviewNotice } from "./components/PreviewNotice";
-import { ServicesSection } from "./components/ServicesSection";
+import { DynamicServicesSection, ServicesSection } from "./components/ServicesSection";
 import { TrustedPartners } from "./components/TrustedPartners";
 import { landingContent } from "./content";
 import type { LandingDirectorySource, LandingPreview } from "./landing.types";
@@ -26,7 +26,7 @@ const DynamicConsultantSection = lazy(
 );
 
 /**
- * Landing page publik. Build biasa memakai konten statis.
+ * Landing page publik. Teksnya statis; layanan dan konsultan dibaca dari server.
  *
  * Halaman biasa memakai `landingContent`, yang hanya memuat isi yang boleh tampil. Dengan `preview`
  * (mode `demo`), semua bagian tampil dengan data contoh dan penanda pratinjau. Bagian tanpa data
@@ -47,6 +47,7 @@ export function LandingPage({
           section.id === "kontak" ? [{ id: "konsultan", label: "Konsultan" }, section] : [section],
         )
       : content.sections;
+  const { items: services, ...servicesHeading } = content.services;
   const impact = landingFigures(content.statistics, impactFigures);
   return (
     <div id="top" className="min-h-dvh bg-surface [&_:focus-visible]:outline-3">
@@ -56,7 +57,11 @@ export function LandingPage({
         <HeroSection {...content.hero} figures={landingFigures(content.statistics, heroFigures)} />
         {content.partners && <TrustedPartners {...content.partners} />}
         <AboutSection about={content.about} journey={content.journey} />
-        <ServicesSection {...content.services} />
+        {services ? (
+          <ServicesSection {...servicesHeading} items={services} />
+        ) : (
+          <DynamicServicesSection {...servicesHeading} />
+        )}
         <Suspense fallback={null}>
           {impact.length > 0 && <ImpactSection figures={impact} {...content.impact} />}
           {directorySource ? (

@@ -93,19 +93,56 @@ const problemsAfter = (change, amount) => {
   return rehearse(db).problems.join("\n");
 };
 
-for (const amount of [9, 10, 15])
+for (const amount of [9, 10, 15, MIGRATIONS.length])
   test(`backup pada migration ${amount} dimuat dan dinaikkan tanpa mengubah data lama`, () => {
     const result = rehearse(loadBackup(dump(database(amount))));
     assert.deepEqual(result.problems, []);
     assert.deepEqual(
       [result.applied, result.total, result.triggers, result.superAdmins],
-      [amount, MIGRATIONS.length, 55, 1],
+      [amount, MIGRATIONS.length, 82, 1],
     );
     const table = (name) => result.tables.find(({ tabel }) => tabel === name);
     assert.deepEqual(table("users"), { tabel: "users", sebelum: 2, sesudah: 2, hilang: 0 });
     assert.deepEqual(table("sessions"), { tabel: "sessions", sebelum: 2, sesudah: 2, hilang: 0 });
     assert.deepEqual([table("roles").sebelum, table("roles").sesudah], [amount < 11 ? 6 : 7, 7]);
   });
+
+test("backup yang sudah memuat kasus dipulihkan tanpa menggandakan kasus atau riwayatnya", () => {
+  const db = database(MIGRATIONS.length);
+  db.exec(`INSERT INTO users (id, realm, email, email_normalized, full_name, status, created_at, updated_at)
+      VALUES ('anggota', 'member', 'a@contoh.test', 'a@contoh.test', 'Contoh', 'active', 1, 1);
+    INSERT INTO members (id, user_id, created_at, updated_at) VALUES ('profil', 'anggota', 1, 1);
+    INSERT INTO clients (id, code, business_name, owner_name, owner_phone_e164, created_by, created_at, updated_at)
+      VALUES ('klien', 'CIC-C-0001', 'Contoh', 'Contoh', '+628111111111', 'admin', 1, 1);
+    INSERT INTO client_stage_history (id, client_id, to_stage_id, changed_by, changed_at)
+      VALUES ('awal', 'klien', 'stage-lead-in', 'admin', 1);`);
+  const cases = (from) =>
+    ["service_cases", "service_case_history", "client_stage_history"].map((table) =>
+      from.prepare(`SELECT * FROM ${table} ORDER BY id`).all(),
+    );
+  const before = cases(db);
+  assert.ok(before[0].some(({ member_id }) => member_id === "profil"));
+  assert.ok(before[0].some(({ client_id }) => client_id !== null));
+  const restored = loadBackup(dump(db));
+  assert.deepEqual(cases(restored), before);
+});
+
+test("0018 menambah tepat delapan layanan; tambahan lain di tabel yang sama tetap ditolak", () => {
+  const index = MIGRATIONS.findIndex(({ name }) => name === "0018_service_master.sql");
+  const programs = (migrations) => {
+    const result = rehearse(database(15), migrations);
+    return [result.tables.find(({ tabel }) => tabel === "programs"), result.problems];
+  };
+  assert.deepEqual(programs(MIGRATIONS), [
+    { tabel: "programs", sebelum: 3, sesudah: 11, hilang: 0 },
+    [],
+  ]);
+  const extra = "INSERT INTO programs (id, key, name, sort_order) VALUES ('x', 'x', 'Lain', 99);";
+  const changed = MIGRATIONS.map((item, at) =>
+    at === index ? { ...item, sql: `${item.sql}\n${extra}` } : item,
+  );
+  assert.deepEqual(programs(changed)[1], ["programs: jumlah barisnya berubah"]);
+});
 
 const cutover = (db) => rehearse(db, candidateMigrations("baf49f9"), { isCutover: true });
 const CONSULTATION_ACCESS =

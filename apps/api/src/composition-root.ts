@@ -38,11 +38,21 @@ import {
   createListClientFilterOptions,
   createSearchClients,
 } from "./modules/clients/application/list-clients";
-import { createSearchConsultationRequests } from "./modules/clients/application/list-consultation-requests";
+import {
+  createListRequestPrograms,
+  createSearchConsultationRequests,
+} from "./modules/clients/application/list-consultation-requests";
 import {
   createGetClient,
   createListClientFormOptions,
 } from "./modules/clients/application/read-client";
+import {
+  createGetServiceCase,
+  createListOwnerCases,
+  createListPipelines,
+  createMoveServiceCase,
+  createOpenServiceCase,
+} from "./modules/clients/application/service-cases";
 import { dateInWib } from "./modules/clients/domain/week";
 import { D1ClientEditor } from "./modules/clients/infrastructure/d1-client-editor";
 import { D1ClientFollowUps } from "./modules/clients/infrastructure/d1-client-follow-ups";
@@ -56,6 +66,7 @@ import { D1ConsultationRequestList } from "./modules/clients/infrastructure/d1-c
 import { D1ConsultationRequests } from "./modules/clients/infrastructure/d1-consultation-requests";
 import { D1CrmBoard } from "./modules/clients/infrastructure/d1-crm-board";
 import { D1CrmSettings } from "./modules/clients/infrastructure/d1-crm-settings";
+import { D1ServiceCases } from "./modules/clients/infrastructure/d1-service-cases";
 import { requestEntryId } from "./modules/clients/infrastructure/request-entry-id";
 import type { ClientImportServices } from "./modules/clients/presentation/client-import.routes";
 import type { ClientServices } from "./modules/clients/presentation/clients.routes";
@@ -64,6 +75,7 @@ import type {
   ConsultationRequestServices,
 } from "./modules/clients/presentation/consultation-requests.routes";
 import type { CrmServices } from "./modules/clients/presentation/crm.routes";
+import type { ServiceCaseServices } from "./modules/clients/presentation/service-cases.routes";
 import { createSummarizeConsultants } from "./modules/consultants/application/consultant-summary";
 import {
   createCreateConsultant,
@@ -160,6 +172,17 @@ import { D1RegionRepository } from "./modules/master-data/infrastructure/d1-regi
 import type { MasterDataServices } from "./modules/master-data/presentation/master-data.routes";
 import type { RegionServices } from "./modules/master-data/presentation/regions.routes";
 import {
+  createCreateProgram,
+  createListPrograms,
+  createMoveProgram,
+  createUpdateProgram,
+} from "./modules/programs/application/manage-programs";
+import { D1ProgramRepository } from "./modules/programs/infrastructure/d1-program-repository";
+import type {
+  ProgramServices,
+  PublicServiceServices,
+} from "./modules/programs/presentation/programs.routes";
+import {
   createAddProjectMember,
   createChangeProjectLead,
   createChangeProjectStatus,
@@ -243,9 +266,25 @@ export function consultationRequestServices(env: Env): ConsultationRequestServic
 }
 
 /** Hanya membaca, jadi tidak ikut gerbang pengajuan di atas. */
-export const consultationRequestListServices = (env: Env): ConsultationRequestListServices => ({
-  search: createSearchConsultationRequests({ list: new D1ConsultationRequestList(env.DB) }),
-});
+export function serviceCaseServices(env: Env): ServiceCaseServices {
+  const cases = new D1ServiceCases(env.DB);
+  const writing = { cases, newId: uuidV7, now };
+  return {
+    listPipelines: createListPipelines({ cases }),
+    listOfOwner: createListOwnerCases({ cases }),
+    get: createGetServiceCase({ cases }),
+    open: createOpenServiceCase(writing),
+    move: createMoveServiceCase(writing),
+  };
+}
+
+export function consultationRequestListServices(env: Env): ConsultationRequestListServices {
+  const list = new D1ConsultationRequestList(env.DB);
+  return {
+    search: createSearchConsultationRequests({ list }),
+    listPrograms: createListRequestPrograms({ list }),
+  };
+}
 
 export function accountImportServices(env: Env): AccountImportServices {
   const shared = { newId: uuidV7, now };
@@ -316,6 +355,23 @@ export function systemServices(env: Env): SystemServices {
     }),
   };
 }
+
+export function programServices(env: Env): ProgramServices {
+  const programs = new D1ProgramRepository(env.DB);
+  return {
+    list: createListPrograms({ programs }),
+    create: createCreateProgram({ programs, newId: uuidV7, now }),
+    update: createUpdateProgram({ programs, now }),
+    move: createMoveProgram({ programs, now }),
+  };
+}
+
+/** Pembatasnya sama dengan direktori konsultan, tetapi dihitung terpisah. */
+export const publicServiceServices = (env: Env): PublicServiceServices => ({
+  allowsRequest: async (network) =>
+    (await env.PUBLIC_DIRECTORY_LIMITER.limit({ key: `layanan-${network}` })).success,
+  listPublic: () => new D1ProgramRepository(env.DB).listPublic(),
+});
 
 export function masterDataServices(env: Env): MasterDataServices {
   const options = new D1OptionRepository(env.DB);

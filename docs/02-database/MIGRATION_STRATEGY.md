@@ -30,6 +30,8 @@
 | `0015_consultation_requests.sql` (rencana) | programs, consultation_requests, `clients.member_id` | 4 |
 | `0016_consultation_request_list_access.sql` | Izin daftar pengajuan, sementara untuk Super Admin dan Operasional | 4 |
 | `0017_consultant_schedules.sql` | Shift, jadwal mingguan konsultan, pengecualian, tanggal tutup, dan setelan. Tanpa pembagian izin. Digabung sesudah `0016` | 4 |
+| `0018_service_master.sql` | Kolom publik, versi, dan penjaga di programs, beserta delapan layanan halaman depan (Sprint A, A1) | 4 |
+| `0019_service_cases.sql` | pipelines, pipeline_stages, service_cases, service_case_history, `consultation_requests.case_id`, pengisian awal dari klien dan member, serta trigger penyalinnya (Sprint A, A2) | 4 |
 | Menyusul sesuai fitur | app_settings, files (beserta `consultants.photo_file_id`), import_jobs bila dibutuhkan | 3–5 |
 | `documents_and_outbox` | documents, document_versions, document_downloads, integration_jobs, integration_tokens, notifications | 5 |
 | Sisa Ruang Proyek | project_tasks, task_comments, task_files, drive_permissions, personal_todos | 6 |
