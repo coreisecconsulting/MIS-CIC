@@ -6,6 +6,7 @@ import type {
   Role,
   SessionQuery,
   User,
+  UserDetail,
   UserListQuery,
 } from "@cic/contracts";
 import type { Actor, SessionActor } from "../../../kernel/actor";
@@ -107,6 +108,7 @@ export type UserDraft = Omit<User, "roles" | "lastLoginAt"> & {
 export interface UserRepository {
   list(query: UserListQuery): Promise<Page<User>>;
   findById(id: string): Promise<User | null>;
+  findDetail(id: string): Promise<UserDetail | null>;
   listRoles(): Promise<Role[]>;
   /** Gagal dengan ValidationError bila emailnya sudah dipakai. */
   insert(user: UserDraft, actor: Actor, at: number): Promise<void>;

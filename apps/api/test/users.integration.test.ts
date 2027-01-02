@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import {
   EXPECTED_ACTOR_HEADER,
   errorResponseSchema,
+  userDetailResponseSchema,
   userPageSchema,
   userResponseSchema,
 } from "@cic/contracts";
@@ -113,5 +114,73 @@ describe("kelola pengguna", () => {
     const body = { name: "Xx", roleIds: ["role-qa"], status: "active", version: 1 };
     expect((await send("PATCH", "/users/member", body)).status).toBe(404);
     expect((await send("PATCH", "/users/tidak-ada", body)).status).toBe(404);
+  });
+});
+
+describe("saringan peran", () => {
+  const list = async (query: string) =>
+    userPageSchema.parse(await (await send("GET", `/users?${query}`)).json());
+
+  it("berlaku untuk seluruh daftar: total dan halamannya ikut, dan peran ganda dihitung sekali", async () => {
+    for (let index = 0; index < 12; index += 1)
+      await addUser({
+        id: `qa-${String(index).padStart(2, "0")}`,
+        roles: ["role-qa", "role-marketing"],
+      });
+    await addUser({ id: "marketing", roles: ["role-marketing"] });
+    await addUser({ id: "anggota", realm: "member", roles: ["role-member"] });
+
+    const first = await list("role=role-qa&pageSize=10");
+    const second = await list("role=role-qa&pageSize=10&page=2");
+    expect([first.meta.total, first.data.length, second.data.length]).toEqual([12, 10, 2]);
+    expect(new Set([...first.data, ...second.data].map(({ id }) => id)).size).toBe(12);
+    // Semua peran orangnya tetap tampil, bukan hanya yang disaring.
+    expect(first.data[0]?.roles.map(({ id }) => id).sort()).toEqual(["role-marketing", "role-qa"]);
+    expect((await list("role=role-marketing")).meta.total).toBe(13);
+    expect((await list("")).meta.total).toBe(14);
+  });
+
+  it("bergabung dengan pencarian dan status, dan tidak pernah membuka member", async () => {
+    await addUser({ id: "qa-aktif", roles: ["role-qa"] });
+    await addUser({ id: "qa-nonaktif", roles: ["role-qa"], status: "disabled" });
+    await addUser({ id: "anggota", realm: "member", roles: ["role-member"] });
+    expect((await list("role=role-qa&status=disabled")).data.map(({ id }) => id)).toEqual([
+      "qa-nonaktif",
+    ]);
+    expect((await list("role=role-qa&q=qa-aktif")).meta.total).toBe(1);
+    expect((await list("role=role-member")).meta.total).toBe(0);
+    expect((await list("role=tidak-ada")).meta.total).toBe(0);
+  });
+});
+
+describe("rincian pengguna", () => {
+  it("memuat peran, waktu dibuat, dan ada tidaknya tautan Google, tanpa ID akunnya", async () => {
+    await addUser({ id: "tertaut", roles: ["role-qa"], googleSub: "RAHASIA-SUB" });
+    const text = await (await send("GET", "/users/tertaut")).text();
+    expect(text).not.toContain("RAHASIA");
+    expect(userDetailResponseSchema.parse(JSON.parse(text)).data).toMatchObject({
+      id: "tertaut",
+      roles: [{ id: "role-qa" }],
+      isGoogleLinked: true,
+      createdAt: "1970-01-01T00:00:00.000Z",
+    });
+    const { id } = await create();
+    const fresh = await (await send("GET", `/users/${id}`)).json();
+    expect(userDetailResponseSchema.parse(fresh).data.isGoogleLinked).toBe(false);
+  });
+
+  it("404 untuk member dan yang tidak ada, dan 403 tanpa izinnya", async () => {
+    await addUser({ id: "anggota", realm: "member" });
+    for (const id of ["anggota", "tidak-ada"])
+      expect((await send("GET", `/users/${id}`)).status).toBe(404);
+    const outsider = createApp({
+      resolveActor: async () => ({ ...admin, permissions: new Map() }),
+    });
+    const response = await outsider.request(
+      `/api/v1/admin/users/${admin.userId}`,
+      { headers: { [EXPECTED_ACTOR_HEADER]: admin.userId } },
+      env,
+    );
+    expect(response.status).toBe(403);
   });
 });

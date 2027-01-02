@@ -86,7 +86,7 @@ export const routes: RouteObject[] = [
       { path: "status", element: <SystemStatusPage /> },
       {
         element: <RequirePermission permission="users.manage" />,
-        children: [{ path: "pengguna", element: <UsersPage /> }],
+        children: [{ path: "pengguna/:id?", element: <UsersPage /> }],
       },
       {
         element: <RequirePermission permission="crm-stages.manage" scope="all" />,

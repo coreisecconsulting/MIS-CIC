@@ -129,7 +129,11 @@ import {
   createLogoutEverywhere,
   createResolveSession,
 } from "./modules/identity/application/sessions";
-import { createCreateUser, createUpdateUser } from "./modules/identity/application/users";
+import {
+  createCreateUser,
+  createGetUser,
+  createUpdateUser,
+} from "./modules/identity/application/users";
 import { deviceSummary } from "./modules/identity/domain/device";
 import {
   D1AccountImportStore,
@@ -300,6 +304,7 @@ export function identityServices(env: Env): IdentityServices {
     ...createDeviceServices(sessions, now),
     logoutEverywhere: createLogoutEverywhere({ sessions, now }),
     listUsers: (query) => users.list(query),
+    getUser: createGetUser({ users }),
     listRoles: () => users.listRoles(),
     createUser: createCreateUser({ users, newId: uuidV7, now }),
     updateUser: createUpdateUser({ users, now }),

@@ -3,6 +3,7 @@ import {
   roleListSchema,
   type UpdateUser,
   type UserImportRow,
+  userDetailResponseSchema,
   userImportResponseSchema,
   userPageSchema,
   userResponseSchema,
@@ -34,6 +35,24 @@ export function useUsers(query: string) {
     // Halaman sebelumnya tetap tampil selagi memuat, kecuali milik akun atau izin lain.
     placeholderData: (previous, last) =>
       last?.queryKey[USERS.length] === authorization ? previous : undefined,
+    enabled: authorization !== null,
+  });
+}
+
+export function useUser(id: string) {
+  const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
+  return useQuery({
+    ...PRIVATE_DATA,
+    queryKey: [...USERS, authorization, "detail", id],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, (headers) =>
+        apiGet(`/admin/users/${encodeURIComponent(id)}`, userDetailResponseSchema, {
+          headers,
+          signal,
+        }),
+      ),
+    select: (response) => response.data,
     enabled: authorization !== null,
   });
 }

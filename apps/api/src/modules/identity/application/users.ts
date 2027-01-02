@@ -1,4 +1,4 @@
-import type { CreateUser, UpdateUser, User } from "@cic/contracts";
+import type { CreateUser, UpdateUser, User, UserDetail } from "@cic/contracts";
 import type { Actor } from "../../../kernel/actor";
 import { BusinessRuleError, NotFoundError, ValidationError } from "../../../kernel/app-error";
 import { normalizeEmail } from "../domain/email";
@@ -36,6 +36,14 @@ export function createCreateUser({ users, newId, now }: Dependencies) {
       now(),
     );
     return { ...user, roles, lastLoginAt: null };
+  };
+}
+
+export function createGetUser({ users }: Pick<Dependencies, "users">) {
+  return async (id: string): Promise<UserDetail> => {
+    const user = await users.findDetail(id);
+    if (!user) throw new NotFoundError("Pengguna ini tidak ditemukan.");
+    return user;
   };
 }
 

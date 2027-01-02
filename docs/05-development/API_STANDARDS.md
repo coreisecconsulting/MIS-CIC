@@ -70,7 +70,7 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 | Riwayat aktivitas | `GET /admin/audit-logs` (`audit-logs.read`; filter `action`, `actor`, `from`, `to` tanggal WIB; halaman `before`/`after` berupa posisi, tanpa total; hanya baca) |
 | Wilayah | `GET /regions/provinces`, `GET /regions/cities?province=` (butuh login, tanpa izin khusus) |
 | Notifikasi | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` |
-| Admin | `/admin/users`, `/admin/roles`, `/admin/programs`, `/admin/options`, `POST /admin/options/{id}/move`, `/admin/shifts`, `/admin/landing`, `/admin/integrations`, `/admin/audit-logs` |
+| Admin | `/admin/users` (saringan `role` dan `status`), `GET /admin/users/{id}`, `/admin/roles`, `/admin/programs`, `/admin/options`, `POST /admin/options/{id}/move`, `/admin/shifts`, `/admin/landing`, `/admin/integrations`, `/admin/audit-logs` |
 
 Endpoint tanpa awalan khusus berada di bawah `/api/v1`, kecuali `/auth`.
 

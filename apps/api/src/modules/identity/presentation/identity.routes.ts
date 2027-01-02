@@ -10,6 +10,7 @@ import {
   sessionQuerySchema,
   type UpdateUser,
   type User,
+  type UserDetail,
   type UserListQuery,
   updateUserSchema,
   userListQuerySchema,
@@ -32,6 +33,7 @@ export type IdentityServices = {
   revokeSession: (actor: SessionActor, token: string | undefined, id: string) => Promise<void>;
   logoutEverywhere: (actor: Actor) => Promise<void>;
   listUsers: (query: UserListQuery) => Promise<Page<User>>;
+  getUser: (id: string) => Promise<UserDetail>;
   listRoles: () => Promise<Role[]>;
   createUser: (actor: Actor, input: CreateUser) => Promise<User>;
   updateUser: (actor: Actor, id: string, input: UpdateUser) => Promise<User>;
@@ -81,6 +83,9 @@ export function createIdentityRoutes(services: (env: Env) => IdentityServices): 
     )
     .get("/admin/users", canManage, sameActor, validate("query", userListQuerySchema), async (c) =>
       c.json(await services(c.env).listUsers(c.req.valid("query"))),
+    )
+    .get("/admin/users/:id", canManage, sameActor, async (c) =>
+      c.json({ data: await services(c.env).getUser(c.req.param("id")) }),
     )
     .post("/admin/users", canManage, sameActor, validate("json", createUserSchema), async (c) => {
       const data = await services(c.env).createUser(c.get("actor"), c.req.valid("json"));

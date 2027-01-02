@@ -1,4 +1,4 @@
-import { auditActionSchema, PAGE_SIZES } from "@cic/contracts";
+import { auditActionSchema } from "@cic/contracts";
 import { X } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/atoms/Button";
@@ -14,9 +14,16 @@ const actions = [
   { value: "", label: "Semua kejadian" },
   ...auditActionSchema.options.map((action) => ({ value: action, label: actionLabels[action] })),
 ];
-const pageSizes = PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} baris` }));
 const FILTERS = ["action", "actor", "from", "to", "pageSize"] as const;
 const POSITION = ["before", "after"] as const;
+/** Nomor halaman hanya untuk ditampilkan; posisinya tetap ditentukan `before` dan `after`. */
+const PAGE = "page";
+
+function pageOf(written: string | null, paged: boolean, isNewer: boolean): number | null {
+  if (!paged) return 1;
+  if (written && /^[1-9]\d{0,5}$/.test(written)) return Number(written);
+  return isNewer ? 1 : null;
+}
 
 export default function AuditLogsPage() {
   const [search, setSearch] = useSearchParams();
@@ -30,12 +37,16 @@ export default function AuditLogsPage() {
   const actorId = search.get("actor");
   const actorName = logs.data?.data.find((entry) => entry.actor?.id === actorId)?.actor?.name;
 
+  const paged = POSITION.some((key) => search.has(key));
+  /** Null bila alamatnya menunjuk posisi tanpa nomor, jadi nomornya tidak ditebak. */
+  const page = pageOf(search.get(PAGE), paged, search.has("after"));
+
   /** Filter baru selalu kembali ke catatan terbaru. */
   function update(changes: Partial<Record<(typeof FILTERS)[number], string>>) {
     setSearch(
       (current) => {
         const next = new URLSearchParams(current);
-        for (const key of POSITION) next.delete(key);
+        for (const key of [...POSITION, PAGE]) next.delete(key);
         for (const [key, value] of Object.entries(changes)) {
           if (value) next.set(key, value);
           else next.delete(key);
@@ -49,8 +60,12 @@ export default function AuditLogsPage() {
   function move(direction: "before" | "after" | "latest", cursor?: string) {
     setSearch((current) => {
       const next = new URLSearchParams(current);
-      for (const key of POSITION) next.delete(key);
-      if (direction !== "latest" && cursor) next.set(direction, cursor);
+      for (const key of [...POSITION, PAGE]) next.delete(key);
+      if (direction !== "latest" && cursor) {
+        next.set(direction, cursor);
+        const target = page === null ? 0 : page + (direction === "before" ? 1 : -1);
+        if (target > 1) next.set(PAGE, String(target));
+      }
       return next;
     });
   }
@@ -86,12 +101,6 @@ export default function AuditLogsPage() {
             onChange={(event) => update({ to: event.target.value })}
           />
         </span>
-        <FilterSelect
-          label="Baris per halaman"
-          value={search.get("pageSize") ?? "25"}
-          choices={pageSizes}
-          onChange={(pageSize) => update({ pageSize: pageSize === "25" ? "" : pageSize })}
-        />
         {actorId && (
           <Button variant="secondary" size="sm" onClick={() => update({ actor: "" })}>
             Pelaku: {actorName ?? "terpilih"}
@@ -102,7 +111,9 @@ export default function AuditLogsPage() {
       </Toolbar>
       <AuditTable
         query={logs}
-        paged={POSITION.some((key) => search.has(key))}
+        paged={paged}
+        page={page}
+        onPageSizeChange={(pageSize) => update({ pageSize: pageSize === "25" ? "" : pageSize })}
         onActor={(actor) => update({ actor })}
         onMove={move}
       />

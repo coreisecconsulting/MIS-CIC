@@ -1,4 +1,4 @@
-import { type Option, optionSetSchema } from "@cic/contracts";
+import { type Option, type OptionSet, optionSetSchema } from "@cic/contracts";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/atoms/Button";
@@ -23,7 +23,15 @@ import { OptionImport } from "./components/OptionImport";
 import { OptionTable } from "./components/OptionTable";
 import { setLabels } from "./set-labels";
 
-const sets = optionSetSchema.options.map((value) => ({ value, label: setLabels[value] }));
+/** Sebutan sehari-hari di samping nama resminya, supaya kelompoknya mudah ditemukan. */
+const alsoKnownAs: Partial<Record<OptionSet, string>> = {
+  expertise: "keahlian",
+  class_origin: "lulusan",
+};
+const sets = optionSetSchema.options.map((value) => {
+  const other = alsoKnownAs[value];
+  return { value, label: other ? `${setLabels[value]} (${other})` : setLabels[value] };
+});
 
 const statuses = [
   { value: "all", label: "Semua status" },

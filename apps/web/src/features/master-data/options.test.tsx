@@ -34,6 +34,18 @@ describe("Kategori & Pilihan", () => {
     expect(router.state.location.search).toBe("?status=active");
   });
 
+  it("Keahlian dan Lulusan ditemukan dengan sebutan sehari-hari, lalu dikelola di kelompoknya", async () => {
+    open({ "POST /api/v1/admin/options": () => Response.json({ data: option }, { status: 201 }) });
+    const sets = await screen.findByLabelText("Kelompok");
+    expect(within(sets).getByRole("option", { name: "Expertise (keahlian)" })).toBeTruthy();
+    await userEvent.selectOptions(sets, "Asal kelas (lulusan)");
+    await userEvent.click(await screen.findByRole("button", { name: "Tambah pilihan" }));
+    await userEvent.type(screen.getByLabelText("Nama"), "Kelas Contoh");
+    await userEvent.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(await screen.findByText("Pilihan ditambahkan.")).toBeTruthy();
+    expect(sentBody("POST")).toEqual({ set: "class_origin", label: "Kelas Contoh" });
+  });
+
   it("menambah pilihan dan memberi tahu hasilnya", async () => {
     open({ "POST /api/v1/admin/options": () => Response.json({ data: option }, { status: 201 }) });
     await userEvent.click(await screen.findByRole("button", { name: "Tambah pilihan" }));

@@ -1,5 +1,5 @@
 import { EXPECTED_ACTOR_HEADER } from "@cic/contracts";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { denied, openApp, signedIn } from "../../../test/render-app";
@@ -95,6 +95,7 @@ describe("Pengguna", () => {
           const pageSize = Number(url.searchParams.get("pageSize"));
           return Response.json({ data: [user], meta: { page, pageSize, total: 40 } });
         },
+        "GET /api/v1/admin/roles": () => Response.json({ data: [qa] }),
       });
 
     it("mengganti baris per halaman, kembali ke halaman pertama, dengan satu permintaan", async () => {
@@ -103,7 +104,7 @@ describe("Pengguna", () => {
       expect(router.state.location.search).toBe("?pageSize=10");
       await screen.findByText("40 data, halaman 1 dari 4");
       expect(calls().filter((url) => url.includes("pageSize=10"))).toEqual([
-        "/api/v1/admin/users?page=1&pageSize=10&q=&status=all",
+        "/api/v1/admin/users?page=1&pageSize=10&q=&status=all&role=",
       ]);
     });
 
@@ -113,14 +114,71 @@ describe("Pengguna", () => {
       await waitFor(() => expect(router.state.location.search).toBe("?pageSize=10&q=bud"));
       await screen.findByText("40 data, halaman 1 dari 4");
       expect(calls().filter((url) => url.includes("q=b"))).toEqual([
-        "/api/v1/admin/users?page=1&pageSize=10&q=bud&status=all",
+        "/api/v1/admin/users?page=1&pageSize=10&q=bud&status=all&role=",
       ]);
+    });
+
+    it("saringan peran dikirim ke server dan kembali ke halaman pertama", async () => {
+      const router = list("/app/pengguna?page=2&status=active");
+      await screen.findByRole("option", { name: "QA" });
+      await userEvent.selectOptions(screen.getByLabelText("Peran"), "role-qa");
+      expect(router.state.location.search).toBe("?status=active&role=role-qa");
+      await waitFor(() =>
+        expect(calls().at(-1)).toBe(
+          "/api/v1/admin/users?page=1&pageSize=25&q=&status=active&role=role-qa",
+        ),
+      );
     });
 
     it("ukuran halaman yang tidak dikenal di URL memakai 25", async () => {
       list("/app/pengguna?pageSize=7");
       await screen.findByText("40 data, halaman 1 dari 2");
-      expect(calls()).toEqual(["/api/v1/admin/users?page=1&pageSize=25&q=&status=all"]);
+      expect(calls()).toEqual(["/api/v1/admin/users?page=1&pageSize=25&q=&status=all&role="]);
+    });
+  });
+
+  describe("rincian", () => {
+    const detail = { ...user, createdAt: "2026-12-31T18:30:00.000Z", isGoogleLinked: false };
+    const openDetail = (reply: () => Response, ...permissions: string[]) =>
+      openApp("/app/pengguna/u2?status=active", {
+        ...signedIn("users.manage", ...permissions),
+        "GET /api/v1/admin/users": () =>
+          Response.json({ data: [user], meta: { page: 1, pageSize: 25, total: 1 } }),
+        "GET /api/v1/admin/roles": () => Response.json({ data: [qa] }),
+        "GET /api/v1/admin/users/u2": reply,
+      });
+    const panel = async () =>
+      within(await screen.findByRole("dialog", { name: "Rincian pengguna" }));
+
+    it("menampilkan akun, peran, dan waktunya, lalu menutup tanpa membuang saringan", async () => {
+      const router = openDetail(() => Response.json({ data: detail }), "audit-logs.read");
+      const dialog = await panel();
+      expect(await dialog.findByText(/Belum tertaut/)).toBeTruthy();
+      expect(dialog.getByText("QA")).toBeTruthy();
+      // 18.30 UTC sudah berganti hari di WIB.
+      expect(dialog.getByText(/1 Jan 2027/)).toBeTruthy();
+      expect(dialog.getByRole("link", { name: "Lihat aktivitasnya" }).getAttribute("href")).toBe(
+        "/app/riwayat-aktivitas?actor=u2",
+      );
+      await userEvent.click(dialog.getByRole("button", { name: "Tutup" }));
+      expect(router.state.location.pathname + router.state.location.search).toBe(
+        "/app/pengguna?status=active",
+      );
+    });
+
+    it("membuka formulir ubah, dan menyembunyikan aktivitas dari yang tidak berhak", async () => {
+      openDetail(() => Response.json({ data: detail }));
+      const dialog = await panel();
+      await userEvent.click(await dialog.findByRole("button", { name: "Ubah pengguna" }));
+      expect(((await screen.findByLabelText("Nama lengkap")) as HTMLInputElement).value).toBe(
+        "Budi",
+      );
+      expect(dialog.queryByRole("link", { name: "Lihat aktivitasnya" })).toBeNull();
+    });
+
+    it("pengguna yang tidak ada dijelaskan", async () => {
+      openDetail(() => denied(404, "NOT_FOUND", "Pengguna ini tidak ditemukan."));
+      expect((await (await panel()).findByRole("alert")).textContent).toContain("tidak ditemukan");
     });
   });
 });

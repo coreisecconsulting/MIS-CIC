@@ -1,5 +1,5 @@
-import type { Page, Role, User, UserListQuery } from "@cic/contracts";
-import { and, asc, count, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import type { Page, Role, User, UserDetail, UserListQuery } from "@cic/contracts";
+import { and, asc, count, desc, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Actor } from "../../../kernel/actor";
 import { ValidationError } from "../../../kernel/app-error";
@@ -33,9 +33,19 @@ export class D1UserRepository implements UserRepository {
     this.#orm = drizzle(db);
   }
 
-  async list({ q, status, page, pageSize }: UserListQuery): Promise<Page<User>> {
+  async list({ q, status, role, page, pageSize }: UserListQuery): Promise<Page<User>> {
     const filters: (SQL | undefined)[] = [eq(users.realm, "internal")];
     if (status !== "all") filters.push(eq(users.status, status));
+    // Subquery, bukan join: pengguna dengan beberapa peran tetap dihitung sekali.
+    if (role)
+      filters.push(
+        exists(
+          this.#orm
+            .select({ found: sql`1` })
+            .from(userRoles)
+            .where(and(eq(userRoles.userId, users.id), eq(userRoles.roleId, role))),
+        ),
+      );
     if (q) filters.push(or(contains(users.fullName, q), contains(users.email, q)));
     const where = and(...filters);
 
@@ -61,6 +71,28 @@ export class D1UserRepository implements UserRepository {
       .from(users)
       .where(and(eq(users.id, id), eq(users.realm, "internal")));
     return (await this.#withRoles(rows))[0] ?? null;
+  }
+
+  async findDetail(id: string): Promise<UserDetail | null> {
+    const row = await this.#orm
+      .select({
+        ...userColumns,
+        createdAt: users.createdAt,
+        isGoogleLinked: sql<number>`${users.googleSub} IS NOT NULL`,
+      })
+      .from(users)
+      .where(and(eq(users.id, id), eq(users.realm, "internal")))
+      .get();
+    if (!row) return null;
+    const { createdAt, isGoogleLinked, ...summary } = row;
+    const [user] = await this.#withRoles([summary]);
+    return user
+      ? {
+          ...user,
+          createdAt: new Date(createdAt).toISOString(),
+          isGoogleLinked: isGoogleLinked === 1,
+        }
+      : null;
   }
 
   async listRoles(): Promise<Role[]> {

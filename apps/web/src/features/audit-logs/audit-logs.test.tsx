@@ -76,6 +76,30 @@ describe("Riwayat Aktivitas", () => {
     await waitFor(() => expect(requested().at(-1)).toBe("/api/v1/admin/audit-logs?"));
   });
 
+  it("menghitung nomor halaman saat maju dan mundur, tanpa mengirimnya ke server", async () => {
+    const user = userEvent.setup();
+    open({ [LOGS]: () => page([entry, guest], { older: "1-1", newer: "9-9" }) });
+    expect(await screen.findByText("Halaman 1, 2 catatan")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Lebih lama" }));
+    expect(await screen.findByText("Halaman 2, 2 catatan")).toBeTruthy();
+    await waitFor(() => expect(requested().at(-1)).toBe("/api/v1/admin/audit-logs?before=1-1"));
+    await user.click(screen.getByRole("button", { name: "Lebih baru" }));
+    expect(await screen.findByText("Halaman 1, 2 catatan")).toBeTruthy();
+    await waitFor(() => expect(requested().at(-1)).toBe("/api/v1/admin/audit-logs?after=9-9"));
+  });
+
+  it("mengganti baris per halaman kembali ke catatan terbaru", async () => {
+    open({ [LOGS]: () => page([entry]) }, "/app/riwayat-aktivitas?before=1-1&page=3");
+    await userEvent.selectOptions(await screen.findByLabelText("Baris per halaman"), "50");
+    await waitFor(() => expect(requested().at(-1)).toBe("/api/v1/admin/audit-logs?pageSize=50"));
+    expect(screen.getByText("Halaman 1, 1 catatan")).toBeTruthy();
+  });
+
+  it("tidak menebak nomor bila alamatnya hanya menunjuk posisi", async () => {
+    open({ [LOGS]: () => page([entry]) }, "/app/riwayat-aktivitas?before=1-1");
+    expect(await screen.findByText("1 catatan")).toBeTruthy();
+  });
+
   it("menampilkan galat dan bisa mencoba lagi", async () => {
     let fail = true;
     const user = userEvent.setup();

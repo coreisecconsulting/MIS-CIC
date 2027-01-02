@@ -20,6 +20,8 @@ export type User = z.infer<typeof userSchema>;
 
 export const userListQuerySchema = listQuerySchema.extend({
   status: userStatusSchema.or(z.literal("all")).default("all"),
+  /** ID peran; kosong berarti semua peran. */
+  role: z.string().max(100).default(""),
 });
 export type UserListQuery = z.infer<typeof userListQuerySchema>;
 
@@ -42,4 +44,11 @@ export const updateUserSchema = z.strictObject({
 export type UpdateUser = z.infer<typeof updateUserSchema>;
 
 export const userResponseSchema = z.object({ data: userSchema });
+/** Rincian satu pengguna. Tautan Google hanya ada atau tidak; ID akunnya tidak pernah dikirim. */
+export const userDetailSchema = userSchema.extend({
+  createdAt: z.iso.datetime(),
+  isGoogleLinked: z.boolean(),
+});
+export type UserDetail = z.infer<typeof userDetailSchema>;
+export const userDetailResponseSchema = z.object({ data: userDetailSchema });
 export const userPageSchema = pageSchema(userSchema);
