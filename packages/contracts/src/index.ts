@@ -25,6 +25,7 @@ export * from "./members";
 export * from "./option-import";
 export * from "./permissions";
 export * from "./phone";
+export * from "./programs";
 export * from "./projects";
 export * from "./public-consultants";
 export * from "./realm";

@@ -34,12 +34,16 @@ function mockDirectory(respond: (path: string) => Response | Promise<Response>) 
   const transport = vi.fn<typeof fetch>(async (input) => {
     if (String(input).startsWith("/api/v1/public/landing/consultants"))
       return respond(String(input));
+    if (String(input).endsWith("/landing/services")) return Response.json({ data: [] });
     if (String(input).includes("indonesia-provinces")) return new Response(svg);
     throw new Error("Unexpected request");
   });
   vi.stubGlobal("fetch", transport);
   return transport;
 }
+
+const directoryCalls = (transport: ReturnType<typeof mockDirectory>) =>
+  transport.mock.calls.filter(([path]) => String(path).includes("/landing/consultants"));
 
 const source = { load: loadPublicDirectory, map: consultantMap };
 const renderDirectory = () => render(<LandingPage directorySource={source} />);
@@ -96,9 +100,7 @@ describe("integrasi direktori landing", () => {
     expect(within(map).getByRole("button", { name: "Jawa Timur: 1 konsultan" })).toBeTruthy();
     expect(within(directory).queryByText("Profil Contoh Barat")).toBeNull();
     expect(within(directory).getByText("Profil Contoh Timur")).toBeTruthy();
-    expect(transport.mock.calls.filter(([path]) => String(path).startsWith("/api/"))).toHaveLength(
-      1,
-    );
+    expect(directoryCalls(transport)).toHaveLength(1);
   });
 
   it("membaca semua halaman, lalu peta, ranking, saringan, dan kartu menghitung orang yang sama", async () => {
@@ -145,9 +147,7 @@ describe("integrasi direktori landing", () => {
     expect(directory.queryByRole("button", more)).toBeNull();
     fireEvent.click(directory.getByRole("button", { name: "Pemasaran" }));
     expect(cards()).toHaveLength(8);
-    expect(transport.mock.calls.filter(([path]) => String(path).startsWith("/api/"))).toHaveLength(
-      2,
-    );
+    expect(directoryCalls(transport)).toHaveLength(2);
   });
 
   it("halaman kedua yang gagal tidak menampilkan jumlah yang belum lengkap", async () => {
@@ -219,8 +219,8 @@ describe("integrasi direktori landing", () => {
     const transport = mockDirectory(() => pending.promise);
     const page = renderDirectory();
     await screen.findByText("Memuat direktori konsultan…");
-    await vi.waitFor(() => expect(transport).toHaveBeenCalled());
-    const signal = transport.mock.calls[0]?.[1]?.signal;
+    await vi.waitFor(() => expect(directoryCalls(transport)).toHaveLength(1));
+    const signal = directoryCalls(transport)[0]?.[1]?.signal;
     page.unmount();
     expect(signal?.aborted).toBe(true);
     await act(async () => pending.resolve(Response.json(body)));

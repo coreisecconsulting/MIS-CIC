@@ -75,6 +75,8 @@ export const CANDIDATES = {
 const OLDEST = 9;
 /** Isinya boleh bertambah, karena migration menambah peran dan izinnya. */
 const GROWING = new Set(["roles", "role_permissions"]);
+/** Migration yang mengisi tabel lama, dengan jumlah barisnya yang tepat. Selain ini tetap ditolak. */
+const SEEDED = { "0018_service_master.sql": { programs: 8 } };
 
 /** Pesan yang aman ditampilkan. Pesan dari SQLite bisa memuat potongan data, jadi tidak diteruskan. */
 class Stop extends Error {}
@@ -334,11 +336,16 @@ export function rehearse(db, migrations = MIGRATIONS, { isCutover = false } = {}
   applyMigrations(reference, pending);
   check("Sesudah");
   const after = snapshot(db, before.columns);
+  const seeded = (table) =>
+    pending.reduce((sum, { name }) => sum + (SEEDED[name]?.[table] ?? 0), 0);
   const tables = Object.keys(before.prints).map((table) => {
     const [old, now] = [before.prints[table], after.prints[table]];
     const lost = lostRows(old, now);
     expect(lost === 0, `${table}: ${lost} baris lama hilang atau berubah`);
-    expect(GROWING.has(table) || old.length === now.length, `${table}: jumlah barisnya berubah`);
+    expect(
+      GROWING.has(table) || now.length === old.length + seeded(table),
+      `${table}: jumlah barisnya berubah`,
+    );
     return { tabel: table, sebelum: old.length, sesudah: now.length, hilang: lost };
   });
   expect(count(db, SUPER_ADMINS) === superAdmins, "Sesudah: jumlah Super Admin aktif berubah");

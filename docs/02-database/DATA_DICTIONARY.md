@@ -491,17 +491,22 @@ index ix_results_client (client_id, published_at) bila `withdrawn_at IS NULL`.
 
 ### programs
 
-Program layanan: IBC, Pre-Assessment, pendampingan, dan gabungannya nanti.
+Master layanan: satu sumber untuk halaman depan, formulir pengajuan, daftar pengajuan, dan CRM. Dikelola di Master Layanan. Kunci tidak berubah dan barisnya tidak bisa dihapus (migration `0018`).
 
 | Kolom | Tipe | Null | Default | Kunci | Keterangan |
 |---|---|---|---|---|---|
 | id | TEXT | tidak | - | PK | UUIDv7 |
 | key | TEXT | tidak | - | U | Kunci stabil, misalnya ibc |
 | name | TEXT | tidak | - | - | Nama program |
+| summary | TEXT | ya | - | - | Keterangan singkat, paling banyak 300 huruf |
+| icon_key | TEXT | tidak | `briefcase` | - | Ikon dari daftar tetap di kontrak |
+| is_public | INTEGER | tidak | `0` | - | Tampil di halaman depan |
 | is_requestable | INTEGER | tidak | `0` | - | Bisa dipilih member |
+| sort_order | INTEGER | tidak | - | - | Urutan di semua daftar |
 | has_assessment | INTEGER | tidak | `1` | - | Memakai alur submit dan QA |
 | replaced_by_program_id | TEXT | ya | - | FK programs | Program pengganti saat digabung |
 | is_active | INTEGER | tidak | `1` | - | Bisa dipakai untuk pekerjaan baru |
+| created_at, updated_at, version | INTEGER | tidak | `0`, `0`, `1` | - | Waktu dan versi untuk perubahan bersamaan |
 
 ### program_versions
 

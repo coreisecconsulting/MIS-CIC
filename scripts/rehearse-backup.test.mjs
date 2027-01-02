@@ -99,13 +99,30 @@ for (const amount of [9, 10, 15])
     assert.deepEqual(result.problems, []);
     assert.deepEqual(
       [result.applied, result.total, result.triggers, result.superAdmins],
-      [amount, MIGRATIONS.length, 55, 1],
+      [amount, MIGRATIONS.length, 58, 1],
     );
     const table = (name) => result.tables.find(({ tabel }) => tabel === name);
     assert.deepEqual(table("users"), { tabel: "users", sebelum: 2, sesudah: 2, hilang: 0 });
     assert.deepEqual(table("sessions"), { tabel: "sessions", sebelum: 2, sesudah: 2, hilang: 0 });
     assert.deepEqual([table("roles").sebelum, table("roles").sesudah], [amount < 11 ? 6 : 7, 7]);
   });
+
+test("0018 menambah tepat delapan layanan; tambahan lain di tabel yang sama tetap ditolak", () => {
+  const index = MIGRATIONS.findIndex(({ name }) => name === "0018_service_master.sql");
+  const programs = (migrations) => {
+    const result = rehearse(database(15), migrations);
+    return [result.tables.find(({ tabel }) => tabel === "programs"), result.problems];
+  };
+  assert.deepEqual(programs(MIGRATIONS), [
+    { tabel: "programs", sebelum: 3, sesudah: 11, hilang: 0 },
+    [],
+  ]);
+  const extra = "INSERT INTO programs (id, key, name, sort_order) VALUES ('x', 'x', 'Lain', 99);";
+  const changed = MIGRATIONS.map((item, at) =>
+    at === index ? { ...item, sql: `${item.sql}\n${extra}` } : item,
+  );
+  assert.deepEqual(programs(changed)[1], ["programs: jumlah barisnya berubah"]);
+});
 
 const cutover = (db) => rehearse(db, candidateMigrations("baf49f9"), { isCutover: true });
 const CONSULTATION_ACCESS =

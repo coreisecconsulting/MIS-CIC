@@ -34,7 +34,7 @@ describe("landing page publik", () => {
     ).toEqual(["Tentang CORe ISEC", "Layanan kami", "Siap menata bisnis Anda?"]);
   });
 
-  it("menampilkan alur lima langkah dan delapan layanan sesuai urutan, tanpa deskripsi", () => {
+  it("menampilkan alur lima langkah", () => {
     page();
     const steps = within(screen.getByRole("list", { name: "Alur layanan" })).getAllByRole(
       "listitem",
@@ -45,21 +45,6 @@ describe("landing page publik", () => {
       "03Assessment",
       "04Presentasi hasil",
       "05Pendampingan",
-    ]);
-    // Seluruh isi kartunya, bukan judulnya saja: deskripsi resmi belum tersedia.
-    expect(
-      within(screen.getByRole("list", { name: "Layanan" }))
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual([
-      "Assessment Kesyar'ian Bisnis",
-      "Shariah Corporate Re-Modeling",
-      "Pre-Assessment Business Syariah",
-      "Offline Business Diagnostic Visit",
-      "Opening & Stabilization Program",
-      "Penataan Sistem Bisnis & Pendampingan Eksekusi",
-      "SBMC Kaffah Conversion (30 Hari)",
-      "Review & Redrafting Akad Syariah",
     ]);
   });
 
@@ -140,10 +125,12 @@ describe("landing page publik", () => {
     );
   });
 
-  it("terbuka tanpa login dan tanpa permintaan ke server", () => {
+  it("terbuka tanpa login, dan hanya meminta daftar layanan", () => {
     page();
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
+      "/api/v1/public/landing/services",
+    ]);
   });
 
   it("merek dan lingkaran hiasan tidak dibacakan dua kali", () => {

@@ -22,6 +22,7 @@ const LoginPage = lazy(() => import("../features/login/LoginPage"));
 const CrmPage = lazy(() => import("../features/clients/CrmPage"));
 const RequestsPage = lazy(() => import("../features/clients/RequestsPage"));
 const CrmSettingsPage = lazy(() => import("../features/crm-settings/CrmSettingsPage"));
+const ProgramsPage = lazy(() => import("../features/programs/ProgramsPage"));
 const OptionsPage = lazy(() => import("../features/master-data/OptionsPage"));
 const OwnProfilePage = lazy(() => import("../features/consultants/own-profile/OwnProfilePage"));
 const MyProjectsPage = lazy(() => import("../features/projects/MyProjectsPage"));
@@ -94,7 +95,10 @@ export const routes: RouteObject[] = [
       },
       {
         element: <RequirePermission permission="master-data.manage" />,
-        children: [{ path: "kategori", element: <OptionsPage /> }],
+        children: [
+          { path: "kategori", element: <OptionsPage /> },
+          { path: "layanan", element: <ProgramsPage /> },
+        ],
       },
       {
         element: <RequirePermission permission="consultants.manage" scope="own" />,

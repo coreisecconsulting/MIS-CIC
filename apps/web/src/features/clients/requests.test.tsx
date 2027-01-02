@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { denied, openApp, type Replies, signedIn } from "../../../test/render-app";
 
 const SEARCH = "/api/v1/consultation-requests/search";
+const PROGRAMS = "/api/v1/consultation-requests/programs";
 const ALLOWED = ["clients.read", "consultation-requests.read"];
 const sent = {
   id: "p1",
@@ -22,7 +23,12 @@ const sent = {
 const page = (data: object[]) =>
   Response.json({ data, meta: { page: 1, pageSize: 25, total: data.length } });
 const open = (reply: () => Response, permissions = ALLOWED, path = "/app/pengajuan") =>
-  openApp(path, { ...signedIn(...permissions), [`POST ${SEARCH}`]: reply } satisfies Replies);
+  openApp(path, {
+    ...signedIn(...permissions),
+    [`POST ${SEARCH}`]: reply,
+    [`GET ${PROGRAMS}`]: () =>
+      Response.json({ data: [{ key: "ibc", name: "Nama dari Master Layanan" }] }),
+  } satisfies Replies);
 const searches = () => vi.mocked(fetch).mock.calls.filter(([url]) => url === SEARCH);
 const last = () => JSON.parse(String(searches().at(-1)?.[1]?.body));
 
@@ -44,6 +50,7 @@ describe("daftar pengajuan", () => {
     const router = open(() => page([]));
     await screen.findByText("Belum ada pengajuan.");
     await user.selectOptions(screen.getByRole("combobox", { name: "Status pengajuan" }), "closed");
+    await screen.findByRole("option", { name: "Nama dari Master Layanan" });
     await user.selectOptions(screen.getByRole("combobox", { name: "Layanan" }), "ibc");
     await user.type(screen.getByRole("searchbox", { name: "Cari usaha atau kode klien" }), "toko");
     await waitFor(() =>

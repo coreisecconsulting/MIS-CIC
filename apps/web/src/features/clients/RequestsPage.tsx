@@ -1,4 +1,4 @@
-import { requestProgramKeySchema, requestStatusSchema } from "@cic/contracts";
+import { requestStatusSchema } from "@cic/contracts";
 import { useState } from "react";
 import { FilterSelect } from "@/components/atoms/Select";
 import { PageHeader } from "@/components/molecules/PageHeader";
@@ -7,9 +7,8 @@ import { Toolbar } from "@/components/organisms/Toolbar";
 import { useListParams } from "@/lib/list-params";
 import { requestStatuses } from "@/lib/request-status";
 import { useAuthorizationKey } from "@/session/private-data";
-import { useConsultationRequests } from "./api";
+import { useConsultationRequests, useRequestPrograms } from "./api";
 import { RequestTable } from "./components/RequestTable";
-import { programLabels } from "./labels";
 
 /** Sama dengan bawaan `consultationRequestSearchSchema`. */
 const defaultFilters = { status: "", program: "", sort: "createdAt:desc" };
@@ -17,10 +16,6 @@ const defaultFilters = { status: "", program: "", sort: "createdAt:desc" };
 const statuses = [
   { value: "", label: "Semua status" },
   ...requestStatusSchema.options.map((value) => ({ value, label: requestStatuses[value].label })),
-];
-const programs = [
-  { value: "", label: "Semua layanan" },
-  ...requestProgramKeySchema.options.map((value) => ({ value, label: programLabels[value] })),
 ];
 const sorts = [
   { value: "createdAt:desc", label: "Terbaru" },
@@ -37,6 +32,11 @@ function RequestsScreen() {
   const { q: _ignored, ...filters } = params;
   const [q, setQ] = useState("");
   const requests = useConsultationRequests({ ...filters, q });
+  const services = useRequestPrograms();
+  const programs = [
+    { value: "", label: services.isError ? "Layanan gagal dimuat" : "Semua layanan" },
+    ...(services.data?.data ?? []).map(({ key, name }) => ({ value: key, label: name })),
+  ];
   const isFiltered = q !== "" || params.status !== "" || params.program !== "";
 
   return (

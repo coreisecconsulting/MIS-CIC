@@ -56,7 +56,8 @@ Parameter seragam: `page`, `pageSize` (10, 25, 50), `q`, `sort=name:asc`, dan fi
 |---|---|
 | Auth | `GET /auth/options`, `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/logout`, `POST /auth/local` (hanya di komputer pengembangan) |
 | Saya | `GET /me`, `GET /me/sessions`, `DELETE /me/sessions/{id}`, `DELETE /me/sessions` (keluar dari semua perangkat), `GET, POST, PATCH /me/todos`, `GET /me/earnings`, `GET, PATCH /me/consultant-profile`, `PUT /me/consultant-profile/availability` (bagian 11) |
-| Publik | `GET /public/landing`, `GET /public/landing/consultants`, `POST /public/members`, `GET, POST /public/forms/{token}` |
+| Publik | `GET /public/landing`, `GET /public/landing/consultants`, `GET /public/landing/services`, `POST /public/members`, `GET, POST /public/forms/{token}` |
+| Layanan | `GET, POST /programs`, `PATCH /programs/{id}`, `POST /programs/{id}/move` (izin `master-data.manage`); `GET /consultation-requests/programs` untuk saringan pengajuan |
 | Konsultan | `POST /consultants`, `POST /consultants/link`, `GET /consultants/linkable-users?q=`, `GET /consultants/form-options`, `GET /consultants`, `GET /consultants/filter-options`, `GET /consultants/{id}` (bagian 11); `PATCH /consultants/{id}`, `POST /consultants/{id}/archive`, `POST /consultants/{id}/restore`, `POST /consultants/export`, `POST /consultants/import` |
 | Member | `POST /members/search`, `GET /members/filter-options`, `POST /members/{id}/disable`, `POST /members/{id}/enable`, `GET, PATCH /portal/profile`, `GET, POST /portal/requests` (bagian 17) |
 | Klien | `POST /clients`, `POST /clients/search`, `GET, PATCH /clients/{id}`, `POST /clients/{id}/archive`, `POST /clients/{id}/restore`, `POST /clients/{id}/stage`, `GET, POST /clients/{id}/followups`, `POST /clients/{id}/followups/{followUpId}/complete`, `GET, POST /clients/{id}/delegations`, `DELETE /delegations/{id}` |

@@ -39,6 +39,7 @@ export type LandingStep = { title: string; detail?: string | undefined };
 export type ServiceAccent = "brand" | "accent" | "ink";
 export type LandingService = {
   title: string;
+  summary?: string | undefined;
   icon: LucideIcon;
   accent: ServiceAccent;
 };
@@ -97,7 +98,8 @@ export type LandingContent = {
   partners?: { title: string; items: readonly LandingPartner[] } | undefined;
   about: LandingHeading & { highlights?: readonly string[] | undefined };
   journey: { steps: readonly LandingStep[]; note?: string | undefined };
-  services: LandingHeading & { items: readonly LandingService[] };
+  /** Tanpa `items`, daftarnya dibaca dari Master Layanan. */
+  services: LandingHeading & { items?: readonly LandingService[] | undefined };
   statistics: LandingStatistics;
   impact?: { note: string; quote?: LandingQuote | undefined } | undefined;
   consultants?: ConsultantDirectory | undefined;

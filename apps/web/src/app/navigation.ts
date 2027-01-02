@@ -1,6 +1,7 @@
 import type { Permission, Scope } from "@cic/contracts";
 import {
   Activity,
+  BriefcaseBusiness,
   Building2,
   FolderKanban,
   History,
@@ -104,6 +105,13 @@ export const navigation: NavigationItem[] = [
     group: "Administrasi",
     label: "Kategori",
     icon: ListChecks,
+    permission: "master-data.manage",
+  },
+  {
+    to: "/app/layanan",
+    group: "Administrasi",
+    label: "Layanan",
+    icon: BriefcaseBusiness,
     permission: "master-data.manage",
   },
   {

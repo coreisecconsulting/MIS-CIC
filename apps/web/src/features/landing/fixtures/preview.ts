@@ -1,4 +1,16 @@
-import { Building2, Landmark, Sprout, Store, Warehouse } from "lucide-react";
+import {
+  Building2,
+  ClipboardCheck,
+  FilePen,
+  FileSearch,
+  Landmark,
+  MapPinned,
+  RefreshCw,
+  Sprout,
+  Store,
+  Warehouse,
+  Workflow,
+} from "lucide-react";
 import { consultantMap } from "../consultant-map";
 import { publicContact } from "../contact";
 import { landingContent } from "../content";
@@ -61,8 +73,20 @@ export const landingPreview: LandingPreview = {
       { title: "Pendampingan", detail: "Implementasi & monitoring berkala" },
     ],
   },
-  // Daftarnya resmi, jadi sama dengan halaman biasa.
-  services: landingContent.services,
+  // Mode demo tidak punya server, jadi daftarnya disalin dari isi awal Master Layanan.
+  services: {
+    ...landingContent.services,
+    items: [
+      { title: "Assessment Kesyar'ian Bisnis", icon: ClipboardCheck, accent: "brand" },
+      { title: "Shariah Corporate Re-Modeling", icon: Building2, accent: "accent" },
+      { title: "Pre-Assessment Business Syariah", icon: FileSearch, accent: "ink" },
+      { title: "Offline Business Diagnostic Visit", icon: MapPinned, accent: "brand" },
+      { title: "Opening & Stabilization Program", icon: Store, accent: "accent" },
+      { title: "Penataan Sistem Bisnis & Pendampingan Eksekusi", icon: Workflow, accent: "ink" },
+      { title: "SBMC Kaffah Conversion (30 Hari)", icon: RefreshCw, accent: "brand" },
+      { title: "Review & Redrafting Akad Syariah", icon: FilePen, accent: "accent" },
+    ],
+  },
   // `consultants` dan `provinces` sama dengan isi direktori di bawah; dijaga preview.test.tsx.
   statistics: { businesses: 6, projects: 3, consultants: 40, provinces: 13 },
   impact: {

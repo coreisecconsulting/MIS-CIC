@@ -19,6 +19,7 @@ import {
   crmColumnResponseSchema,
   followUpSavedResponseSchema,
   type MoveClientStage,
+  requestProgramsResponseSchema,
   type ScheduleFollowUp,
   type UpdateClient,
   updateClientResponseSchema,
@@ -79,6 +80,24 @@ export function useConsultationRequests(search: Record<string, string>) {
       ),
     placeholderData: (previous, last) =>
       last?.queryKey[REQUESTS.length] === authorization ? previous : undefined,
+    enabled: authorization !== null,
+  });
+}
+
+/** Nama layanan dari Master Layanan, untuk saringan pengajuan. */
+export function useRequestPrograms() {
+  const authorization = useAuthorizationKey();
+  const read = usePrivateRead();
+  return useQuery({
+    ...PRIVATE_DATA,
+    queryKey: [...REQUESTS, authorization, "programs"],
+    queryFn: ({ queryKey, signal }) =>
+      read(queryKey, (headers) =>
+        apiGet("/consultation-requests/programs", requestProgramsResponseSchema, {
+          headers,
+          signal,
+        }),
+      ),
     enabled: authorization !== null,
   });
 }

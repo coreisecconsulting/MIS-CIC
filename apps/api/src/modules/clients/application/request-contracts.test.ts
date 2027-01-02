@@ -139,7 +139,7 @@ describe("isian pengajuan", () => {
   );
 
   it("menolak layanan, kunci, dan isi yang tidak wajar", () => {
-    expect(accepts({ programKey: "engagement" })).toBe(false);
+    expect(accepts({ programKey: "Bukan Kunci" })).toBe(false);
     expect(accepts({ answers: { "kunci aneh": "x" } })).toBe(false);
     expect(accepts({ answers: { nama: "x".repeat(2001) } })).toBe(false);
     for (const hidden of ["a\u202Eb", "\u3164"])

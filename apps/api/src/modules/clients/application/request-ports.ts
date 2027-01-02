@@ -2,7 +2,7 @@ import type {
   ConsultationRequestPage,
   ConsultationRequestSearch,
   OwnRequests,
-  RequestProgramKey,
+  RequestProgram,
   RequestSection,
 } from "@cic/contracts";
 
@@ -23,7 +23,7 @@ export type NewRequest = {
   memberId: string;
   userId: string;
   idempotencyKey: string;
-  program: { id: string; key: RequestProgramKey };
+  program: { id: string; key: string };
   formVersion: string;
   /** Satu JSON per bagian yang terisi. */
   sections: Partial<Record<RequestSection, string>>;
@@ -43,7 +43,7 @@ export interface ConsultationRequests {
   load(query: {
     memberId: string;
     idempotencyKey: string;
-    programKey: RequestProgramKey;
+    programKey: string;
     cityCode: string | null;
   }): Promise<RequestContext>;
   /**
@@ -58,4 +58,6 @@ export interface ConsultationRequests {
 /** Pengajuan semua member, untuk Tim Pusat. Haknya diperiksa use case. */
 export interface ConsultationRequestListReader {
   search(search: ConsultationRequestSearch): Promise<ConsultationRequestPage>;
+  /** Semua layanan, termasuk yang nonaktif, untuk saringannya. */
+  listPrograms(): Promise<RequestProgram[]>;
 }

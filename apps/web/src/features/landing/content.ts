@@ -1,13 +1,3 @@
-import {
-  Building2,
-  ClipboardCheck,
-  FilePen,
-  FileSearch,
-  MapPinned,
-  RefreshCw,
-  Store,
-  Workflow,
-} from "lucide-react";
 import { publicContact } from "./contact";
 import type { LandingContent } from "./landing.types";
 import { publicStatistics } from "./statistics";
@@ -21,6 +11,7 @@ export const loginHref = "/portal/masuk";
  *
  * Sengaja tidak ada: angka, klaim, mitra, testimoni, dan profil konsultan (Q-04). Semuanya menunggu
  * persetujuan pemilik proyek; contohnya hanya ada di `fixtures/preview.ts`. Kontak ada di `contact.ts`.
+ * Daftar layanan juga tidak ditulis di sini: dibaca dari Master Layanan lewat `services-api.ts`.
  * Mengubah urutan atau nama tahap cukup di `journey.steps`.
  */
 export const landingContent: LandingContent = {
@@ -55,17 +46,6 @@ export const landingContent: LandingContent = {
   services: {
     eyebrow: "LAYANAN",
     title: "Layanan kami",
-    // Nama dan urutan dari pemilik proyek (31 Desember 2026). Deskripsi resminya belum ada.
-    items: [
-      { title: "Assessment Kesyar'ian Bisnis", icon: ClipboardCheck, accent: "brand" },
-      { title: "Shariah Corporate Re-Modeling", icon: Building2, accent: "accent" },
-      { title: "Pre-Assessment Business Syariah", icon: FileSearch, accent: "ink" },
-      { title: "Offline Business Diagnostic Visit", icon: MapPinned, accent: "brand" },
-      { title: "Opening & Stabilization Program", icon: Store, accent: "accent" },
-      { title: "Penataan Sistem Bisnis & Pendampingan Eksekusi", icon: Workflow, accent: "ink" },
-      { title: "SBMC Kaffah Conversion (30 Hari)", icon: RefreshCw, accent: "brand" },
-      { title: "Review & Redrafting Akad Syariah", icon: FilePen, accent: "accent" },
-    ],
   },
   statistics: publicStatistics,
   callToAction: {
