@@ -3,7 +3,8 @@
  * `smoke-web.mjs`; tanpa modul Node, supaya apps/api/test/production-policy.integration.test.ts bisa
  * menjalankannya terhadap aplikasi yang sebenarnya.
  *
- * Kebijakannya di docs/06-planning/EARLY_OPERATIONAL_RELEASE.md, keputusan 31 Desember 2026.
+ * Kebijakannya di docs/06-planning/EARLY_OPERATIONAL_RELEASE.md, keputusan 31 Desember 2026 dan
+ * 2 Januari 2027.
  */
 
 /** Satu bacaan per modul. Setiap alamat dijaga test agar memang ada di aplikasi. */
@@ -159,8 +160,9 @@ async function gateProblems(get) {
   const registration = await get("/api/v1/public/registration");
   if (registration.status !== 200)
     problems.push(`pendaftaran: status seharusnya 200, aktual ${describe(registration)}`);
-  else if (!isDeepEqual(registration.body?.data, { isOpen: false }))
-    problems.push("pendaftaran: harus tertutup selama rilis");
+  // Aplikasi menjawab terbuka hanya bila sakelar, teks persetujuan, dan Turnstile semuanya sah.
+  else if (!isDeepEqual(registration.body?.data, { isOpen: true }))
+    problems.push("pendaftaran: harus tetap terbuka, tanpa data apa pun bagi yang belum masuk");
 
   const directory = await get("/api/v1/public/landing/consultants");
   if (directory.status !== 200)

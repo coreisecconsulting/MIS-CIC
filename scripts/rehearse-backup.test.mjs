@@ -205,10 +205,6 @@ const violations = {
     member("x", { status: "disabled", sub: null, reason: PENDING }),
     "1 Member menunggu persetujuan, padahal persetujuannya berlaku",
   ],
-  "pendaftaran masih terbuka": [
-    "UPDATE member_registration SET is_open = 1, consent_version = 'pilot-1' WHERE id = 1;",
-    "pendaftaran Member terbuka",
-  ],
 };
 for (const [name, [change, problem]] of Object.entries(violations))
   test(`Member tidak lulus: ${name}`, () => {
@@ -235,9 +231,17 @@ const registrations = {
     "UPDATE member_registration SET consent_version = 'uji-development-1';",
     /tidak valid/,
   ],
-  terbuka: [
-    "UPDATE member_registration SET is_open = 1, consent_version = 'pilot-1';",
-    /pendaftaran Member terbuka/,
+  "terbuka dengan teks yang tidak dikenal": [
+    "UPDATE member_registration SET is_open = 1, consent_version = 'uji-development-1';",
+    /tidak valid/,
+  ],
+  "terbuka dengan versi yang tidak valid": [
+    "UPDATE member_registration SET is_open = 1, consent_version = 'pilot-1', version = 0;",
+    /tidak valid/,
+  ],
+  "terbuka tanpa teks persetujuan": [
+    unchecked("UPDATE member_registration SET is_open = 1, consent_version = NULL"),
+    /pemeriksaan keutuhan gagal/,
   ],
 };
 for (const [name, [change, problem]] of Object.entries(registrations))
@@ -249,11 +253,17 @@ for (const [name, [change, problem]] of Object.entries(registrations))
     }
   });
 
-test("pendaftaran yang pernah dibuka lalu ditutup tetap lulus", () => {
-  const db = database(15);
-  db.exec("UPDATE member_registration SET consent_version = 'pilot-1', version = 3;");
-  assert.deepEqual(cutover(db).problems, []);
-});
+for (const isOpen of [true, false])
+  test(`pendaftaran yang ${isOpen ? "sedang terbuka" : "pernah dibuka lalu ditutup"} lulus`, () => {
+    for (const run of [cutover, rehearse]) {
+      const db = database(15);
+      db.exec(`${LEGITIMATE} UPDATE member_registration
+        SET is_open = ${Number(isOpen)}, consent_version = 'pilot-1', version = 3;`);
+      const result = run(db);
+      assert.deepEqual(result.problems, []);
+      assert.equal(result.isRegistrationOpen, isOpen);
+    }
+  });
 
 const mismatches = {
   "trigger hilang": ["DROP TRIGGER client_followups_kept", /definisi skema berbeda/],

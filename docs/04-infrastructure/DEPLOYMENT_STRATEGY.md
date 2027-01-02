@@ -152,7 +152,7 @@ Bila latihannya gagal, secret lama masih ada: batalkan perubahan ini lewat Pull 
 
 **Production**, saat rilis berikutnya sudah diizinkan secara tertulis
 
-1. 🟦 Buat token tingkat akun yang terpisah (PRODUCTION_RUNBOOK bagian 3), lalu simpan sebagai `CLOUDFLARE_DEPLOY_TOKEN` di Environment `production`. Pastikan WAF sudah memakai aturan operasional dan pendaftaran tertutup, karena smoke test terakhir memeriksanya (TD-35).
+1. 🟦 Buat token tingkat akun yang terpisah (PRODUCTION_RUNBOOK bagian 3), lalu simpan sebagai `CLOUDFLARE_DEPLOY_TOKEN` di Environment `production`. Pastikan WAF sudah memakai aturan operasional dan pendaftaran Member terbuka, karena smoke test terakhir memeriksanya (TD-35).
 2. 🟩 Gabungkan ke `main`. **Sampai langkah ini, `main` masih memakai workflow lama**, yang menerima `true` juga untuk run baru.
 3. 🟦 Langsung hapus `CLOUDFLARE_API_TOKEN` di Environment `production`, sebelum memulai rilis.
 4. 🟩 Rilis lewat `pnpm release run production`. Bila token barunya salah, rilis berhenti di langkah titik pemulihan, sebelum migration.

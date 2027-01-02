@@ -258,7 +258,10 @@ const MEMBER_RULES = {
       AND u.disabled_reason IN ('persetujuan-member-belum-ada', 'erased') AND EXISTS (${CONSENT})`,
 };
 
-/** Yang lulus hanya satu keadaan: tepat satu baris, id 1, tertutup, dengan isi yang sah. */
+/**
+ * Tepat satu baris, id 1, dengan isi yang sah. Pendaftaran boleh terbuka (keputusan 2 Januari 2027),
+ * tetapi hanya dengan teks persetujuan yang berlaku di production.
+ */
 function registrationProblem(db) {
   const found = rows(
     db,
@@ -267,12 +270,13 @@ function registrationProblem(db) {
   const [setting] = found;
   if (found.length !== 1 || setting.id !== 1)
     return "pengaturan pendaftaran Member bukan tepat satu baris dengan id 1";
-  if (setting.is_open === 1) return "pendaftaran Member terbuka";
+  const hasConsent = PRODUCTION_CONSENTS.includes(setting.consent_version);
   const isValid =
-    setting.is_open === 0 &&
     Number.isInteger(setting.version) &&
     setting.version >= 1 &&
-    (setting.consent_version === null || PRODUCTION_CONSENTS.includes(setting.consent_version));
+    (setting.is_open === 1
+      ? hasConsent
+      : setting.is_open === 0 && (hasConsent || setting.consent_version === null));
   return isValid ? null : "pengaturan pendaftaran Member tidak valid";
 }
 
@@ -355,6 +359,8 @@ export function rehearse(db, migrations = MIGRATIONS, { isCutover = false } = {}
     superAdmins,
     triggers,
     members: { active: members("active"), disabled: members("disabled") },
+    isRegistrationOpen:
+      count(db, "SELECT COUNT(*) FROM member_registration WHERE is_open = 1") === 1,
   };
 }
 
@@ -413,7 +419,7 @@ function main([file, checksum, ...options]) {
   if (result.problems.length > 0) throw new Stop(`${result.problems.length} ketidakcocokan`);
   console.table(result.tables);
   console.log(
-    `Migration ${result.applied} menjadi ${result.total}; trigger ${result.triggers}; Super Admin aktif ${result.superAdmins}; Member aktif ${result.members.active}, nonaktif ${result.members.disabled}.`,
+    `Migration ${result.applied} menjadi ${result.total}; trigger ${result.triggers}; Super Admin aktif ${result.superAdmins}; Member aktif ${result.members.active}, nonaktif ${result.members.disabled}; pendaftaran Member ${result.isRegistrationOpen ? "terbuka" : "tertutup"}.`,
   );
   console.log(
     isCutover

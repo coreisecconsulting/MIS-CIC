@@ -21,6 +21,9 @@ const PRODUCTION = {
   PUBLIC_DIRECTORY: "closed",
   GOOGLE_CLIENT_ID: "klien-uji",
   GOOGLE_CLIENT_SECRET: "rahasia-uji",
+  MEMBER_TURNSTILE_SITE_KEY: "0x4AAAAAAAcontohcontoh00",
+  TURNSTILE_SECRET: "rahasia-turnstile-uji",
+  MEMBER_REGISTRATION_APPROVED: "true",
 };
 const BLOCKED = "<!DOCTYPE html><title>Attention Required! | Cloudflare</title>";
 
@@ -59,9 +62,15 @@ const only = (path: string, change: (response: Response) => Response) => ({
   tamper: (at: string, response: Response) => (at === path ? change(response) : response),
 });
 
+const setRegistration = (isOpen: boolean, consentVersion: string) =>
+  env.DB.prepare("UPDATE member_registration SET is_open = ?, consent_version = ? WHERE id = 1")
+    .bind(isOpen ? 1 : 0, consentVersion)
+    .run();
+
 beforeEach(async () => {
   calls.length = 0;
   await clearIdentity();
+  await setRegistration(true, "pilot-1");
 });
 
 describe("kebijakan production operasional", () => {
@@ -165,11 +174,30 @@ describe("kebijakan production operasional", () => {
     expect(problems.join()).not.toContain("Nama Rahasia");
   });
 
-  it("menolak pendaftaran yang terbuka selama rilis", async () => {
+  const NOT_OPEN = [expect.stringContaining("pendaftaran: harus tetap terbuka")];
+
+  it.each([
+    ["sakelarnya ditutup", false, "pilot-1"],
+    ["teks persetujuannya bukan milik production", true, "uji-development-1"],
+  ])("menolak pendaftaran bila %s", async (_, isOpen, consentVersion) => {
+    await setRegistration(isOpen, consentVersion);
+    expect(await check()).toEqual(NOT_OPEN);
+  });
+
+  it.each(["TURNSTILE_SECRET", "MEMBER_TURNSTILE_SITE_KEY", "MEMBER_REGISTRATION_APPROVED"])(
+    "menolak pendaftaran tanpa %s, walau sakelarnya terbuka",
+    async (name) => {
+      expect(await check({ bindings: { [name]: undefined } })).toEqual(NOT_OPEN);
+    },
+  );
+
+  it("menolak formulir pendaftaran yang terbaca tanpa masuk, tanpa menulis isinya", async () => {
     const tamper = only("/api/v1/public/registration", () =>
-      Response.json({ data: { isOpen: true } }),
+      Response.json({ data: { isOpen: true, form: { email: "rahasia@contoh.test" } } }),
     );
-    expect(await check(tamper)).toEqual(["pendaftaran: harus tertutup selama rilis"]);
+    const problems = await check(tamper);
+    expect(problems).toEqual(NOT_OPEN);
+    expect(problems.join()).not.toContain("rahasia");
   });
 
   it.each([

@@ -103,7 +103,7 @@ function operationalAnswer({ method, url }) {
   const { pathname } = new URL(url, base);
   const answers = {
     "/auth/options": json(200, { data: { google: true, localUsers: [] } }),
-    "/api/v1/public/registration": json(200, { data: { isOpen: false } }),
+    "/api/v1/public/registration": json(200, { data: { isOpen: true } }),
     "/api/v1/public/landing/consultants": json(200, { data: { profiles: [], nextPage: null } }),
   };
   if (method === "POST" && pathname === "/api/v1/public/members")
