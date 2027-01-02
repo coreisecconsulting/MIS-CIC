@@ -1,5 +1,5 @@
 import { sessionPageSchema } from "@cic/contracts";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/app/query-client";
@@ -23,6 +23,24 @@ describe("portal Member", () => {
     );
   });
 
+  it("menunya ringkas, dan Profil tetap ditandai di Perangkat masuk", async () => {
+    openApp("/portal/perangkat", {
+      "GET /api/v1/me": () =>
+        Response.json({
+          data: meData("m1", "Member", ["portal.profile:own", "portal.requests:own"], [], "member"),
+        }),
+      "GET /api/v1/me/sessions": () =>
+        Response.json({ data: [], meta: { page: 1, pageSize: 25, total: 0 } }),
+    });
+    await screen.findByRole("heading", { name: "Perangkat masuk" });
+    const links = within(screen.getByRole("navigation", { name: "Menu Member" })).getAllByRole(
+      "link",
+    );
+    expect(links.map((link) => link.textContent)).toEqual(["Beranda", "Pengajuan", "Profil"]);
+    expect(links[2]?.className).toContain("border-accent");
+    expect(links[0]?.className).not.toContain("border-accent");
+  });
+
   it("pintu Member mengarah ke OAuth Member", async () => {
     openApp("/portal/masuk", {
       "GET /auth/options": () => Response.json({ data: { google: true, localUsers: [] } }),
@@ -37,7 +55,7 @@ describe("portal Member", () => {
 
   it("member diarahkan dari dashboard internal ke portal", async () => {
     openApp("/app", { "GET /api/v1/me": () => Response.json({ data: member }) });
-    await screen.findByRole("heading", { name: "Portal Member" });
+    await screen.findByRole("heading", { name: "Selamat datang, Member Contoh" });
     expect(screen.queryByRole("navigation", { name: "Menu utama" })).toBeNull();
   });
 
@@ -58,7 +76,7 @@ describe("portal Member", () => {
       businessAddress: null as string | null,
       version: 1,
     };
-    openApp("/portal/profil", {
+    const router = openApp("/portal/profil", {
       "GET /api/v1/me": () => Response.json({ data: member }),
       "GET /api/v1/portal/profile": () => Response.json({ data: record }),
       "GET /api/v1/regions/provinces": () =>
@@ -88,8 +106,12 @@ describe("portal Member", () => {
     await screen.findByRole("option", { name: "Kabupaten Bogor" });
     await user.selectOptions(screen.getByLabelText("Kota atau kabupaten"), "3201");
     await user.click(screen.getByRole("button", { name: "Simpan profil" }));
-    await screen.findByText("Profil dasar lengkap.");
+    // Kembali ke Beranda, yang langsung memakai profil terbaru.
+    await screen.findByRole("heading", { name: "Selamat datang, Member Contoh" });
+    expect(router.state.location.pathname).toBe("/portal");
     expect(screen.getByText("Profil berhasil disimpan.")).toBeTruthy();
+    expect(await screen.findByText("Lengkap")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lengkapi profil" })).toBeNull();
     const patch = vi.mocked(fetch).mock.calls.find(([, options]) => options?.method === "PATCH");
     expect(new Headers(patch?.[1]?.headers).get("X-Expected-Actor")).toBe("m1");
     expect(JSON.parse(String(patch?.[1]?.body))).toEqual({
@@ -102,7 +124,10 @@ describe("portal Member", () => {
       businessAddress,
       version: 1,
     });
-    expect(screen.getByLabelText<HTMLInputElement>(/nama usaha/i).value).toBe(businessName);
+    await user.click(screen.getByRole("link", { name: "Ubah profil" }));
+    expect((await screen.findByLabelText<HTMLInputElement>(/nama usaha/i)).value).toBe(
+      businessName,
+    );
     await user.clear(screen.getByLabelText(/alamat usaha/i));
     await user.click(screen.getByRole("button", { name: "Simpan profil" }));
     await waitFor(() => {
@@ -117,7 +142,7 @@ describe("portal Member", () => {
     });
   });
 
-  it("memberi toast setelah API berhasil meski profil sudah lengkap", async () => {
+  it("tetap di formulir bila gagal; kembali ke Beranda dengan toast hanya setelah berhasil", async () => {
     const user = userEvent.setup();
     const profile = {
       id: "m1",
@@ -135,7 +160,7 @@ describe("portal Member", () => {
     const save = vi
       .fn(() => Response.json({ data: profile }))
       .mockImplementationOnce(() => denied(503, "INTERNAL", "Simpan gagal."));
-    openApp("/portal/profil", {
+    const router = openApp("/portal/profil", {
       "GET /api/v1/me": () => Response.json({ data: member }),
       "GET /api/v1/portal/profile": () => Response.json({ data: profile }),
       "GET /api/v1/regions/provinces": () =>
@@ -148,8 +173,10 @@ describe("portal Member", () => {
     await user.click(screen.getByRole("button", { name: "Simpan profil" }));
     await screen.findByText("Simpan gagal.");
     expect(screen.queryByText("Profil berhasil disimpan.")).toBeNull();
+    expect(router.state.location.pathname).toBe("/portal/profil");
     await user.click(screen.getByRole("button", { name: "Simpan profil" }));
     expect(await screen.findByText("Profil berhasil disimpan.")).toBeTruthy();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/portal"));
   });
 
   it("pergantian sesi Member ke internal membuang respons Perangkat yang terlambat", async () => {

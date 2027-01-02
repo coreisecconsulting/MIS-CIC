@@ -7,7 +7,7 @@ import { Button } from "@/components/atoms/Button";
 import { ErrorNotice } from "@/components/molecules/ErrorNotice";
 import { SelectField, TextAreaField, TextField } from "@/components/molecules/FormField";
 import { PageHeader } from "@/components/molecules/PageHeader";
-import { useAuthorizationKey } from "@/session/private-data";
+import { useAccountNavigate, useAuthorizationKey } from "@/session/private-data";
 import { useMemberProfile, useMemberRegions, useSaveMemberProfile } from "./member-profile-api";
 
 export default function MemberProfilePage() {
@@ -86,8 +86,9 @@ function ProfileForm({ profile }: { profile: MemberProfileData }) {
   const [invalid, setInvalid] = useState("");
   const { provinces, cities } = useMemberRegions(province);
   const save = useSaveMemberProfile();
+  const navigate = useAccountNavigate();
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const field = (name: string) => String(fields.get(name) ?? "").trim();
@@ -110,12 +111,18 @@ function ProfileForm({ profile }: { profile: MemberProfileData }) {
       return;
     }
     setInvalid("");
-    save.mutate(result.data);
+    try {
+      await save.mutateAsync(result.data);
+      // Beranda menunjukkan langkah berikutnya sesudah profilnya lengkap.
+      if (save.isCurrent()) navigate("/portal");
+    } catch {
+      // Galatnya tampil di atas tombol lewat `save.error`, dan isiannya tetap ada.
+    }
   }
 
   return (
     <form
-      onSubmit={submit}
+      onSubmit={(event) => void submit(event)}
       className="grid min-w-0 gap-5 rounded-panel border border-line bg-surface p-4 sm:p-6"
     >
       <p role="status">

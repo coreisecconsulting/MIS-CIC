@@ -29,7 +29,7 @@ Tanpa akun uji Member, U5 sampai U15 tidak bisa dijalankan di development.
 
 | # | Langkah | Lulus bila | Hasil |
 |---|---|---|---|
-| U5 | Member 1 membuka Profil, mengisi WhatsApp `+62 000 0000 0001`, domisili, nama dan alamat usaha, lalu Simpan | Ada tanda berhasil; isinya tetap ada sesudah dimuat ulang | Belum |
+| U5 | Member 1 membuka Profil, mengisi WhatsApp `+62 000 0000 0001`, domisili, nama dan alamat usaha, lalu Simpan | Ada tanda berhasil dan kembali ke Beranda; isinya tetap ada saat Profil dibuka lagi | Belum |
 | U6 | Pengajuan > Buat pengajuan > pilih layanan | Langkah 1 terbuka; nama, email, WhatsApp, dan kota sudah terisi | Belum |
 | U7 | Kosongkan nama, Selanjutnya; lalu isi jumlah karyawan `-3` di langkah 2 | Keduanya ditolak dengan pesan di isiannya | Belum |
 | U8 | Langkah 2: "Bersama pihak lain". Langkah 4: utang "Ya", lalu "Tidak" | Pertanyaan investor dan pihak terlibat muncul; dua rincian utang muncul lalu hilang | Belum |

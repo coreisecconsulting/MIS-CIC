@@ -13,6 +13,9 @@ type Props = {
   onProvinceChange: (value: string) => void;
 };
 
+/** Isian lain sudah ditandai bintang oleh `TextField` dan `SelectField`. */
+const UNSTARRED = new Set<RequestQuestion["kind"]>(["paragraph", "multiple", "agreement"]);
+
 export function ConsultationQuestion({
   question,
   answer,
@@ -24,7 +27,7 @@ export function ConsultationQuestion({
   const note = useId();
   const required = question.isRequired;
   const caption = question.kind === "money" ? `${question.label} (Rp)` : question.label;
-  const label = required ? `${caption} (wajib)` : caption;
+  const label = required && UNSTARRED.has(question.kind) ? `${caption} (wajib)` : caption;
   const shared = { label, error, ...(question.help ? { hint: question.help } : {}) };
   const value = typeof answer === "string" || typeof answer === "number" ? String(answer) : "";
 

@@ -1,6 +1,6 @@
-import { ClipboardList, House, Laptop, LogOut, UserRound } from "lucide-react";
+import { ClipboardList, House, LogOut, UserRound } from "lucide-react";
 import { Suspense, useState } from "react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { Brand } from "@/components/atoms/Brand";
 import { Button } from "@/components/atoms/Button";
 import { useCan, useLogout } from "@/session/session";
@@ -10,13 +10,15 @@ export default function PortalLayout() {
   const can = useCan();
   const { logout, pending } = useLogout("/portal/masuk");
   const [formHeader, setFormHeader] = useState(false);
+  const { pathname } = useLocation();
+  // Perangkat masuk dibuka dari Profil, jadi Profil tetap ditandai selama berada di sana.
+  const inProfile = pathname.startsWith("/portal/perangkat");
   const links = [
     { to: "/portal", label: "Beranda", icon: House },
-    { to: "/portal/profil", label: "Profil", icon: UserRound },
     ...(can("portal.requests", "own")
       ? [{ to: "/portal/pengajuan", label: "Pengajuan", icon: ClipboardList }]
       : []),
-    { to: "/portal/perangkat", label: "Perangkat masuk", icon: Laptop },
+    { to: "/portal/profil", label: "Profil", icon: UserRound },
   ];
   const navigation = (
     <nav
@@ -31,10 +33,10 @@ export default function PortalLayout() {
         <NavLink
           key={to}
           to={to}
-          end
+          end={to === "/portal"}
           className={({ isActive }) =>
             "flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-control border-2 px-1 py-2 text-center text-xs font-semibold leading-tight desktop:flex-none desktop:flex-row desktop:gap-2 desktop:px-4 desktop:text-sm " +
-            (isActive
+            (isActive || (inProfile && to === "/portal/profil")
               ? "border-accent bg-brand-soft text-brand-strong"
               : "border-transparent text-ink-soft hover:bg-canvas hover:text-brand")
           }

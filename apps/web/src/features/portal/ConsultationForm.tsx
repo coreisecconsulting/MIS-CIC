@@ -76,6 +76,10 @@ export function ConsultationForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sendError, setSendError] = useState<unknown>(null);
   const submitting = useRef(false);
+  /** Formulirnya sengaja ditinggalkan: sudah terkirim, atau pembatalannya sudah dikonfirmasi. */
+  const leaving = useRef(false);
+  const fields = useRef<HTMLFieldSetElement>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   const send = useSubmitMemberRequest();
   const toast = useToast();
   const client = useQueryClient();
@@ -89,7 +93,11 @@ export function ConsultationForm({
     form.questions.some(({ key }) => !answersMatch(answers[key], initialAnswers[key]));
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      // Draf akun lama tidak menahan perpindahan saat akun berganti.
+      dirty &&
+      !leaving.current &&
+      send.isCurrent() &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
 
   useLayoutEffect(() => {
@@ -109,9 +117,25 @@ export function ConsultationForm({
     return () => window.removeEventListener("beforeunload", warn);
   }, [client, dirty]);
 
+  // Sesudah langkahnya berpindah dan galatnya tergambar, supaya isian yang salah langsung terlihat.
+  useEffect(() => {
+    if (focusRequest > 0)
+      fields.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [focusRequest]);
+
+  function showErrors(problems: Record<string, string>) {
+    setErrors(problems);
+    if (Object.keys(problems).length > 0) setFocusRequest((count) => count + 1);
+  }
+
+  function leave(then: () => void) {
+    leaving.current = true;
+    then();
+  }
+
   function requestCancel() {
     if (dirty) setConfirmCancel(true);
-    else onCancel();
+    else leave(onCancel);
   }
 
   function change(key: string, answer: RequestAnswer | undefined) {
@@ -121,19 +145,20 @@ export function ConsultationForm({
       else next[key] = answer;
       return visibleAnswers(form, next);
     });
-    setErrors((previous) => ({ ...previous, [key]: "" }));
+    // Kuncinya dihapus, bukan dikosongkan: galat kosong akan menyembunyikan teks bantuan.
+    setErrors(({ [key]: _fixed, ...others }) => others);
     setSendError(null);
   }
 
-  function goToError(fields: Record<string, string>) {
-    const first = questions.find(({ key }) => Object.hasOwn(fields, key));
+  function goToError(problems: Record<string, string>) {
+    const first = questions.find(({ key }) => Object.hasOwn(problems, key));
     if (first) {
       const target = consultationSteps.findIndex(({ sections }) =>
         sections.includes(first.section),
       );
       if (target >= 0) setStep(target + 1);
     }
-    setErrors(fields);
+    showErrors(problems);
   }
 
   async function next(event: FormEvent<HTMLFormElement>) {
@@ -141,7 +166,7 @@ export function ConsultationForm({
     if (submitting.current) return;
     setSendError(null);
     if (!programs.some(({ key }) => key === program)) {
-      setErrors({ programKey: "Pilih layanan terlebih dahulu." });
+      showErrors({ programKey: "Pilih layanan terlebih dahulu." });
       setStep(0);
       return;
     }
@@ -176,7 +201,7 @@ export function ConsultationForm({
         if (current.sections.includes(question.section) && message)
           currentProblems[question.key] = message;
       }
-      setErrors(currentProblems);
+      showErrors(currentProblems);
       if (!Object.keys(currentProblems).length) setStep(step + 1);
       return;
     }
@@ -188,7 +213,7 @@ export function ConsultationForm({
     submitting.current = true;
     try {
       await send.mutateAsync(payload.data);
-      if (send.isCurrent()) onSaved();
+      if (send.isCurrent()) leave(onSaved);
     } catch (error) {
       if (isActorMismatch(error)) toast(ACTOR_MISMATCH_MESSAGE, { forAnyOwner: true });
       if (!send.isCurrent()) return;
@@ -233,10 +258,14 @@ export function ConsultationForm({
           >
             {current?.title ?? "Pilih layanan"}
           </h2>
-          <fieldset disabled={send.isPending} className="grid min-w-0 gap-5 wrap-anywhere sm:gap-6">
+          <fieldset
+            ref={fields}
+            disabled={send.isPending}
+            className="grid min-w-0 gap-5 wrap-anywhere sm:gap-6"
+          >
             {!current && (
               <SelectField
-                label="Layanan (wajib)"
+                label="Layanan"
                 value={program}
                 error={errors.programKey}
                 required
@@ -344,7 +373,7 @@ export function ConsultationForm({
           }}
           onConfirm={() => {
             if (blocker.state === "blocked") blocker.proceed();
-            else onCancel();
+            else leave(onCancel);
           }}
         />
       )}

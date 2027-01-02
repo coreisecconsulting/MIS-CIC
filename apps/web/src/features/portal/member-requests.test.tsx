@@ -67,10 +67,14 @@ function leavingDocumentIsBlocked() {
   return !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 }
 
-async function openForm(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Buat pengajuan" }));
-  await user.selectOptions(screen.getByLabelText("Layanan (wajib)"), "initial_consultation");
+type User = ReturnType<typeof userEvent.setup>;
+async function fillService(user: User) {
+  await user.selectOptions(await screen.findByLabelText("Layanan"), "initial_consultation");
   await user.click(screen.getByRole("button", { name: "Selanjutnya" }));
+}
+async function openForm(user: User) {
+  await user.click(await screen.findByRole("button", { name: "Buat pengajuan" }));
+  await fillService(user);
 }
 
 describe("pengajuan konsultasi Member", () => {
@@ -90,12 +94,12 @@ describe("pengajuan konsultasi Member", () => {
     const user = userEvent.setup();
     const router = openApp("/portal", replies());
     await user.click(await screen.findByRole("button", { name: "Ajukan konsultasi" }));
-    const create = () => screen.findByRole("button", { name: "Buat pengajuan" });
     const cancel = () => user.click(screen.getByRole("button", { name: "Batal" }));
-    await user.click(await create());
+    await screen.findByLabelText("Layanan");
     expect(leavingDocumentIsBlocked()).toBe(false);
     await cancel();
     expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/portal/pengajuan"));
     await openForm(user);
     await user.type(screen.getByLabelText("Jabatan di bisnis"), "Draf contoh");
     expect(leavingDocumentIsBlocked()).toBe(true);
@@ -107,11 +111,11 @@ describe("pengajuan konsultasi Member", () => {
     await user.click(screen.getByText("Menu", { selector: "summary" }));
     await user.click(screen.getByRole("link", { name: "Profil" }));
     await user.click(within(await confirm()).getByRole("button", { name: "Batal" }));
-    expect(router.state.location.pathname).toBe("/portal/pengajuan");
+    expect(router.state.location.pathname).toBe("/portal/pengajuan/baru");
 
     await act(async () => router.navigate(-1));
     await user.click(within(await confirm()).getByRole("button", { name: "Buang perubahan" }));
-    await screen.findByRole("heading", { name: "Portal Member" });
+    await screen.findByRole("heading", { name: "Riwayat pengajuan" });
     expect(leavingDocumentIsBlocked()).toBe(false);
   });
 
@@ -119,7 +123,7 @@ describe("pengajuan konsultasi Member", () => {
     const user = userEvent.setup();
     openApp("/portal/pengajuan", replies());
     await user.click(await screen.findByRole("button", { name: "Buat pengajuan" }));
-    const service = screen.getByLabelText("Layanan (wajib)");
+    const service = await screen.findByLabelText("Layanan");
     await user.selectOptions(service, "ibc");
     expect(leavingDocumentIsBlocked()).toBe(true);
     await user.selectOptions(service, "");
@@ -140,7 +144,7 @@ describe("pengajuan konsultasi Member", () => {
       }),
     );
     openApp("/portal", { ...replies(), "GET /api/v1/portal/requests": read });
-    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect(await screen.findByRole("heading", { name: "Pengajuan belum dibuka" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ajukan konsultasi" })).toBeNull();
   });
 
@@ -154,7 +158,7 @@ describe("pengajuan konsultasi Member", () => {
         }),
       "GET /api/v1/portal/requests": read,
     });
-    await screen.findByRole("heading", { name: "Portal Member" });
+    await screen.findByRole("heading", { name: "Selamat datang, Contoh Member" });
     expect(read).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Ajukan konsultasi" })).toBeNull();
   });
@@ -174,24 +178,25 @@ describe("pengajuan konsultasi Member", () => {
         return Response.json({ data: { status: "existing", id: "r2" } }, { status: 200 });
       },
     });
-    await openForm(user);
-    expect(screen.getByText("Tahap saat ini: Tindak lanjut")).toBeTruthy();
+    expect(await screen.findByText("Tahap saat ini: Tindak lanjut")).toBeTruthy();
     expect(screen.getByText("Dalam peninjauan")).toBeTruthy();
+    await openForm(user);
+    // Formulirnya halaman sendiri, tanpa riwayat di bawahnya.
+    expect(screen.queryByRole("heading", { name: "Riwayat pengajuan" })).toBeNull();
     const next = () => user.click(screen.getByRole("button", { name: "Selanjutnya" }));
     const progress = () =>
       screen.getByRole<HTMLProgressElement>("progressbar", { name: "Posisi tahap formulir" });
     expect(progress().value).toBe(1);
     expect(progress().max).toBe(5);
     expect(
-      progress().compareDocumentPosition(
-        screen.getByLabelText("Nama lengkap pemilik usaha (wajib)"),
-      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      progress().compareDocumentPosition(screen.getByLabelText("Nama lengkap pemilik usaha")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    const name = screen.getByLabelText<HTMLInputElement>("Nama lengkap pemilik usaha (wajib)");
+    const name = screen.getByLabelText<HTMLInputElement>("Nama lengkap pemilik usaha");
     expect(name.value).toBe("Nama Pemilik");
     expect(name.required).toBe(true);
     expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe(profile.email);
-    expect(screen.getByLabelText<HTMLInputElement>("Nomor WhatsApp aktif (wajib)").value).toBe(
+    expect(screen.getByLabelText<HTMLInputElement>("Nomor WhatsApp aktif").value).toBe(
       profile.phoneE164,
     );
     await screen.findByRole("option", { name: "Kabupaten Bogor" });
@@ -203,14 +208,14 @@ describe("pengajuan konsultasi Member", () => {
     expect(screen.getByText("Pertanyaan ini wajib diisi.")).toBeTruthy();
     await user.type(name, "Pemilik Baru");
     await next();
-    expect(screen.getByLabelText<HTMLInputElement>("Nama bisnis/brand (wajib)").value).toBe(
-      "Usaha Contoh",
-    );
+    expect(screen.getByLabelText<HTMLInputElement>("Nama bisnis/brand").value).toBe("Usaha Contoh");
     await user.selectOptions(screen.getByLabelText(/usaha ini dimiliki/), "shared");
     await next();
     await screen.findByRole("heading", { name: "Operasional & SDM" });
     expect(progress().value).toBe(3);
     await user.click(screen.getByLabelText("Owner"));
+    // Mengisi jawaban tidak menghilangkan teks bantuannya.
+    expect(screen.getByText("Boleh memilih lebih dari satu.")).toBeTruthy();
     await next();
     await screen.findByRole("heading", { name: "Keuangan dan Permodalan" });
     expect(screen.getByRole("heading", { name: "Aspek Akad dan Kepatuhan Syariah" })).toBeTruthy();
@@ -268,6 +273,9 @@ describe("pengajuan konsultasi Member", () => {
     await next();
     await submit();
     await screen.findByText("Pengajuan berhasil dikirim.");
+    // Pindah ke riwayat tanpa ditahan penjaga draf.
+    await screen.findByRole("heading", { name: "Riwayat pengajuan" });
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(leavingDocumentIsBlocked()).toBe(false);
     expect(payload(1)).toEqual(first);
     expect(payload(2)).toEqual(first);
@@ -275,7 +283,7 @@ describe("pengajuan konsultasi Member", () => {
   }, 20_000);
 
   it("memblokir pembukaan form yang versinya tidak cocok", async () => {
-    openApp("/portal/pengajuan", {
+    openApp("/portal/pengajuan/baru", {
       ...replies(),
       "GET /api/v1/portal/requests": () =>
         Response.json({
@@ -288,21 +296,24 @@ describe("pengajuan konsultasi Member", () => {
         }),
     });
     await screen.findByText(/Formulir pengajuan belum tersedia/);
-    expect(screen.queryByRole("button", { name: "Buat pengajuan" })).toBeNull();
+    expect(screen.queryByLabelText("Layanan")).toBeNull();
   });
 
-  it("menolak akses langsung tanpa izin portal.requests", async () => {
-    openApp("/portal/pengajuan", {
-      "GET /api/v1/me": () =>
-        Response.json({
-          data: meData("m1", "Contoh Member", ["portal.profile:own"], ["Member"], "member"),
-        }),
-    });
-    await screen.findByRole("heading", { name: "Tidak punya akses" });
-    expect(
-      vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/portal/requests")),
-    ).toBe(false);
-  });
+  it.each(["/portal/pengajuan", "/portal/pengajuan/baru"])(
+    "menolak akses langsung ke %s tanpa izin portal.requests",
+    async (path) => {
+      openApp(path, {
+        "GET /api/v1/me": () =>
+          Response.json({
+            data: meData("m1", "Contoh Member", ["portal.profile:own"], ["Member"], "member"),
+          }),
+      });
+      await screen.findByRole("heading", { name: "Tidak punya akses" });
+      expect(
+        vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/portal/requests")),
+      ).toBe(false);
+    },
+  );
 
   it("membuang draf ketika akun berganti", async () => {
     const user = userEvent.setup();
@@ -315,11 +326,65 @@ describe("pengajuan konsultasi Member", () => {
         data: meData("m2", "Member Lain", permission, ["Member"], "member"),
       });
     });
-    await screen.findByRole("button", { name: "Buat pengajuan" });
+    // Akun baru dimulai dari halaman utama menunya, bukan dari formulir akun lama.
     await openForm(user);
     await waitFor(() =>
       expect(screen.getByLabelText<HTMLInputElement>("Jabatan di bisnis").value).toBe(""),
     );
     expect(posts()).toHaveLength(0);
+  });
+
+  it("Beranda hanya menawarkan satu langkah: lengkapi profil dulu, baru pengajuan", async () => {
+    const user = userEvent.setup();
+    const router = openApp("/portal", {
+      ...replies(),
+      "GET /api/v1/portal/profile": () => Response.json({ data: { ...profile, complete: false } }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Lengkapi profil" }));
+    expect(router.state.location.pathname).toBe("/portal/profil");
+  });
+
+  it("Beranda merangkum tahap dan pengajuan terbaru dari data Member", async () => {
+    openApp("/portal", replies());
+    const panel = within(await screen.findByRole("region", { name: "Pengajuan Anda" }));
+    expect(panel.getByText("Tahap saat ini: Tindak lanjut")).toBeTruthy();
+    expect(panel.getByText("Initial Business Check")).toBeTruthy();
+    expect(panel.getByText("Dalam peninjauan")).toBeTruthy();
+    expect(panel.getByRole("link", { name: "Lihat semua pengajuan" }).getAttribute("href")).toBe(
+      "/portal/pengajuan",
+    );
+    expect(screen.queryByRole("button", { name: "Lengkapi profil" })).toBeNull();
+  });
+
+  it.each(["/portal/pengajuan", "/portal/pengajuan/baru"])(
+    "%s meminta profil dilengkapi dan tidak membuka formulir",
+    async (path) => {
+      openApp(path, {
+        ...replies(),
+        "GET /api/v1/portal/profile": () =>
+          Response.json({ data: { ...profile, complete: false } }),
+      });
+      expect(
+        (await screen.findByRole("link", { name: "Lengkapi profil" })).getAttribute("href"),
+      ).toBe("/portal/profil");
+      expect(screen.queryByRole("button", { name: "Buat pengajuan" })).toBeNull();
+      expect(screen.queryByLabelText("Layanan")).toBeNull();
+    },
+  );
+
+  it("memindahkan fokus ke isian yang salah, di pemilihan layanan maupun di tahap", async () => {
+    const user = userEvent.setup();
+    openApp("/portal/pengajuan/baru", replies());
+    const next = () => user.click(screen.getByRole("button", { name: "Selanjutnya" }));
+    await screen.findByLabelText("Layanan");
+    await next();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Layanan")));
+    await fillService(user);
+    const phone = screen.getByLabelText<HTMLInputElement>(/whatsapp/i);
+    await user.clear(phone);
+    await next();
+    await waitFor(() => expect(document.activeElement).toBe(phone));
+    await user.type(phone, "+6281200000001");
+    expect(phone.getAttribute("aria-invalid")).toBe("false");
   });
 });
